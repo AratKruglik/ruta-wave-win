@@ -90,7 +90,7 @@ The backlog is in the [issues](https://github.com/AratKruglik/ruta-wave-win/issu
 
 ## License
 
-MIT, as for the macOS app; the `LICENSE` file arrives with the project skeleton. RutaWave is provided as is, without warranty of any kind.
+[MIT](LICENSE), as for the macOS app. RutaWave is provided as is, without warranty of any kind.
 
 ## Disclaimer
 

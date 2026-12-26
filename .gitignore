@@ -1,0 +1,6 @@
+docs/plans/
+bin/
+obj/
+.vs/
+*.user
+TestResults/
