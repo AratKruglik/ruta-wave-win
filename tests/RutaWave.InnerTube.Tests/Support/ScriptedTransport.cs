@@ -48,6 +48,9 @@ internal abstract record Step
     public static Step Status(int statusCode, string body) =>
         new StatusStep((HttpStatusCode)statusCode, Encoding.UTF8.GetBytes(body));
 
+    public static Step Fixture(string name) =>
+        new StatusStep(HttpStatusCode.OK, Support.Fixture.Data(name));
+
     public static Step Fail(Exception exception) => new FailStep(exception);
 
     internal sealed record StatusStep(HttpStatusCode StatusCode, byte[] Body) : Step;

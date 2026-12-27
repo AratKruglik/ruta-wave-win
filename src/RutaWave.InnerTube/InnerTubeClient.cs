@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using RutaWave.Auth;
+using RutaWave.Music.Catalog;
 using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.InnerTube;
@@ -141,6 +142,77 @@ public sealed class InnerTubeClient : IDisposable
         {
             throw InnerTubeException.UnexpectedResponse();
         }
+    }
+
+    public Task<BrowsePage> HomeAsync(string? paramsValue = null, CancellationToken cancellationToken = default) =>
+        BrowseAsync(new BrowseTarget(BrowseTarget.Home.BrowseId, paramsValue), cancellationToken);
+
+    /// <summary>
+    /// Not for entity pages: <c>MPREb_…</c> goes to album, <c>UC…</c> without params to artist and every <c>VL…</c> target to playlist.
+    /// Artist "Show all" (<c>MPAD…</c>, <c>UC…</c> with params), the Related page and other section lists parse here.
+    /// </summary>
+    public async Task<BrowsePage> BrowseAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, object?> body = new() { ["browseId"] = target.BrowseId };
+        if (target.Params is not null)
+        {
+            body["params"] = target.Params;
+        }
+
+        JsonNode json = await FetchAsync("browse", body, cancellationToken).ConfigureAwait(false);
+        return BrowseParser.Parse(json);
+    }
+
+    /// <summary>
+    /// A guest continuation works only while the guest visitor is unchanged; callers de-duplicate. After <see cref="ResetGuestVisitor"/> restart from page 1.
+    /// </summary>
+    public async Task<Page<Shelf>> BrowseContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return BrowseParser.Parse(json).Shelves;
+    }
+
+    /// <summary>
+    /// <paramref name="country"/> is a <see cref="ChartCountry.Code"/>. Without it the server picks the country from the caller's IP address.
+    /// </summary>
+    public async Task<ChartsPage> ChartsAsync(string? country = null, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, object?> body = new() { ["browseId"] = BrowseTarget.Charts.BrowseId };
+        if (country is not null)
+        {
+            body["formData"] = new Dictionary<string, object?> { ["selectedValues"] = new[] { country } };
+        }
+
+        JsonNode json = await FetchAsync("browse", body, cancellationToken).ConfigureAwait(false);
+        return ChartsParser.Parse(json);
+    }
+
+    public async Task<SearchResults> SearchAsync(string query, string? paramsValue = null, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, object?> body = new() { ["query"] = query };
+        if (paramsValue is not null)
+        {
+            body["params"] = paramsValue;
+        }
+
+        JsonNode json = await FetchAsync("search", body, cancellationToken).ConfigureAwait(false);
+        return SearchParser.Parse(json);
+    }
+
+    /// <summary>Filtered results only.</summary>
+    public async Task<Page<MusicItem>> SearchContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("search", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return SearchParser.Parse(json).Items;
+    }
+
+    public async Task<SearchSuggestions> SearchSuggestionsAsync(string input, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("music/get_search_suggestions", new Dictionary<string, object?> { ["input"] = input }, cancellationToken)
+            .ConfigureAwait(false);
+        return SuggestionsParser.Parse(json);
     }
 
     public void ResetGuestVisitor() => _guestVisitor.Reset();
