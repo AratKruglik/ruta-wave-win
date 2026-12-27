@@ -12,6 +12,7 @@ public static class InnerTubeRequest
 {
     public const string Origin = "https://music.youtube.com";
     private const string MobileClientName = "ANDROID_MUSIC";
+    // Constant that is never refreshed on macOS; kept fixed so timed-lyrics guest requests keep working.
     private const string MobileClientVersion = "7.27.52";
     private const string MobileUserAgent = $"com.google.android.apps.youtube.music/{MobileClientVersion} (Linux; U; Android 14) gzip";
 
