@@ -35,6 +35,37 @@ public static class InnerTubeJson
         }
     }
 
+    /// <summary>Safe object member lookup; returns <see langword="null"/> if <paramref name="node"/> is not an object or the key is absent.</summary>
+    internal static JsonNode? Get(this JsonNode? node, string key) =>
+        node is JsonObject obj && obj.TryGetPropertyValue(key, out JsonNode? value) ? value : null;
+
+    /// <summary>Safe array element lookup; returns <see langword="null"/> if <paramref name="node"/> is not an array or <paramref name="index"/> is out of range.</summary>
+    internal static JsonNode? At(this JsonNode? node, int index) =>
+        node is JsonArray array && index >= 0 && index < array.Count ? array[index] : null;
+
+    internal static string? AsString(this JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue(out string? str) ? str : null;
+
+    internal static double? AsDouble(this JsonNode? node)
+    {
+        if (node is not JsonValue value)
+        {
+            return null;
+        }
+
+        if (value.TryGetValue(out double d))
+        {
+            return d;
+        }
+
+        return value.GetValueKind() == JsonValueKind.Number && value.TryGetValue(out long l)
+            ? l
+            : null;
+    }
+
+    internal static bool? AsBool(this JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue(out bool b) ? b : null;
+
     internal static string? Text(JsonNode? value)
     {
         if (value is null)
@@ -42,12 +73,12 @@ public static class InnerTubeJson
             return null;
         }
 
-        if (value["runs"] is JsonArray runs)
+        if (value.Get("runs") is JsonArray runs)
         {
             StringBuilder builder = new();
             foreach (JsonNode? run in runs)
             {
-                if (run?["text"] is JsonValue textValue && textValue.TryGetValue(out string? part))
+                if (run.Get("text").AsString() is string part)
                 {
                     builder.Append(part);
                 }
@@ -59,22 +90,20 @@ public static class InnerTubeJson
             }
         }
 
-        if (value["simpleText"] is JsonValue simple && simple.TryGetValue(out string? simpleText) && simpleText.Length > 0)
-        {
-            return simpleText;
-        }
-
-        return null;
+        string? simpleText = value.Get("simpleText").AsString();
+        return !string.IsNullOrEmpty(simpleText) ? simpleText : null;
     }
 
     internal static Uri? LastThumbnailUri(JsonNode? photo)
     {
-        if (photo?["thumbnails"] is not JsonArray thumbnails || thumbnails.Count == 0)
+        JsonArray? thumbnails = photo.Get("thumbnails")?.AsArray();
+        if (thumbnails is null || thumbnails.Count == 0)
         {
             return null;
         }
 
-        if (thumbnails[^1]?["url"] is not JsonValue urlValue || !urlValue.TryGetValue(out string? raw) || string.IsNullOrEmpty(raw))
+        string? raw = thumbnails[^1].Get("url").AsString();
+        if (string.IsNullOrEmpty(raw))
         {
             return null;
         }
@@ -85,14 +114,20 @@ public static class InnerTubeJson
         }
 
         if (!Uri.TryCreate(raw, UriKind.Absolute, out Uri? uri)
-            || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(uri.Host))
         {
+            string hostLabel = Uri.TryCreate(raw, UriKind.Absolute, out Uri? parsed) && !string.IsNullOrEmpty(parsed.Host)
+                ? parsed.Host
+                : "none";
+            Blocks.Log($"Rejected thumbnail host {hostLabel}");
             return null;
         }
 
         string host = uri.Host.ToLowerInvariant();
         if (!AllowedAvatarHosts.Any(allowed => host == allowed || host.EndsWith("." + allowed, StringComparison.Ordinal)))
         {
+            Blocks.Log($"Rejected thumbnail host {uri.Host}");
             return null;
         }
 
