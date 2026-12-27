@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using RutaWave.Auth;
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Library;
+using RutaWave.Music.Lyrics;
+using RutaWave.Music.Playback;
 using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.InnerTube;
@@ -13,7 +15,7 @@ namespace RutaWave.InnerTube;
 /// Mutable state (<see cref="GuestVisitor"/> and <see cref="ClientVersion"/>) is guarded individually;
 /// network calls never hold a lock.
 /// </summary>
-public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IDisposable
+public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IUpNextRepository, ILyricsRepository, IDisposable
 {
     public const int MaxAttempts = 3;
 
@@ -83,7 +85,8 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, ID
 
     /// <summary>
     /// For calls that never read the session: <see cref="RefreshClientVersionAsync"/>,
-    /// <see cref="ConnectAsGuestAsync"/>, <see cref="AccountMenuAsync"/>, and <see cref="AccountSwitcherAsync"/>.
+    /// <see cref="ConnectAsGuestAsync"/>, <see cref="AccountMenuAsync"/>, <see cref="AccountSwitcherAsync"/>,
+    /// and <see cref="TimedLyricsAsync"/>.
     /// </summary>
     public static InnerTubeClient Sessionless() => new(new NoSessionProvider());
 
@@ -297,6 +300,60 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, ID
     {
         JsonNode json = await FetchBrowseAsync(BrowseTarget.History, cancellationToken).ConfigureAwait(false);
         return HistoryParser.Parse(json);
+    }
+
+    /// <summary>
+    /// The bridge stays the source of truth for the live queue; this is for the initial display and chip switching.
+    /// </summary>
+    public async Task<WatchNext> WatchNextAsync(WatchTarget target, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, object?> body = [];
+        if (target.VideoId is VideoId videoId)
+        {
+            body["videoId"] = videoId.RawValue;
+        }
+
+        if (target.PlaylistId is PlaylistId playlistId)
+        {
+            body["playlistId"] = playlistId.RawValue;
+        }
+
+        if (target.Params is not null)
+        {
+            body["params"] = target.Params;
+        }
+
+        JsonNode json = await FetchAsync("next", body, cancellationToken).ConfigureAwait(false);
+        return WatchNextParser.Parse(json);
+    }
+
+    public async Task<Page<QueueItem>> WatchNextContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("next", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return WatchNextParser.ParseContinuation(json);
+    }
+
+    /// <summary><see langword="null"/> is "Lyrics not available".</summary>
+    public async Task<Lyrics?> LyricsAsync(string browseId, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["browseId"] = browseId }, cancellationToken)
+            .ConfigureAwait(false);
+        return LyricsParser.Parse(json);
+    }
+
+    /// <summary>
+    /// <see langword="null"/> is "no timed lyrics": none exist, or the lines carry no times.
+    /// Always a guest request, so it never touches the visitor id or the session.
+    /// </summary>
+    public async Task<TimedLyrics?> TimedLyricsAsync(string browseId, CancellationToken cancellationToken = default)
+    {
+        using HttpRequestMessage request = InnerTubeRequest.MakeMobileGuest(
+            "browse",
+            new Dictionary<string, object?> { ["browseId"] = browseId },
+            _localeProvider.GetCurrent());
+        byte[] data = await DataAsync(request, cancellationToken).ConfigureAwait(false);
+        return TimedLyricsParser.Parse(data);
     }
 
     private Task<JsonNode> FetchBrowseAsync(BrowseTarget target, CancellationToken cancellationToken)
