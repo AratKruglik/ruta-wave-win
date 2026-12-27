@@ -11,11 +11,6 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
 {
     public const string ChannelKey = "selectedChannel";
 
-    private static readonly JsonSerializerOptions ChannelSerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     private readonly ISessionStore _store;
     private readonly IWebSessionCleaner _webSessionCleaner;
     private readonly ISelectedChannelStore _channelStore;
@@ -114,7 +109,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
         Channel = channel;
         if (channel is not null)
         {
-            string json = JsonSerializer.Serialize(channel, ChannelSerializerOptions);
+            string json = JsonSerializer.Serialize(channel, AuthJsonContext.Default.SelectedChannel);
             _channelStore.Write(json);
         }
         else
@@ -300,7 +295,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
 
         try
         {
-            SelectedChannel? channel = JsonSerializer.Deserialize<SelectedChannel>(json, ChannelSerializerOptions);
+            SelectedChannel? channel = JsonSerializer.Deserialize(json, AuthJsonContext.Default.SelectedChannel);
             return channel is not null && SelectedChannel.IsValid(channel.PageId) ? channel : null;
         }
         catch (JsonException)

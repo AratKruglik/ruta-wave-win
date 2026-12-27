@@ -19,6 +19,7 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EnableMsixTooling>false</EnableMsixTooling>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
     <PublishTrimmed>true</PublishTrimmed>
@@ -30,6 +31,8 @@
     <Manifest Include="$(ApplicationManifest)" />
     <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="Velopack" />
     <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
     <ProjectReference Include="..\RutaWave.InnerTube\RutaWave.InnerTube.csproj" />
     <ProjectReference Include="..\RutaWave.Auth\RutaWave.Auth.csproj" />

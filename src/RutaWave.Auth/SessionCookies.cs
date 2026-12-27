@@ -24,13 +24,8 @@ public static class SessionCookies
     public static readonly IReadOnlyList<string> RequiredNames =
         ["SAPISID", "__Secure-3PAPISID", "SID", "HSID", "SSID"];
 
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     public static byte[] Encode(IReadOnlyList<SessionCookie> cookies) =>
-        JsonSerializer.SerializeToUtf8Bytes(cookies, SerializerOptions);
+        JsonSerializer.SerializeToUtf8Bytes(cookies, AuthJsonContext.Default.IReadOnlyListSessionCookie);
 
     public static RestoreOutcome Restore(byte[]? data, DateTimeOffset now)
     {
@@ -42,7 +37,7 @@ public static class SessionCookies
         List<SessionCookie>? cookies;
         try
         {
-            cookies = JsonSerializer.Deserialize<List<SessionCookie>>(data, SerializerOptions);
+            cookies = JsonSerializer.Deserialize(data, AuthJsonContext.Default.ListSessionCookie);
         }
         catch (JsonException)
         {
