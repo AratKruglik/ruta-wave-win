@@ -6,4 +6,11 @@
     <ProjectReference Include="..\RutaWave.Auth\RutaWave.Auth.csproj" />
     <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RutaWave.PlayerEngine.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\bridge.js" LogicalName="RutaWave.PlayerEngine.Resources.bridge.js" />
+    <EmbeddedResource Include="Resources\idle-neutraliser.js" LogicalName="RutaWave.PlayerEngine.Resources.idle-neutraliser.js" />
+  </ItemGroup>
 </Project>
