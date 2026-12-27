@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(Platform)' != 'ARM64'">win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>false</EnableMsixTooling>
+  </PropertyGroup>
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
+    <ProjectReference Include="..\RutaWave.InnerTube\RutaWave.InnerTube.csproj" />
+    <ProjectReference Include="..\RutaWave.Auth\RutaWave.Auth.csproj" />
+    <ProjectReference Include="..\RutaWave.PlayerEngine\RutaWave.PlayerEngine.csproj" />
+    <ProjectReference Include="..\RutaWave.AppSettings\RutaWave.AppSettings.csproj" />
+    <ProjectReference Include="..\RutaWave.SystemKit\RutaWave.SystemKit.csproj" />
+    <ProjectReference Include="..\RutaWave.Plugins\RutaWave.Plugins.csproj" />
+    <ProjectReference Include="..\RutaWave.Presentation\RutaWave.Presentation.csproj" />
+  </ItemGroup>
+</Project>

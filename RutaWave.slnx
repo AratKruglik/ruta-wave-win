@@ -1,0 +1,34 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/RutaWave.Music/RutaWave.Music.csproj" />
+    <Project Path="src/RutaWave.InnerTube/RutaWave.InnerTube.csproj" />
+    <Project Path="src/RutaWave.Auth/RutaWave.Auth.csproj" />
+    <Project Path="src/RutaWave.PlayerEngine/RutaWave.PlayerEngine.csproj" />
+    <Project Path="src/RutaWave.AppSettings/RutaWave.AppSettings.csproj" />
+    <Project Path="src/RutaWave.SystemKit/RutaWave.SystemKit.csproj" />
+    <Project Path="src/RutaWave.Plugins/RutaWave.Plugins.csproj" />
+    <Project Path="src/RutaWave.Presentation/RutaWave.Presentation.csproj" />
+    <Project Path="src/RutaWave.App/RutaWave.App.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|ARM64" Project="ARM64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RutaWave.Music.Tests/RutaWave.Music.Tests.csproj" />
+    <Project Path="tests/RutaWave.InnerTube.Tests/RutaWave.InnerTube.Tests.csproj" />
+    <Project Path="tests/RutaWave.Auth.Tests/RutaWave.Auth.Tests.csproj" />
+    <Project Path="tests/RutaWave.PlayerEngine.Tests/RutaWave.PlayerEngine.Tests.csproj" />
+    <Project Path="tests/RutaWave.AppSettings.Tests/RutaWave.AppSettings.Tests.csproj" />
+    <Project Path="tests/RutaWave.SystemKit.Tests/RutaWave.SystemKit.Tests.csproj" />
+    <Project Path="tests/RutaWave.Plugins.Tests/RutaWave.Plugins.Tests.csproj" />
+    <Project Path="tests/RutaWave.Presentation.Tests/RutaWave.Presentation.Tests.csproj" />
+    <Project Path="tests/RutaWave.App.Tests/RutaWave.App.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|ARM64" Project="ARM64" />
+    </Project>
+  </Folder>
+</Solution>

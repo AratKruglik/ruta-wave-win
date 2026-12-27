@@ -1,0 +1,23 @@
+{
+  "solution": {
+    "path": "RutaWave.slnx",
+    "projects": [
+      "src\\RutaWave.Music\\RutaWave.Music.csproj",
+      "src\\RutaWave.InnerTube\\RutaWave.InnerTube.csproj",
+      "src\\RutaWave.Auth\\RutaWave.Auth.csproj",
+      "src\\RutaWave.PlayerEngine\\RutaWave.PlayerEngine.csproj",
+      "src\\RutaWave.AppSettings\\RutaWave.AppSettings.csproj",
+      "src\\RutaWave.SystemKit\\RutaWave.SystemKit.csproj",
+      "src\\RutaWave.Plugins\\RutaWave.Plugins.csproj",
+      "src\\RutaWave.Presentation\\RutaWave.Presentation.csproj",
+      "tests\\RutaWave.Music.Tests\\RutaWave.Music.Tests.csproj",
+      "tests\\RutaWave.InnerTube.Tests\\RutaWave.InnerTube.Tests.csproj",
+      "tests\\RutaWave.Auth.Tests\\RutaWave.Auth.Tests.csproj",
+      "tests\\RutaWave.PlayerEngine.Tests\\RutaWave.PlayerEngine.Tests.csproj",
+      "tests\\RutaWave.AppSettings.Tests\\RutaWave.AppSettings.Tests.csproj",
+      "tests\\RutaWave.SystemKit.Tests\\RutaWave.SystemKit.Tests.csproj",
+      "tests\\RutaWave.Plugins.Tests\\RutaWave.Plugins.Tests.csproj",
+      "tests\\RutaWave.Presentation.Tests\\RutaWave.Presentation.Tests.csproj"
+    ]
+  }
+}

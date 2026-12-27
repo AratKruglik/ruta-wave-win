@@ -47,15 +47,15 @@ same order:
 ### 1. Get the macOS source next to this repository
 
 ```bash
-git clone https://github.com/AratKruglik/ruta-wave.git ../ruta-wave
+git clone https://github.com/AratKruglik/ruta-wave.git ../ruta-wave-mac
 ```
 
 ```bash
-git -C ../ruta-wave checkout d267d5cfb6a0cdecd87904efbd2851ae6d127832
+git -C ../ruta-wave-mac checkout d267d5cfb6a0cdecd87904efbd2851ae6d127832
 ```
 
 Paths in issues that start with `App/`, `Packages/`, `Scripts/` or `docs/0…`
-of the macOS app are relative to `../ruta-wave`. That checkout is read-only
+of the macOS app are relative to `../ruta-wave-mac`. That checkout is read-only
 reference: nothing is built from it, and its `CLAUDE.md` describes the macOS
 project, not this one.
 
