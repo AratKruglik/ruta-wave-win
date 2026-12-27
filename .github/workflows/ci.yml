@@ -123,7 +123,30 @@ jobs:
 
       # Trimming and ReadyToRun run only on publish, so it can break where the build passes.
       - name: Publish x64
-        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=x64
+        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=x64 -o artifacts/win-x64
 
       - name: Publish ARM64
-        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=ARM64
+        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=ARM64 -o artifacts/win-arm64
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.161
+
+      - name: Pack x64 installer
+        run: vpk pack --packId RutaWave --packVersion 0.0.0-ci.${{ github.run_number }} --packDir artifacts/win-x64 --mainExe RutaWave.exe --packTitle RutaWave --packAuthors "Oleksii Kruhlyk" --icon assets/icon/RutaWave.ico --channel win-x64-beta --delta None --outputDir installers/win-x64
+
+      - name: Pack ARM64 installer
+        run: vpk pack --packId RutaWave --packVersion 0.0.0-ci.${{ github.run_number }} --packDir artifacts/win-arm64 --mainExe RutaWave.exe --packTitle RutaWave --packAuthors "Oleksii Kruhlyk" --icon assets/icon/RutaWave.ico --channel win-arm64-beta --delta None --outputDir installers/win-arm64
+
+      - name: Upload x64 installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RutaWave-win-x64-Setup
+          path: installers/win-x64/*-Setup.exe
+          retention-days: 14
+
+      - name: Upload ARM64 installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RutaWave-win-arm64-Setup
+          path: installers/win-arm64/*-Setup.exe
+          retention-days: 14
