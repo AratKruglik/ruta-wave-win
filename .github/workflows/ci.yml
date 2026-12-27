@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Branch protection requires these jobs by name; renaming one blocks every pull request until the setting follows.
+# setup-dotnet installs the newest SDK global.json allows, so the self-contained app ships a patched runtime.
+jobs:
+  neutral:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Restore
+        run: dotnet restore RutaWave.Neutral.slnf
+
+      - name: Build
+        run: dotnet build RutaWave.Neutral.slnf --no-restore
+
+      - name: Test
+        run: dotnet test RutaWave.Neutral.slnf --no-build
+
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Build
+        run: dotnet build RutaWave.slnx -p:Platform=x64
+
+      - name: Test
+        run: dotnet test RutaWave.slnx -p:Platform=x64
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Build
+        run: dotnet build RutaWave.slnx -p:Platform=ARM64
+
+      - name: Test
+        run: dotnet test RutaWave.slnx -p:Platform=ARM64
+
+  release-build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      # Trimming and ReadyToRun run only on publish, so it can break where the build passes.
+      - name: Publish x64
+        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=x64
+
+      - name: Publish ARM64
+        run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=ARM64
