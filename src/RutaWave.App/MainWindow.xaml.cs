@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RutaWave.ico"));
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
 
         double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / DefaultDpi;

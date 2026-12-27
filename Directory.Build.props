@@ -6,5 +6,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <Deterministic>true</Deterministic>
+    <Version>0.0.0-dev</Version>
+    <Company>Oleksii Kruhlyk</Company>
+    <Copyright>© 2026 Oleksii Kruhlyk. MIT License.</Copyright>
   </PropertyGroup>
 </Project>
