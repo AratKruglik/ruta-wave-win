@@ -1,0 +1,329 @@
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.Web.WebView2.Core;
+using RutaWave.App.WebView;
+using RutaWave.Auth;
+using RutaWave.Music.SharedKernel;
+
+namespace RutaWave.App.Auth;
+
+/// <summary>
+/// Modal dialog hosting Google's sign-in page inside a WebView2 on the shared default profile
+/// (ported from macOS <c>SignInView.swift</c> and <c>RootView.swift</c>).
+/// </summary>
+public sealed class SignInDialog : ContentDialog
+{
+    private const string MusicUriString = "https://music.youtube.com";
+    private const double MinContentWidth = 520;
+    private const double MinContentHeight = 640;
+
+    private readonly AuthSession _session;
+    private readonly WebView2EnvironmentProvider _environmentProvider;
+    private readonly WebView2 _webView;
+    private readonly Border _errorOverlay;
+    private readonly TextBlock _errorMessage;
+    private readonly Button _errorActionButton;
+
+    private bool _loadFailed;
+    private bool _isCheckingCookies;
+    private bool _eventsAttached;
+    private bool _closed;
+
+    public SignInDialog(
+        AuthSession session,
+        WebView2EnvironmentProvider environmentProvider,
+        XamlRoot xamlRoot)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(environmentProvider);
+        ArgumentNullException.ThrowIfNull(xamlRoot);
+
+        _session = session;
+        _environmentProvider = environmentProvider;
+
+        XamlRoot = xamlRoot;
+        Title = "Sign in";
+        CloseButtonText = "Cancel";
+        DefaultButton = ContentDialogButton.None;
+
+        // Default ContentDialogMaxWidth in WinUI 3 is 548, which clips the 520×640 sign-in sheet.
+        Resources["ContentDialogMaxWidth"] = 720d;
+        Resources["ContentDialogMaxHeight"] = 900d;
+
+        Grid root = new()
+        {
+            Width = MinContentWidth,
+            Height = MinContentHeight,
+            MinWidth = MinContentWidth,
+            MinHeight = MinContentHeight,
+        };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        if (_session.IsSessionExpired)
+        {
+            TextBlock expiredText = new()
+            {
+                Text = "Your session expired. Sign in again.",
+                Margin = new Thickness(0, 0, 0, 8),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            Grid.SetRow(expiredText, 0);
+            root.Children.Add(expiredText);
+        }
+
+        _webView = new WebView2
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
+        Grid.SetRow(_webView, 1);
+        root.Children.Add(_webView);
+
+        _errorMessage = new TextBlock
+        {
+            FontSize = 16,
+            FontWeight = FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        _errorActionButton = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        _errorActionButton.Click += OnErrorActionClick;
+
+        StackPanel errorStack = new()
+        {
+            Spacing = 12,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        errorStack.Children.Add(_errorMessage);
+        errorStack.Children.Add(_errorActionButton);
+
+        _errorOverlay = new Border
+        {
+            Padding = new Thickness(24),
+            CornerRadius = new CornerRadius(12),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = Application.Current.Resources["LayerFillColorDefaultBrush"] as Brush,
+            Child = errorStack,
+            Visibility = Visibility.Collapsed,
+        };
+        Grid.SetRow(_errorOverlay, 1);
+        root.Children.Add(_errorOverlay);
+
+        Content = root;
+
+        Opened += OnOpened;
+        Closed += OnClosed;
+    }
+
+    public bool DidComplete { get; private set; }
+
+    private void OnOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
+    {
+        _ = InitializeWebViewAsync();
+    }
+
+    private async Task InitializeWebViewAsync()
+    {
+        try
+        {
+            CoreWebView2Environment environment = await _environmentProvider.GetEnvironmentAsync();
+            if (_closed)
+            {
+                return;
+            }
+
+            await _webView.EnsureCoreWebView2Async(environment);
+            if (_closed || _webView.CoreWebView2 is null)
+            {
+                return;
+            }
+
+            CoreWebView2 core = _webView.CoreWebView2;
+            core.NavigationStarting += OnNavigationStarting;
+            core.NewWindowRequested += OnNewWindowRequested;
+            core.NavigationCompleted += OnNavigationCompleted;
+            core.SourceChanged += OnSourceChanged;
+            _eventsAttached = true;
+
+            _webView.Focus(FocusState.Programmatic);
+            core.Navigate(SignInRules.SignInUri.AbsoluteUri);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _loadFailed = true;
+            UpdateOverlay();
+        }
+    }
+
+    private void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
+    {
+        _closed = true;
+        _errorActionButton.Click -= OnErrorActionClick;
+
+        if (_eventsAttached && _webView.CoreWebView2 is { } core)
+        {
+            core.NavigationStarting -= OnNavigationStarting;
+            core.NewWindowRequested -= OnNewWindowRequested;
+            core.NavigationCompleted -= OnNavigationCompleted;
+            core.SourceChanged -= OnSourceChanged;
+            _eventsAttached = false;
+        }
+
+        _webView.Close();
+    }
+
+    private void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
+    {
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? target) ||
+            !SignInRules.IsAllowedMainFrameNavigation(target))
+        {
+            args.Cancel = true;
+        }
+    }
+
+    private void OnNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        args.Handled = true;
+    }
+
+    private void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        if (!args.IsSuccess &&
+            args.WebErrorStatus is not CoreWebView2WebErrorStatus.OperationCanceled
+                and not CoreWebView2WebErrorStatus.ConnectionAborted)
+        {
+            _loadFailed = true;
+            UpdateOverlay();
+            return;
+        }
+
+        _ = CheckSignInAsync();
+    }
+
+    private void OnSourceChanged(CoreWebView2 sender, CoreWebView2SourceChangedEventArgs args)
+    {
+        _ = CheckSignInAsync();
+    }
+
+    private async Task CheckSignInAsync()
+    {
+        if (DidComplete || _closed || _isCheckingCookies || _webView.CoreWebView2 is not { } core)
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? currentUri) ||
+            !string.Equals(currentUri.Host, "music.youtube.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _isCheckingCookies = true;
+        try
+        {
+            IReadOnlyList<CoreWebView2Cookie> rawCookies = await core.CookieManager.GetCookiesAsync(MusicUriString);
+            if (DidComplete || _closed || _session.State is not AuthState.SignedOut)
+            {
+                return;
+            }
+
+            List<SessionCookie> cookies = new(rawCookies.Count);
+            foreach (CoreWebView2Cookie cookie in rawCookies)
+            {
+                cookies.Add(ToSessionCookie(cookie));
+            }
+
+            if (!SignInRules.IsSignInComplete(currentUri, cookies))
+            {
+                return;
+            }
+
+            if (_session.CompleteSignIn(SignInRules.MusicCookies(cookies)))
+            {
+                if (_session.SignInError is not null)
+                {
+                    UpdateOverlay();
+                }
+                else
+                {
+                    DidComplete = true;
+                    Hide();
+                }
+            }
+        }
+        finally
+        {
+            _isCheckingCookies = false;
+        }
+    }
+
+    private void OnErrorActionClick(object sender, RoutedEventArgs e)
+    {
+        _session.ClearSignInError();
+        _loadFailed = false;
+        UpdateOverlay();
+
+        if (_webView.CoreWebView2 is { } core)
+        {
+            core.Navigate(SignInRules.SignInUri.AbsoluteUri);
+        }
+        else
+        {
+            _ = InitializeWebViewAsync();
+        }
+    }
+
+    private void UpdateOverlay()
+    {
+        if (_session.SignInError is not null)
+        {
+            _errorMessage.Text = "Couldn't save your session";
+            _errorActionButton.Content = "Try again";
+            _errorOverlay.Visibility = Visibility.Visible;
+        }
+        else if (_loadFailed)
+        {
+            _errorMessage.Text = "Couldn't load the sign-in page";
+            _errorActionButton.Content = "Reload";
+            _errorOverlay.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _errorOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static SessionCookie ToSessionCookie(CoreWebView2Cookie cookie)
+    {
+        DateTimeOffset? expires = null;
+        if (!cookie.IsSession &&
+            !double.IsNaN(cookie.Expires) &&
+            !double.IsInfinity(cookie.Expires) &&
+            cookie.Expires > 0)
+        {
+            double clamped = Math.Clamp(
+                cookie.Expires,
+                DateTimeOffset.MinValue.ToUnixTimeSeconds(),
+                DateTimeOffset.MaxValue.ToUnixTimeSeconds());
+            expires = DateTimeOffset.FromUnixTimeSeconds((long)clamped);
+        }
+
+        return new SessionCookie(
+            Name: cookie.Name,
+            Value: cookie.Value,
+            Domain: cookie.Domain,
+            Path: cookie.Path,
+            Expires: expires,
+            IsSecure: cookie.IsSecure,
+            IsHttpOnly: cookie.IsHttpOnly);
+    }
+}
