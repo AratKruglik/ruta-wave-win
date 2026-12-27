@@ -1,13 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyName>RutaWave</AssemblyName>
+    <RootNamespace>RutaWave.App</RootNamespace>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifier Condition="'$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(Platform)' != 'ARM64'">win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
+    <ApplicationIcon>..\..\assets\icon\RutaWave.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>RutaWave</Product>
+    <AssemblyTitle>A native YouTube Music client for Windows</AssemblyTitle>
+    <Description>A native YouTube Music client for Windows</Description>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <WindowsPackageType>None</WindowsPackageType>
@@ -19,7 +25,9 @@
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="..\..\assets\icon\RutaWave.ico" Link="Assets\RutaWave.ico" CopyToOutputDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
     <ProjectReference Include="..\RutaWave.InnerTube\RutaWave.InnerTube.csproj" />
