@@ -15,7 +15,7 @@ namespace RutaWave.InnerTube;
 /// Mutable state (<see cref="GuestVisitor"/> and <see cref="ClientVersion"/>) is guarded individually;
 /// network calls never hold a lock.
 /// </summary>
-public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IUpNextRepository, ILyricsRepository, IDisposable
+public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, ILibraryEditing, IUpNextRepository, ILyricsRepository, IDisposable
 {
     public const int MaxAttempts = 3;
 
@@ -407,6 +407,166 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IU
         JsonNode json = await FetchAsync("music/get_search_suggestions", new Dictionary<string, object?> { ["input"] = input }, cancellationToken)
             .ConfigureAwait(false);
         return SuggestionsParser.Parse(json);
+    }
+
+    public async Task RateVideoAsync(VideoId videoId, Rating rating, CancellationToken cancellationToken = default)
+    {
+        _ = await MutateAsync(
+            rating.Endpoint(),
+            new Dictionary<string, object?> { ["target"] = new Dictionary<string, string> { ["videoId"] = videoId.RawValue } },
+            accepting: null,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Throws <see cref="InnerTubeErrorKind.IdentityChanged"/> without sending when the session acts as another channel than <paramref name="pageId"/>.
+    /// </summary>
+    public async Task RateVideoAsync(VideoId videoId, Rating rating, string? pageId, CancellationToken cancellationToken = default)
+    {
+        _ = await MutateAsync(
+            rating.Endpoint(),
+            new Dictionary<string, object?> { ["target"] = new Dictionary<string, string> { ["videoId"] = videoId.RawValue } },
+            accepting: credentials => credentials.PageId == pageId,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Save to library is <see cref="Rating.Like"/>, remove from library is <see cref="Rating.Indifferent"/>. An album passes its audio playlist id.</summary>
+    public async Task RatePlaylistAsync(string playlistId, Rating rating, CancellationToken cancellationToken = default)
+    {
+        string id = EditableId(playlistId);
+        _ = await MutateAsync(
+            rating.Endpoint(),
+            new Dictionary<string, object?> { ["target"] = new Dictionary<string, string> { ["playlistId"] = id } },
+            accepting: null,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Returns the bare playlist id. Not retried: after a network failure reload the playlists instead of calling again.</summary>
+    public async Task<PlaylistId> CreatePlaylistAsync(
+        string title,
+        string description = "",
+        PlaylistPrivacy privacy = PlaylistPrivacy.Private,
+        IReadOnlyList<VideoId>? videoIds = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (PlaylistEdit.ValidTitle(title) is not string validTitle)
+        {
+            throw InnerTubeException.InvalidArgument();
+        }
+
+        Dictionary<string, object?> body = new()
+        {
+            ["title"] = validTitle,
+            ["description"] = description,
+            ["privacyStatus"] = privacy.WireValue(),
+        };
+        if (videoIds is { Count: > 0 })
+        {
+            body["videoIds"] = videoIds.Select(static v => v.RawValue).ToArray();
+        }
+
+        byte[] data = await MutateAsync("playlist/create", body, accepting: null, cancellationToken).ConfigureAwait(false);
+        JsonNode json = InnerTubeJson.ParseResponse(data);
+        if (json.Get("playlistId").AsString() is not string rawId || !PlaylistId.TryCreate(rawId, out PlaylistId id))
+        {
+            throw InnerTubeException.UnexpectedResponse();
+        }
+
+        return id;
+    }
+
+    Task<PlaylistId> ILibraryEditing.CreatePlaylistAsync(
+        string title,
+        string description,
+        PlaylistPrivacy privacy,
+        IReadOnlyList<VideoId> videoIds,
+        CancellationToken cancellationToken) =>
+        CreatePlaylistAsync(title, description, privacy, videoIds, cancellationToken);
+
+    public async Task DeletePlaylistAsync(string playlistId, CancellationToken cancellationToken = default)
+    {
+        string id = EditableId(playlistId);
+        _ = await MutateAsync(
+            "playlist/delete",
+            new Dictionary<string, object?> { ["playlistId"] = id },
+            accepting: null,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// All edits go in one request, in order. The result lists the rows an <see cref="PlaylistEdit.Add"/> created; it is empty when the response has none.
+    /// <c>playlistSetVideoId</c> values are only valid for the account that fetched the playlist.
+    /// </summary>
+    public async Task<IReadOnlyList<AddedPlaylistRow>> EditPlaylistAsync(
+        string playlistId,
+        IReadOnlyList<PlaylistEdit> edits,
+        CancellationToken cancellationToken = default)
+    {
+        string id = EditableId(playlistId);
+        if (edits.Count == 0 || !edits.All(static e => e.IsValid))
+        {
+            throw InnerTubeException.InvalidArgument();
+        }
+
+        Dictionary<string, object?> body = new()
+        {
+            ["playlistId"] = id,
+            ["actions"] = edits.Select(static e => e.ToAction()).ToArray(),
+        };
+        byte[] data = await MutateAsync("browse/edit_playlist", body, accepting: null, cancellationToken).ConfigureAwait(false);
+        JsonNode json = InnerTubeJson.ParseResponse(data);
+        if (json.Get("status").AsString() != "STATUS_SUCCEEDED")
+        {
+            throw InnerTubeException.UnexpectedResponse();
+        }
+
+        return Mutations.ParseEditResponse(json);
+    }
+
+    /// <summary><paramref name="channelId"/> is the artist's <c>channelId</c>, never the page <c>browseId</c>.</summary>
+    public async Task SetSubscribedAsync(bool subscribed, ChannelId channelId, CancellationToken cancellationToken = default)
+    {
+        _ = await MutateAsync(
+            subscribed ? "subscription/subscribe" : "subscription/unsubscribe",
+            new Dictionary<string, object?> { ["channelIds"] = new[] { channelId.RawValue } },
+            accepting: null,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Tokens are bound to the identity that fetched them: <paramref name="pageId"/> is that channel, <see langword="null"/> the personal profile.
+    /// Throws <see cref="InnerTubeErrorKind.IdentityChanged"/> without sending when the session acts as another one.
+    /// </summary>
+    public async Task SendFeedbackAsync(IReadOnlyList<string> tokens, string? pageId, CancellationToken cancellationToken = default)
+    {
+        if (tokens.Count == 0 || tokens.Any(string.IsNullOrEmpty))
+        {
+            throw InnerTubeException.InvalidArgument();
+        }
+
+        byte[] data = await MutateAsync(
+            "feedback",
+            new Dictionary<string, object?> { ["feedbackTokens"] = tokens.ToArray() },
+            accepting: credentials => credentials.PageId == pageId,
+            cancellationToken).ConfigureAwait(false);
+        JsonNode json = InnerTubeJson.ParseResponse(data);
+        JsonArray? responses = json.Get("feedbackResponses")?.AsArray();
+        if (responses is null || responses.Count == 0 || !responses.All(static r => r.Get("isProcessed").AsBool() == true))
+        {
+            throw InnerTubeException.UnexpectedResponse();
+        }
+    }
+
+    /// <summary>Drops <c>VL</c>. Liked music (<c>LM</c>) cannot be saved, deleted or edited.</summary>
+    private static string EditableId(string playlistId)
+    {
+        string id = playlistId.StartsWith("VL", StringComparison.Ordinal) ? playlistId[2..] : playlistId;
+        if (id.Length == 0 || id == "LM")
+        {
+            throw InnerTubeException.InvalidArgument();
+        }
+
+        return id;
     }
 
     public void ResetGuestVisitor() => _guestVisitor.Reset();
