@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using RutaWave.Auth;
 using RutaWave.Music.Catalog;
+using RutaWave.Music.Library;
 using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.InnerTube;
@@ -12,7 +13,7 @@ namespace RutaWave.InnerTube;
 /// Mutable state (<see cref="GuestVisitor"/> and <see cref="ClientVersion"/>) is guarded individually;
 /// network calls never hold a lock.
 /// </summary>
-public sealed class InnerTubeClient : IDisposable
+public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IDisposable
 {
     public const int MaxAttempts = 3;
 
@@ -171,6 +172,142 @@ public sealed class InnerTubeClient : IDisposable
         JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
             .ConfigureAwait(false);
         return BrowseParser.Parse(json).Shelves;
+    }
+
+    /// <summary><c>MPREb_…</c>, with the optional <c>params</c> of an "Other versions" card.</summary>
+    public async Task<AlbumPage> AlbumAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(target, cancellationToken).ConfigureAwait(false);
+        return AlbumParser.Parse(json);
+    }
+
+    /// <summary><c>UC…</c> without params. Also a podcast channel (user channel): no shuffle or radio, shelves of episode and podcast items.</summary>
+    public async Task<ArtistPage> ArtistAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(target, cancellationToken).ConfigureAwait(false);
+        return ArtistParser.Parse(json);
+    }
+
+    /// <summary>
+    /// Every <c>VL…</c> target, including <c>VLLM</c> and the <c>VLOLAK…</c> target of an artist's Top songs.
+    /// Private, deleted and non-existent playlists throw <see cref="InnerTubeErrorKind.NotAvailable"/>.
+    /// </summary>
+    public async Task<PlaylistPage> PlaylistAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(target, cancellationToken).ConfigureAwait(false);
+        return PlaylistParser.Parse(json);
+    }
+
+    /// <summary>
+    /// A guest continuation works only while the guest visitor is unchanged. Without the issuing visitor the server does not fail:
+    /// it silently returns page 1 again. After <see cref="ResetGuestVisitor"/> reload page 1.
+    /// </summary>
+    public async Task<Page<Track>> PlaylistContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return PlaylistParser.ParsePlaylistContinuation(json);
+    }
+
+    /// <summary><c>MPSP…</c>. A private, deleted or non-existent show throws <see cref="InnerTubeErrorKind.NotAvailable"/>.</summary>
+    public async Task<PodcastPage> PodcastAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(target, cancellationToken).ConfigureAwait(false);
+        return PodcastParser.Parse(json);
+    }
+
+    /// <summary>The same guest visitor caveat as <see cref="PlaylistContinuationAsync"/>: a stale token silently returns page 1 again.</summary>
+    public async Task<Page<Episode>> PodcastContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return PodcastParser.ParseContinuation(json);
+    }
+
+    /// <summary>A guest gets an empty page.</summary>
+    public async Task<LibraryPage> LibraryAsync(BrowseTarget target, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(target, cancellationToken).ConfigureAwait(false);
+        return LibraryParser.Parse(json);
+    }
+
+    /// <summary>The section in the order of a <see cref="LibrarySort"/>.</summary>
+    public async Task<LibraryPage> LibraryReloadAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return LibraryParser.Parse(json);
+    }
+
+    public async Task<Page<MusicItem>> LibraryContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return LibraryParser.ParseContinuation(json);
+    }
+
+    /// <summary>
+    /// The <c>guide</c> playlists, or the library playlists when the guide has none. Liked music is the entry with
+    /// <c>BrowseId == BrowseTarget.LikedMusic.BrowseId</c>. A guest gets an empty list.
+    /// </summary>
+    public async Task<EquatableList<Playlist>> SidebarPlaylistsAsync(CancellationToken cancellationToken = default)
+    {
+        JsonNode guideJson = await FetchAsync("guide", new Dictionary<string, object?>(), cancellationToken).ConfigureAwait(false);
+        EquatableList<Playlist> playlists = GuideParser.Parse(guideJson);
+        if (playlists.Count == 0)
+        {
+            LibraryPage library = LibraryParser.Parse(await FetchBrowseAsync(BrowseTarget.LikedPlaylists, cancellationToken).ConfigureAwait(false));
+            playlists = new EquatableList<Playlist>(
+                library.Items.Items.OfType<MusicItem.PlaylistItem>().Select(static item => item.Value));
+        }
+
+        return new EquatableList<Playlist>(
+            playlists.Where(static playlist => playlist.BrowseId != BrowseTarget.EpisodesForLater.BrowseId));
+    }
+
+    public async Task<Page<Episode>> EpisodesForLaterAsync(CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(BrowseTarget.EpisodesForLater, cancellationToken).ConfigureAwait(false);
+        return PlaylistParser.ParseEpisodesPlaylist(json);
+    }
+
+    /// <summary>The same stale-token caveat as <see cref="PlaylistContinuationAsync"/>: de-duplicate by <c>VideoId</c>.</summary>
+    public async Task<Page<Episode>> EpisodesForLaterContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return PlaylistParser.ParseEpisodesContinuation(json);
+    }
+
+    public async Task<Page<Artist>> PodcastChannelsAsync(CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(BrowseTarget.PodcastChannels, cancellationToken).ConfigureAwait(false);
+        return LibraryParser.ParsePodcastChannels(json);
+    }
+
+    public async Task<Page<Artist>> PodcastChannelsContinuationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchAsync("browse", new Dictionary<string, object?> { ["continuation"] = token }, cancellationToken)
+            .ConfigureAwait(false);
+        return LibraryParser.ParsePodcastChannelsContinuation(json);
+    }
+
+    /// <summary>A guest gets no days.</summary>
+    public async Task<EquatableList<HistoryDay>> HistoryAsync(CancellationToken cancellationToken = default)
+    {
+        JsonNode json = await FetchBrowseAsync(BrowseTarget.History, cancellationToken).ConfigureAwait(false);
+        return HistoryParser.Parse(json);
+    }
+
+    private Task<JsonNode> FetchBrowseAsync(BrowseTarget target, CancellationToken cancellationToken)
+    {
+        Dictionary<string, object?> body = new() { ["browseId"] = target.BrowseId };
+        if (target.Params is not null)
+        {
+            body["params"] = target.Params;
+        }
+
+        return FetchAsync("browse", body, cancellationToken);
     }
 
     /// <summary>

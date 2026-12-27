@@ -29,7 +29,7 @@ internal static class Continuation
             return radio;
         }
 
-        JsonArray? list = node.Get("contents")?.AsArray() ?? node?.AsArray();
+        JsonArray? list = node.Get("contents") as JsonArray ?? node as JsonArray;
         string? newer = list is { Count: > 0 }
             ? list[^1].Get("continuationItemRenderer").Get("continuationEndpoint").Get("continuationCommand").Get("token").AsString()
             : null;
