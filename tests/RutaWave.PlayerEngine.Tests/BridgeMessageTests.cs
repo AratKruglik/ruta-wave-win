@@ -1,0 +1,172 @@
+using System.Text;
+using RutaWave.Music.Playback;
+using RutaWave.Music.SharedKernel;
+using Xunit;
+
+namespace RutaWave.PlayerEngine.Tests;
+
+public class BridgeMessageTests
+{
+    [Fact]
+    public void DecodesKnownTypes()
+    {
+        Assert.Equal(new BridgeMessage.Ready(), BridgeMessage.Decode("""{"type":"ready"}"""));
+        Assert.Equal(new BridgeMessage.Time(4.5), BridgeMessage.Decode("""{"type":"time","time":4.5}"""));
+        Assert.Equal(new BridgeMessage.Playback(true, 1), BridgeMessage.Decode("""{"type":"playback","paused":true,"time":1}"""));
+    }
+
+    [Fact]
+    public void DecodesSong()
+    {
+        const string body = """{"type":"song","videoDetails":{"videoId":"abc","title":"T (Official Video)","author":"A"}}""";
+        BridgeMessage.Song song = Assert.IsType<BridgeMessage.Song>(BridgeMessage.Decode(body));
+        Assert.Equal("T", song.Info.Title);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"unknown"}""")]
+    [InlineData("""{"type":"time"}""")]
+    [InlineData("""{"type":"time","time":-1}""")]
+    [InlineData("""{"type":"playback","time":1}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"a&b","title":"T","author":"A"}}""")]
+    [InlineData("""{"type":"song"}""")]
+    [InlineData("not json")]
+    [InlineData("")]
+    public void DropsMalformed(string body)
+    {
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Fact]
+    public void DropsNonFiniteTime()
+    {
+        Assert.Null(BridgeMessage.Decode("""{"type":"time","time":1e999}"""));
+    }
+
+    [Fact]
+    public void DropsNullBody()
+    {
+        Assert.Null(BridgeMessage.Decode(null));
+    }
+
+    [Fact]
+    public void DropsOversizeBody()
+    {
+        string body = $"{{\"type\":\"ready\",\"pad\":\"{new string('a', BridgeMessage.MaxBytes)}\"}}";
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+}
+
+public class NewBridgeMessageTests
+{
+    private static string QueueBody(int rows, string? @override = null)
+    {
+        string row = @override ?? """{"videoId":"abc","title":"T","artist":"A","length":"3:00"}""";
+        return """{"type":"queue","items":[""" + string.Join(',', Enumerable.Repeat(row, rows)) + "]}";
+    }
+
+    [Fact]
+    public void DecodesNewTypes()
+    {
+        Assert.Equal(new BridgeMessage.Volume(0.5, true), BridgeMessage.Decode("""{"type":"volume","volume":50,"muted":true}"""));
+        Assert.Equal(new BridgeMessage.Like(LikeStatus.Dislike, null), BridgeMessage.Decode("""{"type":"like","status":"DISLIKE"}"""));
+        Assert.Equal(new BridgeMessage.Like(LikeStatus.Like, VideoId.Create("abc")), BridgeMessage.Decode("""{"type":"like","status":"LIKE","videoId":"abc"}"""));
+        Assert.Equal(new BridgeMessage.Like(LikeStatus.Like, null), BridgeMessage.Decode("""{"type":"like","status":"LIKE","videoId":"a b"}"""));
+        Assert.Equal(new BridgeMessage.Repeat(RepeatMode.One), BridgeMessage.Decode("""{"type":"repeat","repeatMode":"ONE"}"""));
+        Assert.Equal(new BridgeMessage.Shuffle(true), BridgeMessage.Decode("""{"type":"shuffle","shuffle":true}"""));
+        Assert.Equal(new BridgeMessage.Ad(true), BridgeMessage.Decode("""{"type":"ad","ad":true}"""));
+        Assert.Equal(new BridgeMessage.Buffering(true), BridgeMessage.Decode("""{"type":"buffering","buffering":true}"""));
+        Assert.Equal(new BridgeMessage.Buffering(false), BridgeMessage.Decode("""{"type":"buffering","buffering":false}"""));
+        Assert.Null(BridgeMessage.Decode("""{"type":"buffering"}"""));
+        Assert.Equal(new BridgeMessage.Unavailable(VideoId.Create("abc")), BridgeMessage.Decode("""{"type":"error","kind":"unavailable","videoId":"abc"}"""));
+    }
+
+    [Theory]
+    [InlineData("""{"type":"volume","volume":101,"muted":false}""")]
+    [InlineData("""{"type":"volume","volume":-1,"muted":false}""")]
+    [InlineData("""{"type":"volume","volume":1e999,"muted":false}""")]
+    [InlineData("""{"type":"volume","volume":5}""")]
+    [InlineData("""{"type":"like","status":"MAYBE"}""")]
+    [InlineData("""{"type":"like"}""")]
+    [InlineData("""{"type":"repeat","repeatMode":"all"}""")]
+    [InlineData("""{"type":"shuffle"}""")]
+    [InlineData("""{"type":"ad"}""")]
+    [InlineData("""{"type":"error","kind":"other","videoId":"abc"}""")]
+    [InlineData("""{"type":"error","kind":"unavailable","videoId":"a&b"}""")]
+    [InlineData("""{"type":"error","kind":"unavailable"}""")]
+    public void DropsMalformedNewTypes(string body)
+    {
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Fact]
+    public void DecodesQueueFixture()
+    {
+        string body = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "queue.json"));
+        BridgeMessage.Queue queue = Assert.IsType<BridgeMessage.Queue>(BridgeMessage.Decode(body));
+        Assert.Equal([VideoId.Create("aaaaaaaaaaa"), VideoId.Create("bbbbbbbbbbb"), VideoId.Create("ccccccccccc")], queue.Items.Select(i => i.VideoId).ToArray());
+        Assert.Equal([true, false, false], queue.Items.Select(i => i.IsCurrent).ToArray());
+        Assert.Equal([212.0, 3723.0, 0.0], queue.Items.Select(i => i.Duration).ToArray());
+        Assert.NotNull(queue.Items[0].ArtworkUrl);
+        Assert.Equal("SET1", queue.Items[0].PlaylistSetVideoId);
+    }
+
+    [Fact]
+    public void AcceptsExactlyMaxQueueRows()
+    {
+        BridgeMessage.Queue queue = Assert.IsType<BridgeMessage.Queue>(BridgeMessage.Decode(QueueBody(PlayerRules.MaxQueueItems)));
+        Assert.Equal(PlayerRules.MaxQueueItems, queue.Items.Count);
+    }
+
+    [Fact]
+    public void QueueOffsetIsDecodedAndValidated()
+    {
+        const string row = """{"videoId":"abc","title":"T","artist":"A"}""";
+        BridgeMessage.Queue queue = Assert.IsType<BridgeMessage.Queue>(BridgeMessage.Decode("""{"type":"queue","offset":700,"items":[""" + row + "]}"));
+        Assert.Equal(700, queue.Offset);
+        Assert.Null(BridgeMessage.Decode("""{"type":"queue","offset":-1,"items":[""" + row + "]}"));
+        Assert.Null(BridgeMessage.Decode("""{"type":"queue","offset":9223372036854775807,"items":[""" + row + "]}"));
+    }
+
+    [Fact]
+    public void RejectsTooManyRows()
+    {
+        Assert.Null(BridgeMessage.Decode(QueueBody(PlayerRules.MaxQueueItems + 1)));
+    }
+
+    [Theory]
+    [InlineData("x:yz")]
+    [InlineData("-1:00")]
+    [InlineData("LIVE")]
+    public void UnknownLengthKeepsTheRow(string length)
+    {
+        string body = $"{{\"type\":\"queue\",\"items\":[{{\"videoId\":\"abc\",\"title\":\"T\",\"artist\":\"A\",\"length\":\"{length}\"}}]}}";
+        BridgeMessage.Queue queue = Assert.IsType<BridgeMessage.Queue>(BridgeMessage.Decode(body));
+        Assert.Equal([0.0], queue.Items.Select(i => i.Duration).ToArray());
+    }
+
+    [Theory]
+    [InlineData("""{"videoId":"a&b","title":"T","artist":"A"}""")]
+    [InlineData("""{"videoId":"abc","title":"T"}""")]
+    public void OneBadRowRejectsWholeQueue(string row)
+    {
+        string body = """{"type":"queue","items":[{"videoId":"abc","title":"T","artist":"A"},""" + row + "]}";
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Fact]
+    public void DropsOversizeQueue()
+    {
+        string row = $"{{\"videoId\":\"abc\",\"title\":\"{new string('x', 2000)}\",\"artist\":\"A\"}}";
+        Assert.Null(BridgeMessage.Decode(QueueBody(200, row)));
+    }
+
+    [Fact]
+    public void CapsLongNamesAndDropsForeignArtwork()
+    {
+        string row = $"{{\"videoId\":\"abc\",\"title\":\"{new string('x', 2000)}\",\"artist\":\"A\",\"artwork\":\"https://evil.example/a.jpg\"}}";
+        BridgeMessage.Queue queue = Assert.IsType<BridgeMessage.Queue>(BridgeMessage.Decode(QueueBody(1, row)));
+        Assert.Equal(1024, Encoding.UTF8.GetByteCount(queue.Items[0].Title));
+        Assert.Null(queue.Items[0].ArtworkUrl);
+    }
+}
