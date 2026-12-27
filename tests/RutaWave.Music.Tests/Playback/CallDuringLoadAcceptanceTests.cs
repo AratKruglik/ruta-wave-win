@@ -1,13 +1,17 @@
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
 using RutaWave.Music.SharedKernel;
+using RutaWave.Music.Tests.Library;
 using Xunit;
 
 namespace RutaWave.Music.Tests.Playback;
 
 /// <summary>#310: a call that starts while a track is still on its way.</summary>
-public sealed class CallDuringLoadAcceptanceTests
+public sealed class CallDuringLoadAcceptanceTests : IDisposable
 {
+    private readonly SingleThreadedContext _context = SingleThreadedContext.Install();
+
+    public void Dispose() => _context.Dispose();
     private sealed class CallPlayer : IPlayerPort
     {
         public SongInfo? Song { get; set; }
@@ -160,12 +164,10 @@ public sealed class CallDuringLoadAcceptanceTests
         playback.Handle(new PlaybackEvent.PlaybackChanged(IsPaused: false, Elapsed: 1));
     }
 
-    private async Task WaitForLoadAsync(PlayerCommand command)
+    private Task WaitForLoadAsync(PlayerCommand command)
     {
-        for (int i = 0; i < 500 && !_player.Loads.Contains(command); i++)
-        {
-            await Task.Yield();
-        }
+        _context.WaitUntil(() => _player.Loads.Contains(command));
+        return Task.CompletedTask;
     }
 
     [Theory]
@@ -487,11 +489,7 @@ public sealed class CallDuringLoadAcceptanceTests
                 break;
 
             case DropReason.FetchFailed:
-                for (int i = 0; i < 500 && notices == 0; i++)
-                {
-                    await Task.Yield();
-                }
-
+                _context.WaitUntil(() => notices > 0);
                 Assert.Equal(1, notices);
                 break;
         }

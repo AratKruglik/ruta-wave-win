@@ -1,6 +1,7 @@
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
 using RutaWave.Music.SharedKernel;
+using RutaWave.Music.Tests.Library;
 using Xunit;
 
 namespace RutaWave.Music.Tests.Playback;
@@ -84,8 +85,9 @@ public sealed class EarlyStartAcceptanceTests
     [Theory]
     [InlineData(FetchedPick.PodcastCard)]
     [InlineData(FetchedPick.AlbumShuffle)]
-    public async Task Ac3_APickStillBeingFetchedAtTheStartPlaysInsteadOfTheLastSession(FetchedPick pick)
+    public void Ac3_APickStillBeingFetchedAtTheStartPlaysInsteadOfTheLastSession(FetchedPick pick)
     {
+        using SingleThreadedContext context = SingleThreadedContext.Install();
         UnreadyPlayer player = new();
         using PlaybackService playback = new(player, new Settings(), new PageCatalog(), upNext: null);
         PlayerCommand expected;
@@ -103,11 +105,7 @@ public sealed class EarlyStartAcceptanceTests
         }
 
         playback.ResumeLastSession();
-        for (int i = 0; i < 200 && !player.Sent.Contains(expected); i++)
-        {
-            await Task.Yield();
-        }
-
+        context.WaitUntil(() => player.Sent.Contains(expected));
         Assert.Equal([expected], player.Sent);
     }
 }
