@@ -7,7 +7,7 @@ namespace RutaWave.PlayerEngine;
 
 /// <summary>
 /// Decoded messages from <c>bridge.js</c>.
-/// WebView2 note (row 3.3): <c>bridge.js</c> posts a JSON <b>string</b> so this 256 KiB UTF-8 byte cap
+/// WebView2 note: <c>bridge.js</c> posts a JSON <b>string</b> so this 256 KiB UTF-8 byte cap
 /// behaves identically to macOS; pass <c>TryGetWebMessageAsString()</c> directly to <see cref="Decode"/>.
 /// </summary>
 internal abstract record BridgeMessage

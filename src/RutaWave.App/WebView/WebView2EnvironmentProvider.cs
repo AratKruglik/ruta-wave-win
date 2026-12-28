@@ -6,7 +6,7 @@ namespace RutaWave.App.WebView;
 
 /// <summary>
 /// Owns the single shared <see cref="CoreWebView2Environment"/> for the app (ADR 0002, ADR 0004).
-/// Both the sign-in dialog and the player (row 3.3) reuse this environment so they share the
+/// Both the sign-in dialog and the player reuse this environment so they share the
 /// default profile under <c>%LOCALAPPDATA%\RutaWave\WebView2</c>.
 /// </summary>
 public sealed class WebView2EnvironmentProvider
@@ -14,7 +14,7 @@ public sealed class WebView2EnvironmentProvider
     private Task<CoreWebView2Environment>? _environmentTask;
 
     /// <summary>
-    /// Optional live default-profile instance (e.g. while the sign-in dialog or player is open),
+    /// Optional live default-profile instance (e.g. while the sign-in dialog is open),
     /// allowing browsing data to be cleared without spinning up a temporary controller.
     /// </summary>
     internal Func<CoreWebView2Profile?>? ActiveProfileProvider { get; set; }
@@ -32,6 +32,9 @@ public sealed class WebView2EnvironmentProvider
 
         return _environmentTask;
     }
+
+    /// <summary>Drops the environment after its browser process died or a controller could not be created.</summary>
+    public void Reset() => _environmentTask = null;
 
     public static void ApplyInstalledRuntimeUserAgent()
     {
@@ -53,7 +56,7 @@ public sealed class WebView2EnvironmentProvider
         CoreWebView2Environment environment = await CoreWebView2Environment.CreateWithOptionsAsync(
             browserExecutableFolder: null,
             userDataFolder: AppPaths.WebView2UserDataFolder,
-            options: null);
+            options: new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" });
 
         string version = ExtractVersionToken(environment.BrowserVersionString);
         SignInRules.UserAgent = SignInRules.FormatUserAgent(version);

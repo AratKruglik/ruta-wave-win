@@ -30,10 +30,10 @@ page navigation; the queue, shuffle and repeat belong to the page.
 | Identity change | The web view is recreated | The controller is closed and recreated |
 | Scripts | Three user scripts | `AddScriptToExecuteOnDocumentCreatedAsync`: the idle-timer neutraliser and `bridge.js` |
 | Page → app | `window.webkit.messageHandlers.player.postMessage(json)` | `window.chrome.webview.postMessage(json)` → `WebMessageReceived` |
-| App → page | `callAsyncJavaScript("return window.__bridge.run(action, args)")` | `ExecuteScriptAsync("window.__bridge.run(action, args)")`, the boolean parsed from the JSON result |
+| App → page | `callAsyncJavaScript("return window.__bridge.run(action, args)")` | `CallDevToolsProtocolMethodAsync("Runtime.evaluate")` of `window.__bridge.run(action, args)` with `awaitPromise`; `ExecuteScriptAsync` does not await the promise that `run` returns |
 | Trust | Messages only from the main frame at `https://music.youtube.com`; main-frame navigation only to that host; no popups | The same checks on `WebMessageReceived` (source URI), `NavigationStarting` (cancel others) and `NewWindowRequested` (handled, nothing opened) |
-| Crash | `webViewWebContentProcessDidTerminate` | `ProcessFailed`: reload for a renderer exit, recreate the controller for a browser-process exit |
-| Autoplay | `mediaTypesRequiringUserActionForPlayback = []` | `AdditionalBrowserArguments` with the autoplay-policy switch **[verify, row 3.3]** |
+| Crash | `webViewWebContentProcessDidTerminate` | `ProcessFailed`: the host only reports the crash and the engine navigates again; a browser-process exit also recreates the controller |
+| Autoplay | `mediaTypesRequiringUserActionForPlayback = []` | `AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required"` **[verify, row 3.3]** |
 | No throttling while hidden | `inactiveSchedulingPolicy = .none` | To be found in the spike: Chromium does not throttle a page that is playing audio, but the page starts silent **[verify, row 3.3]** |
 | Idle pause | `window._lact` getter returning `Date.now()` | The same script |
 | Keep-alive | `disableAutomaticTermination` | Not needed: the process lives while it has a window or the notification-area icon |

@@ -278,6 +278,10 @@ Reference hardware: a mid-range x64 laptop and a Snapdragon X laptop.
 | Scrolling shelves and long playlists | no visible stutter at 60 fps | by eye and the frame-rate overlay |
 | Installer size | ≤ 80 MB per architecture | release artefact |
 
+Memory and CPU are **not measured yet**, on either architecture, so the targets
+above stay provisional. Audio with the window hidden and crash recovery were
+checked by hand on ARM64 (VM, Debug build); x64 is still to be checked.
+
 ### 7.2. Reliability **[same]**
 
 - Unknown blocks in InnerTube responses are skipped and logged; a screen never

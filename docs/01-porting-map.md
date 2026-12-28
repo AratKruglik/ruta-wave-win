@@ -398,9 +398,9 @@ variant for the notification area. [same]
 |---|---|---|---|
 | Hidden `WKWebView` playing `music.youtube.com/watch` | Hidden WebView2 controller on a message-only window | [adapted] | [ADR 0002](adr/0002-playback-in-hidden-webview2.md) |
 | `bridge.js` posting to `window.webkit.messageHandlers.player` | The same file; the post call becomes `window.chrome.webview.postMessage` | [same] | ADR 0002 |
-| `callAsyncJavaScript` returning a boolean | `ExecuteScriptAsync`, result parsed from JSON | [adapted] | ADR 0002 |
+| `callAsyncJavaScript` returning a boolean | DevTools `Runtime.evaluate` with `awaitPromise` (`ExecuteScriptAsync` does not await the promise) | [adapted] | ADR 0002 |
 | `WKWebsiteDataStore.nonPersistent()` for guests, `.default()` when signed in | An InPrivate profile for guests, the default profile when signed in, in one user data folder under `%LOCALAPPDATA%\RutaWave\WebView2` | [adapted] | ADR 0002 |
-| `inactiveSchedulingPolicy = .none`, autoplay without a gesture | Browser arguments for autoplay; throttling checked in the spike | [verify] | ADR 0002 |
+| `inactiveSchedulingPolicy = .none`, autoplay without a gesture | `--autoplay-policy=no-user-gesture-required`; throttling checked in the VM | [verify] | ADR 0002 |
 | `webViewWebContentProcessDidTerminate` | `CoreWebView2.ProcessFailed` | [same] | ADR 0002 |
 | Sign-in `WKWebView` with a Safari user agent | Sign-in WebView2 in a dialog with the runtime's own Edge user agent | [verify] | [ADR 0004](adr/0004-session-and-settings-storage.md) |
 | `WKHTTPCookieStoreObserver` | Cookies re-read on every navigation event | [adapted] | ADR 0004 |
