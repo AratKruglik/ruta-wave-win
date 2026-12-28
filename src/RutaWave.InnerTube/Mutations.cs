@@ -12,7 +12,7 @@ internal static class Mutations
 {
     internal static IReadOnlyList<AddedPlaylistRow> ParseEditResponse(JsonNode json)
     {
-        JsonArray? results = json.Get("playlistEditResults")?.AsArray();
+        JsonArray? results = json.Get("playlistEditResults").AsArrayOrNull();
         if (results is null || results.Count == 0)
         {
             return [];

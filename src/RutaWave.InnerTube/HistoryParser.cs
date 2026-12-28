@@ -20,7 +20,7 @@ internal static class HistoryParser
         }
 
         List<HistoryDay> days = [];
-        if (list.Get("contents")?.AsArray() is JsonArray contents)
+        if (list.Get("contents").AsArrayOrNull() is JsonArray contents)
         {
             foreach (JsonNode? block in contents)
             {
@@ -40,7 +40,7 @@ internal static class HistoryParser
                     continue;
                 }
 
-                List<HistoryEntry> entries = Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), static row =>
+                List<HistoryEntry> entries = Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), static row =>
                 {
                     Track? song = ItemParser.Song(row);
                     return song is not null ? new HistoryEntry(song, RemovalToken(row)) : null;
@@ -59,14 +59,15 @@ internal static class HistoryParser
     // Found by icon, never by the localized label.
     private static string? RemovalToken(JsonNode row)
     {
-        if (row.Get("musicResponsiveListItemRenderer").Get("menu").Get("menuRenderer").Get("items")?.AsArray() is JsonArray items)
+        if (row.Get("musicResponsiveListItemRenderer").Get("menu").Get("menuRenderer").Get("items").AsArrayOrNull() is JsonArray items)
         {
             foreach (JsonNode? item in items)
             {
                 JsonNode? service = item.Get("menuServiceItemRenderer");
-                if (service.Get("icon").Get("iconType").AsString() == "REMOVE_FROM_HISTORY")
+                if (service.Get("icon").Get("iconType").AsString() == "REMOVE_FROM_HISTORY"
+                    && service.Get("serviceEndpoint").Get("feedbackEndpoint").Get("feedbackToken").AsString() is string token)
                 {
-                    return service.Get("serviceEndpoint").Get("feedbackEndpoint").Get("feedbackToken").AsString();
+                    return token;
                 }
             }
         }

@@ -151,24 +151,23 @@ public sealed class PlaybackServiceTests : IDisposable
             _player.Sent);
     }
 
-    [Fact]
-    public void QueueMovesBeforeThePlayerIsReadyAreDropped()
+    public static TheoryData<PlayerCommand> QueueMoves =>
+    [
+        new PlayerCommand.Next(),
+        new PlayerCommand.Previous(),
+        new PlayerCommand.PlayQueueItem(1),
+    ];
+
+    [Theory]
+    [MemberData(nameof(QueueMoves))]
+    public void QueueMovesBeforeThePlayerIsReadyAreDropped(PlayerCommand command)
     {
-        foreach (PlayerCommand command in new PlayerCommand[]
-        {
-            new PlayerCommand.Next(),
-            new PlayerCommand.Previous(),
-            new PlayerCommand.PlayQueueItem(1),
-        })
-        {
-            _player.Sent.Clear();
-            _player.IsReady = false;
-            using PlaybackService playback = Service();
-            playback.Perform(new PlayerCommand.Load(VideoId.Create("abc"), null));
-            playback.Perform(command);
-            playback.ResumeLastSession();
-            Assert.Equal([new PlayerCommand.Load(VideoId.Create("abc"), null)], _player.Sent);
-        }
+        _player.IsReady = false;
+        using PlaybackService playback = Service();
+        playback.Perform(new PlayerCommand.Load(VideoId.Create("abc"), null));
+        playback.Perform(command);
+        playback.ResumeLastSession();
+        Assert.Equal([new PlayerCommand.Load(VideoId.Create("abc"), null)], _player.Sent);
     }
 
     [Fact]
@@ -619,6 +618,48 @@ public sealed class PlaybackServiceTests : IDisposable
         Assert.DoesNotContain(new PlayerCommand.Next(), _player.Sent);
     }
 
+    /// <summary>Fires due timers as the pool would, so their callbacks are posted to the UI context rather than run inline.</summary>
+    private void AdvanceOffTheUiContext(TimeSpan delta)
+    {
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
+        {
+            _clock.Advance(delta);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(_context);
+        }
+    }
+
+    [Fact]
+    public void ASkipCancelledAfterItsTimerFiredSkipsNothing()
+    {
+        _player.Queue = [Entry("a", current: true), Entry("b")];
+        using PlaybackService playback = Service();
+        playback.Handle(new PlaybackEvent.Error(new PlayerError.Unavailable(VideoId.Create("a"))));
+        AdvanceOffTheUiContext(PlaybackRules.UnavailableSkipDelay + TimeSpan.FromMilliseconds(300));
+        playback.Perform(new PlayerCommand.Load(VideoId.Create("b"), null));
+        _context.Drain();
+        Assert.Equal([new PlayerCommand.Load(VideoId.Create("b"), null)], _player.Sent);
+    }
+
+    [Fact]
+    public void AnExpiredConfirmationLeavesTheWindowOfANewerEditRunning()
+    {
+        int notices = 0;
+        using PlaybackService playback = Service();
+        playback.OnNotice = _ => notices++;
+        _player.Queue = [Entry("a", current: true)];
+        playback.Enqueue([VideoId.Create("b")], playNext: false);
+        AdvanceOffTheUiContext(TimeSpan.FromSeconds(4));
+        playback.Enqueue([VideoId.Create("c")], playNext: false);
+        _context.Drain();
+        _clock.Advance(TimeSpan.FromSeconds(4));
+        playback.Handle(new PlaybackEvent.QueueChanged(new EquatableList<QueueEntry>([.. _player.Queue, Entry("c")])));
+        Assert.Equal(0, notices);
+    }
+
     [Fact]
     public void AHeldPickFoundUnavailableAfterTheCallDoesNotSkipOn()
     {
@@ -994,56 +1035,50 @@ public sealed class PlaybackServiceTests : IDisposable
         Assert.Equal([new PlayerCommand.Pause()], _player.Sent);
     }
 
-    [Fact]
-    public void UserCommandsCancelTheResume()
-    {
-        PlayerCommand[] commands =
-        [
-            new PlayerCommand.Play(),
-            new PlayerCommand.Pause(),
-            new PlayerCommand.TogglePlay(),
-            new PlayerCommand.Next(),
-            new PlayerCommand.Previous(),
-            new PlayerCommand.Load(VideoId.Create("x"), null),
-            new PlayerCommand.Resume(VideoId.Create("x"), null, 0),
-            new PlayerCommand.PlayQueueItem(0),
-        ];
+    public static TheoryData<PlayerCommand> UserCommands =>
+    [
+        new PlayerCommand.Play(),
+        new PlayerCommand.Pause(),
+        new PlayerCommand.TogglePlay(),
+        new PlayerCommand.Next(),
+        new PlayerCommand.Previous(),
+        new PlayerCommand.Load(VideoId.Create("x"), null),
+        new PlayerCommand.Resume(VideoId.Create("x"), null, 0),
+        new PlayerCommand.PlayQueueItem(0),
+    ];
 
-        foreach (PlayerCommand command in commands)
-        {
-            _player.Sent.Clear();
-            using PlaybackService playback = Service();
-            PausedByCall(playback);
-            playback.Perform(command);
-            playback.CallChanged(isInCall: false);
-            Assert.Equal([new PlayerCommand.Pause(), command], _player.Sent);
-        }
+    [Theory]
+    [MemberData(nameof(UserCommands))]
+    public void UserCommandsCancelTheResume(PlayerCommand command)
+    {
+        using PlaybackService playback = Service();
+        PausedByCall(playback);
+        playback.Perform(command);
+        playback.CallChanged(isInCall: false);
+        Assert.Equal([new PlayerCommand.Pause(), command], _player.Sent);
     }
 
-    [Fact]
-    public void OtherCommandsKeepTheResume()
-    {
-        PlayerCommand[] commands =
-        [
-            new PlayerCommand.SetVolume(0.5),
-            new PlayerCommand.ToggleMute(),
-            new PlayerCommand.SetLike(LikeStatus.Like),
-            new PlayerCommand.ToggleShuffle(),
-            new PlayerCommand.CycleRepeat(),
-            new PlayerCommand.Enqueue(new EquatableList<VideoId>([VideoId.Create("x")]), false),
-            new PlayerCommand.Seek(5),
-            new PlayerCommand.Skip(10),
-        ];
+    public static TheoryData<PlayerCommand> OtherCommands =>
+    [
+        new PlayerCommand.SetVolume(0.5),
+        new PlayerCommand.ToggleMute(),
+        new PlayerCommand.SetLike(LikeStatus.Like),
+        new PlayerCommand.ToggleShuffle(),
+        new PlayerCommand.CycleRepeat(),
+        new PlayerCommand.Enqueue(new EquatableList<VideoId>([VideoId.Create("x")]), false),
+        new PlayerCommand.Seek(5),
+        new PlayerCommand.Skip(10),
+    ];
 
-        foreach (PlayerCommand command in commands)
-        {
-            _player.Sent.Clear();
-            using PlaybackService playback = Service();
-            PausedByCall(playback);
-            playback.Perform(command);
-            playback.CallChanged(isInCall: false);
-            Assert.Equal([new PlayerCommand.Pause(), command, new PlayerCommand.Play()], _player.Sent);
-        }
+    [Theory]
+    [MemberData(nameof(OtherCommands))]
+    public void OtherCommandsKeepTheResume(PlayerCommand command)
+    {
+        using PlaybackService playback = Service();
+        PausedByCall(playback);
+        playback.Perform(command);
+        playback.CallChanged(isInCall: false);
+        Assert.Equal([new PlayerCommand.Pause(), command, new PlayerCommand.Play()], _player.Sent);
     }
 
     [Fact]

@@ -41,6 +41,15 @@ public sealed class PlaybackSessionTests
     }
 
     [Fact]
+    public void TheEnqueueBatchSurvivesTheCallerClearingItsList()
+    {
+        List<VideoId> selection = [VideoId.Create("x"), VideoId.Create("y")];
+        IReadOnlyList<VideoId>? batch = _session.Enqueueable(selection);
+        selection.Clear();
+        Assert.Equal([VideoId.Create("x"), VideoId.Create("y")], batch);
+    }
+
+    [Fact]
     public void MoveNeedsTwoDifferentRows()
     {
         Assert.True(_session.CanMove(0, 3));

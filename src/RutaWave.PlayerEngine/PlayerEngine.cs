@@ -96,6 +96,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     internal (VideoId VideoId, LikeStatus Status)? PageLike { get; set; }
 
     internal bool HasWatchdog => _watchdogCts is not null;
+    internal bool IsWatchdogCancelled => _watchdogCts is { IsCancellationRequested: true };
     internal bool HasCommittedAt => _committedAtTimestamp is not null;
 
     public PlayerEngine(
@@ -117,6 +118,11 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
     public IAsyncEnumerable<PlaybackEvent> Events(CancellationToken cancellationToken = default)
     {
+        if (_disposed)
+        {
+            return AsyncEnumerable.Empty<PlaybackEvent>();
+        }
+
         Guid id = Guid.NewGuid();
         Channel<PlaybackEvent> channel = Channel.CreateBounded<PlaybackEvent>(new BoundedChannelOptions(EventBufferCapacity)
         {
@@ -660,7 +666,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
             case BridgeMessage.Unavailable unavailable:
             {
                 StartsPlayback = false;
-                CancelWatchdog();
+                _watchdogCts?.Cancel();
                 return Emit(new PlaybackEvent.Error(new PlayerError.Unavailable(unavailable.VideoId)));
             }
 
@@ -675,7 +681,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
                 {
                     // Reloading the current track: the player is up, so the load is done even though the song is unchanged.
                     // The attempt count stays: the page reports the same song several times, which would undo the crash-loop cap.
-                    CancelWatchdog();
+                    _watchdogCts?.Cancel();
                     return null;
                 }
 
@@ -693,7 +699,17 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
     private async Task ResolveAndCommitSongAsync(SongInfo incoming, Uri? artworkWithQuery, CancellationToken ct)
     {
-        Uri? artwork = await PlayerRules.ResolveArtworkAsync(incoming.ArtworkUrl, artworkWithQuery, _isReachable);
+        Uri? artwork;
+        try
+        {
+            artwork = await PlayerRules.ResolveArtworkAsync(incoming.ArtworkUrl, artworkWithQuery, _isReachable);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            RunOnContext(() => LogMessage($"artwork check failed: {ex.GetType().Name}"));
+            artwork = artworkWithQuery;
+        }
+
         RunOnContext(() =>
         {
             if (ct.IsCancellationRequested)
@@ -727,7 +743,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         Song = newSong;
         Elapsed = 0;
         _committedAtTimestamp = _timeProvider.GetTimestamp();
-        CancelWatchdog();
+        _watchdogCts?.Cancel();
 
         if (ResumeAt is { } resume)
         {
@@ -911,6 +927,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         _songTaskCts = null;
     }
 
+    // Not for a load that finished: that one only cancels, because no watchdog at all tells Play that recovery gave up.
     private void CancelWatchdog()
     {
         _watchdogCts?.Cancel();

@@ -72,6 +72,23 @@ public class LibraryServiceTests
     }
 
     [Fact]
+    public void ARunThatFaultedDoesNotStopTheNextOne()
+    {
+        using SingleThreadedContext ctx = SingleThreadedContext.Install();
+        List<LibraryNotice> notices = [];
+        LibraryService library = new(isSignedIn: () => true, rate: (_, _) => Task.CompletedTask)
+        {
+            OnNotice = _ => throw new FailureException(),
+        };
+        library.RateAll(Rating.Like, () => Task.FromResult(new RateAllList(new EquatableList<VideoId>([VideoId.Create("a")]))));
+        ctx.Drain();
+        library.OnNotice = notices.Add;
+        library.RateAll(Rating.Like, () => Task.FromResult(new RateAllList(new EquatableList<VideoId>([VideoId.Create("b")]))));
+        ctx.Drain();
+        Assert.Equal([new LibraryNotice.RatedAll(Rating.Like, Done: 1, Total: 1, Shortfall: null)], notices);
+    }
+
+    [Fact]
     public void AResetDropsRatingsAndALateFailure()
     {
         using SingleThreadedContext ctx = SingleThreadedContext.Install();

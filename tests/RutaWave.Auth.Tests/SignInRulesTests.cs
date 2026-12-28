@@ -104,8 +104,10 @@ public class SignInRulesTests
     public void UserAgentFormatsWebView2Version()
     {
         string ua = SignInRules.FormatUserAgent("135.0.3179.54");
-        Assert.Contains("Chrome/135.0.3179.54", ua);
-        Assert.Contains("Edg/135.0.3179.54", ua);
+        Assert.EndsWith("Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0", ua, StringComparison.Ordinal);
+        Assert.Equal(ua, SignInRules.FormatUserAgent("135.0.0.0"));
+        Assert.Equal(SignInRules.FormatUserAgent(SignInRules.DefaultWebView2Version), SignInRules.FormatUserAgent("beta.1"));
+        Assert.Equal(SignInRules.FormatUserAgent(SignInRules.DefaultWebView2Version), SignInRules.FormatUserAgent(" "));
         Assert.Contains("Chrome/", SignInRules.UserAgent);
         Assert.Contains("Edg/", SignInRules.UserAgent);
     }

@@ -33,7 +33,8 @@ public static class SignInRules
 
     public static string FormatUserAgent(string webView2Version)
     {
-        string version = string.IsNullOrWhiteSpace(webView2Version) ? DefaultWebView2Version : webView2Version.Trim();
+        string major = (webView2Version ?? string.Empty).Trim().Split('.')[0];
+        string version = major.Length > 0 && major.All(char.IsAsciiDigit) ? $"{major}.0.0.0" : DefaultWebView2Version;
         return $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{version} Safari/537.36 Edg/{version}";
     }
 

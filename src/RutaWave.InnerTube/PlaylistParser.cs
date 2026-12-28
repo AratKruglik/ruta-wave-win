@@ -12,7 +12,7 @@ internal static class PlaylistParser
     /// <summary>Both the two-column page (album-like header) and the single-column page (artist Top songs, Videos) are playlists.</summary>
     internal static PlaylistPage Parse(JsonNode json)
     {
-        if (json.Get("contents") is null)
+        if (json is not JsonObject root || !root.ContainsKey("contents"))
         {
             throw InnerTubeException.NotAvailable();
         }
@@ -31,13 +31,13 @@ internal static class PlaylistParser
 
             header = parsed;
             JsonNode? sections = json.TwoColumnSections();
-            blocks = sections.Get("contents")?.AsArray();
+            blocks = sections.Get("contents").AsArrayOrNull();
             sectionsContinuation = sections.NextContinuation();
         }
         else if (InnerTubeJson.Text(json.Get("header").Get("musicHeaderRenderer").Get("title")) is string title)
         {
             header = new PageHeader(title);
-            blocks = json.SectionList().Get("contents")?.AsArray();
+            blocks = json.SectionList().Get("contents").AsArrayOrNull();
         }
         else
         {
@@ -60,7 +60,7 @@ internal static class PlaylistParser
         return new PlaylistPage(
             Header: header,
             Tracks: new Page<Track>(
-                Items: new EquatableList<Track>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.PlaylistRow)),
+                Items: new EquatableList<Track>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.PlaylistRow)),
                 Continuation: shelf.NextContinuation()),
             SectionsContinuation: sectionsContinuation,
             IsOwned: editable is not null,
@@ -73,16 +73,16 @@ internal static class PlaylistParser
     /// <summary><c>VLSE</c>. No header is required: the page shows its own title. A page without a shelf is empty, not an error.</summary>
     internal static Page<Episode> ParseEpisodesPlaylist(JsonNode json)
     {
-        if (json.Get("contents") is null)
+        if (json is not JsonObject root || !root.ContainsKey("contents"))
         {
             throw InnerTubeException.NotAvailable();
         }
 
-        JsonArray? blocks = json.TwoColumnSections().Get("contents")?.AsArray()
-            ?? json.SectionList().Get("contents")?.AsArray();
+        JsonArray? blocks = json.TwoColumnSections().Get("contents").AsArrayOrNull()
+            ?? json.SectionList().Get("contents").AsArrayOrNull();
         JsonNode? shelf = FindPlaylistShelf(blocks);
         return new Page<Episode>(
-            Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.Episode)),
+            Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.Episode)),
             Continuation: shelf.NextContinuation());
     }
 
@@ -93,11 +93,11 @@ internal static class PlaylistParser
         where T : class
     {
         JsonArray? rows = null;
-        if (json.Get("onResponseReceivedActions")?.AsArray() is JsonArray actions)
+        if (json.Get("onResponseReceivedActions").AsArrayOrNull() is JsonArray actions)
         {
             foreach (JsonNode? action in actions)
             {
-                if (action.Get("appendContinuationItemsAction").Get("continuationItems")?.AsArray() is JsonArray candidate)
+                if (action.Get("appendContinuationItemsAction").Get("continuationItems").AsArrayOrNull() is JsonArray candidate)
                 {
                     rows = candidate;
                     break;

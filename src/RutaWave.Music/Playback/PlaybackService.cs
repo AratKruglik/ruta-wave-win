@@ -429,7 +429,7 @@ public sealed class PlaybackService : IDisposable
     private void LimitSilentStart()
     {
         CancelSilentStart();
-        _silentStartTimer = CreateOneShotTimer(_silentStartLimit, () =>
+        _silentStartTimer = CreateOneShotTimer(_silentStartLimit, () => _silentStartTimer, () =>
         {
             _silentStartTimer?.Dispose();
             _silentStartTimer = null;
@@ -822,7 +822,7 @@ public sealed class PlaybackService : IDisposable
         }
 
         _skipVideoId = videoId;
-        _skipTimer = CreateOneShotTimer(PlaybackRules.UnavailableSkipDelay, () =>
+        _skipTimer = CreateOneShotTimer(PlaybackRules.UnavailableSkipDelay, () => _skipTimer, () =>
         {
             _skipTimer?.Dispose();
             _skipTimer = null;
@@ -1506,7 +1506,7 @@ public sealed class PlaybackService : IDisposable
         _pendingQueueCounter++;
         int id = _pendingQueueCounter;
         _pendingQueueChange = new PendingQueueChange(id, isApplied, onApplied);
-        _pendingQueueTimer = CreateOneShotTimer(_confirmationWindow, () =>
+        _pendingQueueTimer = CreateOneShotTimer(_confirmationWindow, () => _pendingQueueTimer, () =>
         {
             _pendingQueueTimer?.Dispose();
             _pendingQueueTimer = null;
@@ -1524,30 +1524,30 @@ public sealed class PlaybackService : IDisposable
         _pendingQueueChange = null;
     }
 
-    private ITimer CreateOneShotTimer(TimeSpan delay, Action callback)
+    private ITimer CreateOneShotTimer(TimeSpan delay, Func<ITimer?> current, Action callback)
     {
-        return _timeProvider.CreateTimer(_ =>
+        ITimer? timer = null;
+        void Run()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            if (_syncContext is not null && SynchronizationContext.Current != _syncContext)
-            {
-                _syncContext.Post(_ =>
-                {
-                    if (!_disposed)
-                    {
-                        callback();
-                    }
-                }, null);
-            }
-            else
+            // Disposing a timer does not recall a callback already posted: one cancelled or replaced since must not act.
+            if (!_disposed && ReferenceEquals(current(), timer))
             {
                 callback();
             }
+        }
+
+        timer = _timeProvider.CreateTimer(_ =>
+        {
+            if (_syncContext is not null && SynchronizationContext.Current != _syncContext)
+            {
+                _syncContext.Post(_ => Run(), null);
+            }
+            else
+            {
+                Run();
+            }
         }, state: null, dueTime: delay, period: Timeout.InfiniteTimeSpan);
+        return timer;
     }
 
     private static string RemovePrefix(string value, string prefix) =>

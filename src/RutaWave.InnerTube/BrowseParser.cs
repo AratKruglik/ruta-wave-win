@@ -28,16 +28,19 @@ internal static class BrowseParser
             throw InnerTubeException.UnexpectedResponse();
         }
 
-        JsonArray? contents = list.Get("contents")?.AsArray();
+        JsonArray? contents = list.Get("contents").AsArrayOrNull();
         DescriptionShelf? about = null;
         if (contents is not null)
         {
             foreach (JsonNode? block in contents)
             {
-                if (block.Get("musicDescriptionShelfRenderer") is JsonNode shelf
-                    && InnerTubeJson.Text(shelf.Get("description")) is string description)
+                if (block.Get("musicDescriptionShelfRenderer") is JsonNode shelf)
                 {
-                    about = new DescriptionShelf(InnerTubeJson.Text(shelf.Get("header")), description);
+                    if (InnerTubeJson.Text(shelf.Get("description")) is string description)
+                    {
+                        about = new DescriptionShelf(InnerTubeJson.Text(shelf.Get("header")), description);
+                    }
+
                     break;
                 }
             }

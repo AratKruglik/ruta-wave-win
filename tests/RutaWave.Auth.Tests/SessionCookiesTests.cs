@@ -46,6 +46,7 @@ public class SessionCookiesTests
         Assert.IsType<SessionCookies.RestoreOutcome.SignedOut>(SessionCookies.Restore(SessionCookies.Encode(expired), Now));
 
         Assert.IsType<SessionCookies.RestoreOutcome.Corrupt>(SessionCookies.Restore(Encoding.UTF8.GetBytes("garbage"), Now));
+        Assert.IsType<SessionCookies.RestoreOutcome.Corrupt>(SessionCookies.Restore(Encoding.UTF8.GetBytes("[null]"), Now));
         Assert.IsType<SessionCookies.RestoreOutcome.SignedOut>(SessionCookies.Restore(null, Now));
     }
 

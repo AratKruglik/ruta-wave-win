@@ -14,7 +14,7 @@ internal static partial class ItemParser
 {
     private static readonly char[] DurationTrimChars = [' ', '\u2022'];
 
-    [GeneratedRegex(@"^\d{1,4}(:\d{2}){1,2}$")]
+    [GeneratedRegex(@"\A[0-9]{1,4}(:[0-9]{2}){1,2}\z")]
     private static partial Regex DurationRegex();
 
     private abstract record Destination
@@ -129,7 +129,7 @@ internal static partial class ItemParser
         Shelf shelf;
         if (block.Get("musicCarouselShelfRenderer") is JsonNode carousel)
         {
-            JsonArray? contents = carousel.Get("contents")?.AsArray();
+            JsonArray? contents = carousel.Get("contents").AsArrayOrNull();
             JsonNode? header = carousel.Get("header").Get("musicCarouselShelfBasicHeaderRenderer");
             ShelfLayout layout = contents.At(0).Get("musicResponsiveListItemRenderer") is not null
                 ? ShelfLayout.Rows
@@ -148,7 +148,7 @@ internal static partial class ItemParser
                 strapline: null,
                 moreCandidates: [],
                 layout: ShelfLayout.Grid,
-                contents: grid.Get("items")?.AsArray());
+                contents: grid.Get("items").AsArrayOrNull());
         }
         else if (block.Get("musicShelfRenderer") is JsonNode list)
         {
@@ -157,7 +157,7 @@ internal static partial class ItemParser
                 strapline: null,
                 moreCandidates: [list.Get("bottomEndpoint"), list.Get("title").Get("runs").At(0).Get("navigationEndpoint")],
                 layout: ShelfLayout.List,
-                contents: list.Get("contents")?.AsArray());
+                contents: list.Get("contents").AsArrayOrNull());
         }
         else
         {
@@ -177,7 +177,7 @@ internal static partial class ItemParser
     internal static MusicItem? Card(JsonNode renderer)
     {
         JsonNode? subscribe = null;
-        if (renderer.Get("buttons")?.AsArray() is JsonArray buttons)
+        if (renderer.Get("buttons").AsArrayOrNull() is JsonArray buttons)
         {
             foreach (JsonNode? button in buttons)
             {
@@ -192,7 +192,7 @@ internal static partial class ItemParser
         return Build(
             destination: ResolveDestination(renderer.Get("onTap")),
             title: InnerTubeJson.Text(renderer.Get("title")),
-            subtitleRuns: renderer.Get("subtitle").Get("runs")?.AsArray(),
+            subtitleRuns: renderer.Get("subtitle").Get("runs").AsArrayOrNull(),
             subtitle: null,
             durationRuns: [],
             thumbnail: Thumbnail(renderer.Get("thumbnail")),
@@ -208,7 +208,7 @@ internal static partial class ItemParser
 
     internal static EquatableList<Chip> Chips(JsonNode? chipCloud)
     {
-        JsonArray? array = chipCloud.Get("chips")?.AsArray();
+        JsonArray? array = chipCloud.Get("chips").AsArrayOrNull();
         if (array is null || array.Count == 0)
         {
             return default;
@@ -275,7 +275,7 @@ internal static partial class ItemParser
         }
 
         JsonNode? byline = renderer.Get("longBylineText");
-        IEnumerable<JsonNode?> bylineRuns = byline.Get("runs")?.AsArray() ?? [];
+        IEnumerable<JsonNode?> bylineRuns = byline.Get("runs").AsArrayOrNull() ?? [];
         (EquatableList<ItemRef> artists, ItemRef? album) = Refs(bylineRuns);
         return new Track(
             VideoId: song.VideoId,
@@ -284,7 +284,7 @@ internal static partial class ItemParser
             Subtitle: InnerTubeJson.Text(byline),
             Artists: artists,
             Album: album,
-            Duration: Duration(renderer.Get("lengthText").Get("runs")?.AsArray() ?? []),
+            Duration: Duration(renderer.Get("lengthText").Get("runs").AsArrayOrNull() ?? []),
             ThumbnailUrl: InnerTubeJson.LastThumbnailUri(renderer.Get("thumbnail")),
             IsExplicit: IsExplicit(renderer),
             IsVideo: song.IsVideo);
@@ -343,7 +343,7 @@ internal static partial class ItemParser
         return Build(
             destination: ResolveDestination(endpoint),
             title: InnerTubeJson.Text(renderer.Get("title")),
-            subtitleRuns: renderer.Get("subtitle").Get("runs")?.AsArray(),
+            subtitleRuns: renderer.Get("subtitle").Get("runs").AsArrayOrNull(),
             subtitle: null,
             durationRuns: [],
             thumbnail: Thumbnail(renderer.Get("thumbnailRenderer")),
@@ -383,18 +383,18 @@ internal static partial class ItemParser
         List<JsonNode?> subtitleRuns = [];
         foreach (JsonNode detail in details)
         {
-            if (detail.Get("runs")?.AsArray() is JsonArray runs)
+            if (detail.Get("runs").AsArrayOrNull() is JsonArray runs)
             {
                 subtitleRuns.AddRange(runs);
             }
         }
 
         List<JsonNode?> fixedRuns = [];
-        if (renderer.Get("fixedColumns")?.AsArray() is JsonArray fixedCols)
+        if (renderer.Get("fixedColumns").AsArrayOrNull() is JsonArray fixedCols)
         {
             foreach (JsonNode? col in fixedCols)
             {
-                if (col.Get("musicResponsiveListItemFixedColumnRenderer").Get("text").Get("runs")?.AsArray() is JsonArray runs)
+                if (col.Get("musicResponsiveListItemFixedColumnRenderer").Get("text").Get("runs").AsArrayOrNull() is JsonArray runs)
                 {
                     fixedRuns.AddRange(runs);
                 }
@@ -419,7 +419,7 @@ internal static partial class ItemParser
         Build(
             destination: ResolveDestination(renderer.Get("onTap") ?? renderer.Get("title").Get("runs").At(0).Get("navigationEndpoint")),
             title: InnerTubeJson.Text(renderer.Get("title")),
-            subtitleRuns: renderer.Get("subtitle").Get("runs")?.AsArray(),
+            subtitleRuns: renderer.Get("subtitle").Get("runs").AsArrayOrNull(),
             subtitle: null,
             durationRuns: [],
             thumbnail: Thumbnail(renderer.Get("thumbnail")),
@@ -445,7 +445,7 @@ internal static partial class ItemParser
 
     private static Rating? RatingOf(JsonNode renderer)
     {
-        if (renderer.Get("menu").Get("menuRenderer").Get("topLevelButtons")?.AsArray() is JsonArray buttons)
+        if (renderer.Get("menu").Get("menuRenderer").Get("topLevelButtons").AsArrayOrNull() is JsonArray buttons)
         {
             foreach (JsonNode? button in buttons)
             {
@@ -719,7 +719,7 @@ internal static partial class ItemParser
     {
         foreach (string key in (ReadOnlySpan<string>)["badges", "subtitleBadges"])
         {
-            if (renderer.Get(key)?.AsArray() is not JsonArray badges)
+            if (renderer.Get(key).AsArrayOrNull() is not JsonArray badges)
             {
                 continue;
             }
@@ -758,7 +758,7 @@ internal static partial class ItemParser
     private static List<JsonNode> FlexColumns(JsonNode renderer)
     {
         List<JsonNode> columns = [];
-        if (renderer.Get("flexColumns")?.AsArray() is JsonArray flexCols)
+        if (renderer.Get("flexColumns").AsArrayOrNull() is JsonArray flexCols)
         {
             foreach (JsonNode? col in flexCols)
             {

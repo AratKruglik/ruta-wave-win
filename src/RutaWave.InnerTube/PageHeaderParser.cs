@@ -40,7 +40,7 @@ internal static class PageHeaderParser
             return null;
         }
 
-        JsonArray? buttons = header.Get("buttons")?.AsArray();
+        JsonArray? buttons = header.Get("buttons").AsArrayOrNull();
         List<JsonNode> menu = [];
         WatchTarget? play = null;
         bool isSaved = false;
@@ -63,7 +63,7 @@ internal static class PageHeaderParser
                     isSaved = true;
                 }
 
-                if (button.Get("menuRenderer").Get("items")?.AsArray() is JsonArray items)
+                if (button.Get("menuRenderer").Get("items").AsArrayOrNull() is JsonArray items)
                 {
                     foreach (JsonNode? item in items)
                     {
@@ -89,7 +89,7 @@ internal static class PageHeaderParser
             return null;
         }
 
-        EquatableList<ItemRef> artists = ItemParser.Refs(header.Get("straplineTextOne").Get("runs")?.AsArray() ?? []).Artists;
+        EquatableList<ItemRef> artists = ItemParser.Refs(header.Get("straplineTextOne").Get("runs").AsArrayOrNull() ?? []).Artists;
         if (artists.Count == 0
             && header.Get("facepile").Get("avatarStackViewModel") is JsonNode owner
             && owner.Get("text").Get("content").AsString() is string ownerName)

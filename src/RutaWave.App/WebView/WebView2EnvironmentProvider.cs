@@ -33,6 +33,19 @@ public sealed class WebView2EnvironmentProvider
         return _environmentTask;
     }
 
+    public static void ApplyInstalledRuntimeUserAgent()
+    {
+        try
+        {
+            string version = ExtractVersionToken(CoreWebView2Environment.GetAvailableBrowserVersionString());
+            SignInRules.UserAgent = SignInRules.FormatUserAgent(version);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // No WebView2 Runtime installed: the default User-Agent stays.
+        }
+    }
+
     private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()
     {
         Directory.CreateDirectory(AppPaths.WebView2UserDataFolder);

@@ -11,22 +11,31 @@ public sealed class InMemorySettingsStore : ISettingsStore
 
     public event EventHandler<string>? Changed;
 
-    public JsonElement? Get(string key) =>
-        _values.TryGetValue(key, out JsonElement value) ? value : null;
+    public JsonElement? Get(string key)
+    {
+        lock (_values)
+        {
+            return _values.TryGetValue(key, out JsonElement value) ? value : null;
+        }
+    }
 
     public void Set(string key, JsonElement? value)
     {
-        if (value is null)
+        lock (_values)
         {
-            if (_values.Remove(key))
+            if (value is null)
             {
-                Changed?.Invoke(this, key);
+                if (!_values.Remove(key))
+                {
+                    return;
+                }
             }
-
-            return;
+            else
+            {
+                _values[key] = value.Value.Clone();
+            }
         }
 
-        _values[key] = value.Value.Clone();
         Changed?.Invoke(this, key);
     }
 }

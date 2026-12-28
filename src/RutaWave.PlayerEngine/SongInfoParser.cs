@@ -68,19 +68,29 @@ internal static partial class SongInfoParser
             Uri url = PlayerRules.WatchUrl(videoId);
 
             Uri? original = null;
-            if (details.TryGetProperty("thumbnail", out JsonElement thumbObj)
-                && thumbObj.ValueKind == JsonValueKind.Object
-                && thumbObj.TryGetProperty("thumbnails", out JsonElement thumbs)
-                && thumbs.ValueKind == JsonValueKind.Array
-                && thumbs.GetArrayLength() > 0)
+            if (details.TryGetProperty("thumbnail", out JsonElement thumbnail) && thumbnail.ValueKind != JsonValueKind.Null)
             {
-                JsonElement last = thumbs[thumbs.GetArrayLength() - 1];
-                if (last.ValueKind == JsonValueKind.Object
-                    && last.TryGetProperty("url", out JsonElement urlEl)
-                    && urlEl.ValueKind == JsonValueKind.String
-                    && urlEl.GetString() is { } thumbUrl)
+                if (thumbnail.ValueKind != JsonValueKind.Object
+                    || !thumbnail.TryGetProperty("thumbnails", out JsonElement thumbnails)
+                    || thumbnails.ValueKind != JsonValueKind.Array)
                 {
-                    original = PlayerRules.ArtworkUrl(thumbUrl);
+                    return null;
+                }
+
+                string? lastUrl = null;
+                foreach (JsonElement item in thumbnails.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object || !TryGetRequiredString(item, "url", out string itemUrl))
+                    {
+                        return null;
+                    }
+
+                    lastUrl = itemUrl;
+                }
+
+                if (lastUrl is not null)
+                {
+                    original = PlayerRules.ArtworkUrl(lastUrl);
                 }
             }
 
@@ -92,29 +102,35 @@ internal static partial class SongInfoParser
                 return null;
             }
 
+            JsonElement renderer = default;
+            if (root.TryGetProperty("microformat", out JsonElement microformat) && microformat.ValueKind != JsonValueKind.Null)
+            {
+                if (microformat.ValueKind != JsonValueKind.Object)
+                {
+                    return null;
+                }
+
+                if (microformat.TryGetProperty("microformatDataRenderer", out renderer)
+                    && renderer.ValueKind is not (JsonValueKind.Object or JsonValueKind.Null))
+                {
+                    return null;
+                }
+            }
+
             string artist = rawAuthor;
-            if (root.TryGetProperty("microformat", out JsonElement microformat)
-                && microformat.ValueKind == JsonValueKind.Object
-                && microformat.TryGetProperty("microformatDataRenderer", out JsonElement mfData)
-                && mfData.ValueKind == JsonValueKind.Object)
+            PlaylistId? playlistId = null;
+            if (renderer.ValueKind == JsonValueKind.Object)
             {
                 if (musicVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
                     && !usePodcastParticipantAsArtist
-                    && mfData.TryGetProperty("pageOwnerDetails", out JsonElement ownerDetails)
+                    && renderer.TryGetProperty("pageOwnerDetails", out JsonElement ownerDetails)
                     && ownerDetails.ValueKind == JsonValueKind.Object
                     && GetOptionalString(ownerDetails, "name") is { Length: > 0 } ownerName)
                 {
                     artist = ownerName;
                 }
-            }
 
-            PlaylistId? playlistId = null;
-            if (root.TryGetProperty("microformat", out JsonElement mf)
-                && mf.ValueKind == JsonValueKind.Object
-                && mf.TryGetProperty("microformatDataRenderer", out JsonElement mfd)
-                && mfd.ValueKind == JsonValueKind.Object)
-            {
-                playlistId = ExtractPlaylistId(GetOptionalString(mfd, "urlCanonical"));
+                playlistId = ExtractPlaylistId(GetOptionalString(renderer, "urlCanonical"));
             }
 
             double duration = 0;
@@ -140,7 +156,8 @@ internal static partial class SongInfoParser
 
             return new Parsed(song, original);
         }
-        catch (JsonException)
+        // GetString throws InvalidOperationException for a lone surrogate escape that Parse accepts.
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return null;
         }
@@ -218,10 +235,20 @@ internal static partial class SongInfoParser
         return false;
     }
 
-    private static string? GetOptionalString(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out JsonElement prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
+    /// <summary>Swift reads these fields with <c>try?</c>: a value it cannot decode is the same as none.</summary>
+    private static string? GetOptionalString(JsonElement element, string propertyName)
+    {
+        try
+        {
+            return element.TryGetProperty(propertyName, out JsonElement prop) && prop.ValueKind == JsonValueKind.String
+                ? prop.GetString()
+                : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     [GeneratedRegex(@"\s*(- topic)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TopicRegex();

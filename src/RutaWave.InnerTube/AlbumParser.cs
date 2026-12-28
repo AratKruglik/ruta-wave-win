@@ -16,7 +16,7 @@ internal static partial class AlbumParser
 
     internal static AlbumPage Parse(JsonNode json)
     {
-        if (json.Get("contents") is null)
+        if (json is not JsonObject root || !root.ContainsKey("contents"))
         {
             throw InnerTubeException.NotAvailable();
         }
@@ -28,13 +28,13 @@ internal static partial class AlbumParser
             throw InnerTubeException.UnexpectedResponse();
         }
 
-        List<string> subtitleParts = (renderer.Get("subtitle").Get("runs")?.AsArray() ?? [])
+        List<string> subtitleParts = (renderer.Get("subtitle").Get("runs").AsArrayOrNull() ?? [])
             .Select(static r => r.Get("text").AsString())
             .Where(static s => s is not null)
             .Select(static s => s!)
             .ToList();
 
-        JsonArray? sections = json.TwoColumnSections().Get("contents")?.AsArray();
+        JsonArray? sections = json.TwoColumnSections().Get("contents").AsArrayOrNull();
         JsonArray? rows = null;
         List<JsonNode> shelfBlocks = [];
         if (sections is not null)
@@ -48,7 +48,7 @@ internal static partial class AlbumParser
 
                 if (section.Get("musicShelfRenderer") is JsonNode musicShelf)
                 {
-                    rows ??= musicShelf.Get("contents")?.AsArray();
+                    rows ??= musicShelf.Get("contents").AsArrayOrNull();
                 }
                 else
                 {

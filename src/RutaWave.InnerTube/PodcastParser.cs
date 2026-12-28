@@ -13,7 +13,7 @@ internal static class PodcastParser
     // Save is the same `likeEndpoint` as a playlist's, on the bare `PL…` id.
     internal static PodcastPage Parse(JsonNode json)
     {
-        if (json.Get("contents") is null)
+        if (json is not JsonObject root || !root.ContainsKey("contents"))
         {
             throw InnerTubeException.NotAvailable();
         }
@@ -44,7 +44,7 @@ internal static class PodcastParser
             IsSaved: parsed.IsSaved);
 
         JsonNode? shelf = null;
-        if (json.TwoColumnSections().Get("contents")?.AsArray() is JsonArray sections)
+        if (json.TwoColumnSections().Get("contents").AsArrayOrNull() is JsonArray sections)
         {
             foreach (JsonNode? block in sections)
             {
@@ -62,11 +62,11 @@ internal static class PodcastParser
         }
 
         PlaylistId? playlistId = null;
-        if (renderer.Get("buttons")?.AsArray() is JsonArray buttons)
+        if (renderer.Get("buttons").AsArrayOrNull() is JsonArray buttons)
         {
             foreach (JsonNode? button in buttons)
             {
-                if (button.Get("menuRenderer").Get("items")?.AsArray() is not JsonArray items)
+                if (button.Get("menuRenderer").Get("items").AsArrayOrNull() is not JsonArray items)
                 {
                     continue;
                 }
@@ -101,7 +101,7 @@ internal static class PodcastParser
             Header: header,
             PlaylistId: playlistId,
             Episodes: new Page<Episode>(
-                Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.Episode)),
+                Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.Episode)),
                 Continuation: shelf.NextContinuation()));
     }
 
@@ -114,7 +114,7 @@ internal static class PodcastParser
         }
 
         return new Page<Episode>(
-            Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.Episode)),
+            Items: new EquatableList<Episode>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.Episode)),
             Continuation: shelf.NextContinuation());
     }
 }

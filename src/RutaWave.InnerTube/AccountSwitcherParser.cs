@@ -15,11 +15,11 @@ public static class AccountSwitcherParser
     /// </summary>
     public static AccountSwitcher ParseAccountSwitcher(JsonNode json)
     {
-        List<JsonNode> items = [];
+        List<JsonNode?> items = [];
         CollectValuesForKey(json, "accountItem", items);
 
         List<AccountIdentity> all = [];
-        foreach (JsonNode item in items)
+        foreach (JsonNode? item in items)
         {
             if (ParseIdentity(item) is { } identity)
             {
@@ -40,21 +40,21 @@ public static class AccountSwitcherParser
             IsComplete: all.Count == items.Count);
     }
 
-    private static AccountIdentity? ParseIdentity(JsonNode json)
+    private static AccountIdentity? ParseIdentity(JsonNode? json)
     {
-        string? name = InnerTubeJson.Text(json["accountName"]);
+        string? name = InnerTubeJson.Text(json.Get("accountName"));
         if (name is null)
         {
             return null;
         }
 
-        List<JsonNode> urlNodes = [];
+        List<JsonNode?> urlNodes = [];
         CollectValuesForKey(json, "signinUrl", urlNodes);
 
         List<Dictionary<string, string?>> parsedQueries = [];
-        foreach (JsonNode node in urlNodes)
+        foreach (JsonNode? node in urlNodes)
         {
-            if (node is not JsonValue value || !value.TryGetValue(out string? rawUrl) || string.IsNullOrEmpty(rawUrl))
+            if (node.AsString() is not string rawUrl)
             {
                 continue;
             }
@@ -68,7 +68,7 @@ public static class AccountSwitcherParser
             parsedQueries.Add(query);
         }
 
-        if (parsedQueries.Count == 0 || parsedQueries.Count != urlNodes.Count)
+        if (parsedQueries.Count == 0)
         {
             return null;
         }
@@ -86,7 +86,7 @@ public static class AccountSwitcherParser
             .Select(q => q.GetValueOrDefault("pageid"))
             .ToHashSet(StringComparer.Ordinal);
 
-        List<JsonNode> tokenNodes = [];
+        List<JsonNode?> tokenNodes = [];
         CollectValuesForKey(json, "pageIdToken", tokenNodes);
         bool hasToken = tokenNodes.Count > 0;
 
@@ -113,7 +113,7 @@ public static class AccountSwitcherParser
 
         return new AccountIdentity(
             Name: name,
-            AvatarUrl: InnerTubeJson.LastThumbnailUri(json["accountPhoto"]),
+            AvatarUrl: InnerTubeJson.LastThumbnailUri(json.Get("accountPhoto")),
             PageId: pageId);
     }
 
@@ -160,12 +160,12 @@ public static class AccountSwitcherParser
         return result;
     }
 
-    private static void CollectValuesForKey(JsonNode node, string key, List<JsonNode> results)
+    private static void CollectValuesForKey(JsonNode? node, string key, List<JsonNode?> results)
     {
         switch (node)
         {
             case JsonObject obj:
-                if (obj.TryGetPropertyValue(key, out JsonNode? direct) && direct is not null)
+                if (obj.TryGetPropertyValue(key, out JsonNode? direct))
                 {
                     results.Add(direct);
                 }
@@ -173,10 +173,7 @@ public static class AccountSwitcherParser
                 // Sorted keys: dictionary order must stay deterministic.
                 foreach (string childKey in obj.Select(kvp => kvp.Key).Order(StringComparer.Ordinal))
                 {
-                    if (obj[childKey] is { } child)
-                    {
-                        CollectValuesForKey(child, key, results);
-                    }
+                    CollectValuesForKey(obj[childKey], key, results);
                 }
 
                 break;
@@ -184,10 +181,7 @@ public static class AccountSwitcherParser
             case JsonArray array:
                 foreach (JsonNode? item in array)
                 {
-                    if (item is not null)
-                    {
-                        CollectValuesForKey(item, key, results);
-                    }
+                    CollectValuesForKey(item, key, results);
                 }
 
                 break;
