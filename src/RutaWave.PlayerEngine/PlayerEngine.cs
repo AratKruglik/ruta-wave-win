@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using System.Threading.Channels;
 using RutaWave.Auth;
 using RutaWave.Music.Playback;
@@ -31,6 +30,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     private readonly TimeSpan _failedLoadRetryDelay;
     private readonly TimeProvider _timeProvider;
     private readonly Action<string>? _log;
+    private readonly SynchronizationContext? _syncContext;
     private readonly ConcurrentDictionary<Guid, Channel<PlaybackEvent>> _subscribers = new();
 
     private IPlayerWebView? _webView;
@@ -40,6 +40,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     private CancellationTokenSource? _songTaskCts;
     private CancellationTokenSource? _watchdogCts;
     private long _loadGeneration;
+    private long _sessionGeneration;
     private long? _committedAtTimestamp;
     private long? _lastPauseRequestTimestamp;
     private bool _disposed;
@@ -111,6 +112,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         _failedLoadRetryDelay = failedLoadRetryDelay ?? PlayerRules.FailedLoadRetryDelay;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _log = log;
+        _syncContext = SynchronizationContext.Current;
     }
 
     public IAsyncEnumerable<PlaybackEvent> Events(CancellationToken cancellationToken = default)
@@ -182,6 +184,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
         CancelSongTask();
         CancelWatchdog();
+        _sessionGeneration++;
 
         Target = null;
         ResumeAt = null;
@@ -353,15 +356,15 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     {
         try
         {
-            bool accepted = await webView.RunAsync(action, argsJson).ConfigureAwait(false);
+            bool accepted = await webView.RunAsync(action, argsJson);
             if (!accepted)
             {
-                LogMessage($"page refused {action}");
+                RunOnContext(() => LogMessage($"page refused {action}"));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogMessage($"page call {action} failed: {ex.GetType().Name}");
+            RunOnContext(() => LogMessage($"page call {action} failed: {ex.GetType().Name}"));
         }
     }
 
@@ -373,26 +376,35 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
             return;
         }
 
-        _ = RateCoreAsync(rate, videoId, status);
+        long sessionGeneration = _sessionGeneration;
+        _ = RateCoreAsync(rate, videoId, status, sessionGeneration);
     }
 
-    private async Task RateCoreAsync(Func<VideoId, LikeStatus, Task> rate, VideoId videoId, LikeStatus status)
+    private async Task RateCoreAsync(Func<VideoId, LikeStatus, Task> rate, VideoId videoId, LikeStatus status, long sessionGeneration)
     {
         try
         {
-            await rate(videoId, status).ConfigureAwait(false);
-            RatedLike = (videoId, status);
-            if (Song?.VideoId != videoId)
+            await rate(videoId, status);
+            RunOnContext(() =>
             {
-                return;
-            }
+                if (_sessionGeneration != sessionGeneration)
+                {
+                    return;
+                }
 
-            Like = status;
-            Emit(new PlaybackEvent.LikeChanged(status));
+                RatedLike = (videoId, status);
+                if (Song?.VideoId != videoId)
+                {
+                    return;
+                }
+
+                Like = status;
+                Emit(new PlaybackEvent.LikeChanged(status));
+            });
         }
         catch (Exception ex)
         {
-            LogMessage($"rate failed: {ex.GetType().Name}");
+            RunOnContext(() => LogMessage($"rate failed: {ex.GetType().Name}"));
         }
     }
 
@@ -417,24 +429,27 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     {
         try
         {
-            await Task.Delay(delay, _timeProvider, ct).ConfigureAwait(false);
+            await Task.Delay(delay, _timeProvider, ct);
         }
         catch (OperationCanceledException)
         {
             return;
         }
 
-        if (ct.IsCancellationRequested || !ReferenceEquals(_webView, webView) || _loadGeneration != generation)
+        RunOnContext(() =>
         {
-            return;
-        }
+            if (ct.IsCancellationRequested || !ReferenceEquals(_webView, webView) || _loadGeneration != generation)
+            {
+                return;
+            }
 
-        if (!isRetryAfterFailure)
-        {
-            Emit(new PlaybackEvent.Error(new PlayerError.PlayerTimeout()));
-        }
+            if (!isRetryAfterFailure)
+            {
+                Emit(new PlaybackEvent.Error(new PlayerError.PlayerTimeout()));
+            }
 
-        Reload();
+            Reload();
+        });
     }
 
     internal Uri? NextRecoveryUrl()
@@ -678,14 +693,16 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
     private async Task ResolveAndCommitSongAsync(SongInfo incoming, Uri? artworkWithQuery, CancellationToken ct)
     {
-        Uri? artwork = await PlayerRules.ResolveArtworkAsync(incoming.ArtworkUrl, artworkWithQuery, _isReachable)
-            .ConfigureAwait(false);
-        if (ct.IsCancellationRequested)
+        Uri? artwork = await PlayerRules.ResolveArtworkAsync(incoming.ArtworkUrl, artworkWithQuery, _isReachable);
+        RunOnContext(() =>
         {
-            return;
-        }
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
 
-        Commit(incoming with { ArtworkUrl = artwork, Elapsed = 0, IsPaused = IsPaused });
+            Commit(incoming with { ArtworkUrl = artwork, Elapsed = 0, IsPaused = IsPaused });
+        });
     }
 
     private void PauseHeldPlayback()
@@ -727,7 +744,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
             if (ResumeQueue.Count > 0 && _webView is { } webView && IsReady)
             {
-                string argsJson = JsonSerializer.Serialize(new object[] { ResumeQueue.Select(id => id.RawValue).ToArray() });
+                string argsJson = BridgeJson.Append(ResumeQueue);
                 Run("append", argsJson, webView);
             }
 
@@ -899,6 +916,29 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         _watchdogCts?.Cancel();
         _watchdogCts?.Dispose();
         _watchdogCts = null;
+    }
+
+    private void RunOnContext(Action action)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_syncContext is not null && SynchronizationContext.Current != _syncContext)
+        {
+            _syncContext.Post(_ =>
+            {
+                if (!_disposed)
+                {
+                    action();
+                }
+            }, null);
+        }
+        else
+        {
+            action();
+        }
     }
 
     private void LogMessage(string message) => _log?.Invoke(message);

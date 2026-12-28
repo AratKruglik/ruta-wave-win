@@ -24,7 +24,7 @@ internal abstract record BridgeMessage
     public sealed record Like(LikeStatus Status, VideoId? VideoId) : BridgeMessage;
     public sealed record Repeat(RepeatMode Mode) : BridgeMessage;
     public sealed record Shuffle(bool Enabled) : BridgeMessage;
-    public sealed record Queue(IReadOnlyList<QueueEntry> Items, int Offset) : BridgeMessage;
+    public sealed record Queue(EquatableList<QueueEntry> Items, int Offset) : BridgeMessage;
     public sealed record Ad(bool Playing) : BridgeMessage;
     public sealed record Buffering(bool IsBuffering) : BridgeMessage;
     public sealed record Unavailable(VideoId VideoId) : BridgeMessage;
@@ -123,13 +123,15 @@ internal abstract record BridgeMessage
             return null;
         }
 
-        VideoId? videoId = null;
-        if (root.TryGetProperty("videoId", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
+        if (!TryGetOptionalString(root, "videoId", out string? rawVideoId))
         {
-            if (VideoId.TryCreate(idEl.GetString(), out VideoId parsed))
-            {
-                videoId = parsed;
-            }
+            return null;
+        }
+
+        VideoId? videoId = null;
+        if (rawVideoId is not null && VideoId.TryCreate(rawVideoId, out VideoId parsed))
+        {
+            videoId = parsed;
         }
 
         return new Like(status, videoId);
@@ -176,18 +178,28 @@ internal abstract record BridgeMessage
                 selected = selEl.GetBoolean();
             }
 
+            if (!TryGetOptionalString(item, "videoId", out string? videoId)
+                || !TryGetOptionalString(item, "title", out string? title)
+                || !TryGetOptionalString(item, "artist", out string? artist)
+                || !TryGetOptionalString(item, "artwork", out string? artwork)
+                || !TryGetOptionalString(item, "length", out string? length)
+                || !TryGetOptionalString(item, "setId", out string? setId))
+            {
+                return null;
+            }
+
             raws.Add(new QueueEntryParser.Raw(
-                VideoId: GetOptionalString(item, "videoId"),
-                Title: GetOptionalString(item, "title"),
-                Artist: GetOptionalString(item, "artist"),
-                Artwork: GetOptionalString(item, "artwork"),
-                Length: GetOptionalString(item, "length"),
+                VideoId: videoId,
+                Title: title,
+                Artist: artist,
+                Artwork: artwork,
+                Length: length,
                 Selected: selected,
-                SetId: GetOptionalString(item, "setId")));
+                SetId: setId));
         }
 
         IReadOnlyList<QueueEntry>? parsed = QueueEntryParser.Parse(raws);
-        return parsed is null ? null : new Queue(parsed, offset);
+        return parsed is null ? null : new Queue(new EquatableList<QueueEntry>(parsed), offset);
     }
 
     private static bool TryGetString(JsonElement element, string name, out string value)
@@ -202,10 +214,23 @@ internal abstract record BridgeMessage
         return false;
     }
 
-    private static string? GetOptionalString(JsonElement element, string name) =>
-        element.TryGetProperty(name, out JsonElement prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
+    internal static bool TryGetOptionalString(JsonElement element, string name, out string? value)
+    {
+        if (!element.TryGetProperty(name, out JsonElement prop) || prop.ValueKind == JsonValueKind.Null)
+        {
+            value = null;
+            return true;
+        }
+
+        if (prop.ValueKind == JsonValueKind.String)
+        {
+            value = prop.GetString();
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
 
     private static bool TryGetBool(JsonElement element, string name, out bool value)
     {

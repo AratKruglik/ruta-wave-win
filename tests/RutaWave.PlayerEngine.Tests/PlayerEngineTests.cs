@@ -191,7 +191,7 @@ public class PlayerEngineTests
         Assert.Equal(new PlaybackEvent.ShuffleChanged(true), engine.Handle(new BridgeMessage.Shuffle(true)));
         Assert.True(engine.IsShuffled);
         QueueEntry[] items = [new(VideoId.Create("abc"), "T", "A", null, 1, true)];
-        PlaybackEvent.QueueChanged queueChanged = Assert.IsType<PlaybackEvent.QueueChanged>(engine.Handle(new BridgeMessage.Queue(items, 0)));
+        PlaybackEvent.QueueChanged queueChanged = Assert.IsType<PlaybackEvent.QueueChanged>(engine.Handle(new BridgeMessage.Queue(new EquatableList<QueueEntry>(items), 0)));
         Assert.Equal(items, queueChanged.Queue);
         Assert.Equal(items, engine.Queue);
         Assert.Equal(new PlaybackEvent.AdChanged(true), engine.Handle(new BridgeMessage.Ad(true)));

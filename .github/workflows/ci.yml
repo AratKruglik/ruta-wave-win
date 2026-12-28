@@ -45,7 +45,7 @@ jobs:
         run: dotnet build RutaWave.Neutral.slnf --no-restore
 
       - name: Test
-        run: dotnet test RutaWave.Neutral.slnf --no-build
+        run: dotnet test --solution RutaWave.Neutral.slnf --no-build
 
   windows-x64:
     runs-on: windows-latest
@@ -63,7 +63,7 @@ jobs:
         run: dotnet build RutaWave.slnx -p:Platform=x64
 
       - name: Test
-        run: dotnet test RutaWave.slnx -p:Platform=x64
+        run: dotnet test --solution RutaWave.slnx -p:Platform=x64 --no-build
 
       - name: Verify PE version metadata (default)
         shell: pwsh
@@ -107,7 +107,7 @@ jobs:
         run: dotnet build RutaWave.slnx -p:Platform=ARM64
 
       - name: Test
-        run: dotnet test RutaWave.slnx -p:Platform=ARM64
+        run: dotnet test --solution RutaWave.slnx -p:Platform=ARM64 --no-build
 
   release-build:
     runs-on: windows-latest

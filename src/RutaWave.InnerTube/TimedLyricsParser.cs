@@ -50,19 +50,25 @@ internal static partial class TimedLyricsParser
         List<(string Text, double Start, double? End)> cues = [];
         foreach (LyricLineDto raw in lyricsData.TimedLyricsData)
         {
+            if (raw.LyricLine is null)
+            {
+                throw InnerTubeException.UnexpectedResponse();
+            }
+
             if (raw.CueRange is null)
             {
                 return null;
             }
 
-            if (!int.TryParse(raw.CueRange.StartTimeMilliseconds, NumberStyles.None, CultureInfo.InvariantCulture, out int milliseconds)
+            if (raw.CueRange.StartTimeMilliseconds is null
+                || !long.TryParse(raw.CueRange.StartTimeMilliseconds, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long milliseconds)
                 || milliseconds < 0)
             {
                 throw InnerTubeException.UnexpectedResponse();
             }
 
-            string text = (raw.LyricLine ?? string.Empty).Trim();
-            double? end = int.TryParse(raw.CueRange.EndTimeMilliseconds, NumberStyles.None, CultureInfo.InvariantCulture, out int endMs)
+            string text = raw.LyricLine.Trim();
+            double? end = long.TryParse(raw.CueRange.EndTimeMilliseconds, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long endMs)
                 ? endMs / 1000.0
                 : null;
 

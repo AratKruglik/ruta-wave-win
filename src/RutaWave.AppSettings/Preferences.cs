@@ -176,7 +176,7 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         {
             if (value is not null && value.Length <= MaxNavigationStateBytes)
             {
-                store.Set(Keys.NavigationState, JsonSerializer.SerializeToElement(Convert.ToBase64String(value)));
+                store.Set(Keys.NavigationState, JsonSerializer.SerializeToElement(Convert.ToBase64String(value), AppSettingsJsonContext.Default.String));
             }
             else
             {
@@ -383,7 +383,7 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         set
         {
             List<string> filtered = FilterBundleIds(value);
-            store.Set(Keys.CallExceptionBundleIds, JsonSerializer.SerializeToElement(filtered));
+            store.Set(Keys.CallExceptionBundleIds, JsonSerializer.SerializeToElement(filtered, AppSettingsJsonContext.Default.ListString));
         }
     }
 
@@ -451,7 +451,7 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
             sorts[section] = sort;
         }
 
-        store.Set(Keys.LibrarySorts, JsonSerializer.SerializeToElement(sorts));
+        store.Set(Keys.LibrarySorts, JsonSerializer.SerializeToElement(sorts, AppSettingsJsonContext.Default.DictionaryStringString));
     }
 
     /// <summary>Reads a plugin preference stored under <c>plugins.&lt;pluginId&gt;.&lt;key&gt;</c>.</summary>
@@ -528,7 +528,7 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         };
 
     private void SetBool(string key, bool value) =>
-        store.Set(key, JsonSerializer.SerializeToElement(value));
+        store.Set(key, JsonSerializer.SerializeToElement(value, AppSettingsJsonContext.Default.Boolean));
 
     private double? GetDouble(string key) =>
         store.Get(key) is { ValueKind: JsonValueKind.Number } element && element.TryGetDouble(out double value)
@@ -536,11 +536,11 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
             : null;
 
     private void SetDouble(string key, double value) =>
-        store.Set(key, double.IsFinite(value) ? JsonSerializer.SerializeToElement(value) : null);
+        store.Set(key, double.IsFinite(value) ? JsonSerializer.SerializeToElement(value, AppSettingsJsonContext.Default.Double) : null);
 
     private string? GetString(string key) =>
         store.Get(key) is { ValueKind: JsonValueKind.String } element ? element.GetString() : null;
 
     private void SetString(string key, string? value) =>
-        store.Set(key, value is null ? null : JsonSerializer.SerializeToElement(value));
+        store.Set(key, value is null ? null : JsonSerializer.SerializeToElement(value, AppSettingsJsonContext.Default.String));
 }

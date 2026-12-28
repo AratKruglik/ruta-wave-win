@@ -1,3 +1,4 @@
+using System.Globalization;
 using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.Music.Lyrics;
@@ -8,10 +9,13 @@ public static class WordTiming
     public static EquatableList<TimedLyrics.Word> Estimate(string text, double start, double end)
     {
         string[] tokens = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        int[] lengths = new int[tokens.Length];
         int total = 0;
-        foreach (string token in tokens)
+        for (int i = 0; i < tokens.Length; i++)
         {
-            total += token.Length;
+            int length = new StringInfo(tokens[i]).LengthInTextElements;
+            lengths[i] = length;
+            total += length;
         }
 
         if (total == 0)
@@ -25,7 +29,7 @@ public static class WordTiming
         {
             string token = tokens[i];
             double wordStart = start + (end - start) * consumed / total;
-            consumed += token.Length;
+            consumed += lengths[i];
             double wordEnd = i == tokens.Length - 1 ? end : start + (end - start) * consumed / total;
             words.Add(new TimedLyrics.Word(token, wordStart, wordEnd));
         }

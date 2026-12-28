@@ -28,8 +28,10 @@ public sealed class SignInDialog : ContentDialog
 
     private bool _loadFailed;
     private bool _isCheckingCookies;
+    private bool _cookieCheckPending;
     private bool _eventsAttached;
     private bool _closed;
+    private Func<CoreWebView2Profile?>? _profileProvider;
 
     public SignInDialog(
         AuthSession session,
@@ -154,6 +156,10 @@ public sealed class SignInDialog : ContentDialog
             core.SourceChanged += OnSourceChanged;
             _eventsAttached = true;
 
+            Func<CoreWebView2Profile?> profileProvider = () => _closed ? null : _webView.CoreWebView2?.Profile;
+            _profileProvider = profileProvider;
+            _environmentProvider.ActiveProfileProvider = profileProvider;
+
             _webView.Focus(FocusState.Programmatic);
             core.Navigate(SignInRules.SignInUri.AbsoluteUri);
         }
@@ -167,6 +173,8 @@ public sealed class SignInDialog : ContentDialog
     private void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
     {
         _closed = true;
+        Opened -= OnOpened;
+        Closed -= OnClosed;
         _errorActionButton.Click -= OnErrorActionClick;
 
         if (_eventsAttached && _webView.CoreWebView2 is { } core)
@@ -178,6 +186,12 @@ public sealed class SignInDialog : ContentDialog
             _eventsAttached = false;
         }
 
+        if (_profileProvider is not null && ReferenceEquals(_environmentProvider.ActiveProfileProvider, _profileProvider))
+        {
+            _environmentProvider.ActiveProfileProvider = null;
+        }
+
+        _profileProvider = null;
         _webView.Close();
     }
 
@@ -206,6 +220,12 @@ public sealed class SignInDialog : ContentDialog
             return;
         }
 
+        if (args.IsSuccess && _loadFailed)
+        {
+            _loadFailed = false;
+            UpdateOverlay();
+        }
+
         _ = CheckSignInAsync();
     }
 
@@ -216,49 +236,63 @@ public sealed class SignInDialog : ContentDialog
 
     private async Task CheckSignInAsync()
     {
-        if (DidComplete || _closed || _isCheckingCookies || _webView.CoreWebView2 is not { } core)
+        if (DidComplete || _closed || _webView.CoreWebView2 is not { } core)
         {
             return;
         }
 
-        if (!Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? currentUri) ||
-            !string.Equals(currentUri.Host, "music.youtube.com", StringComparison.OrdinalIgnoreCase))
+        if (_isCheckingCookies)
         {
+            _cookieCheckPending = true;
             return;
         }
 
         _isCheckingCookies = true;
         try
         {
-            IReadOnlyList<CoreWebView2Cookie> rawCookies = await core.CookieManager.GetCookiesAsync(MusicUriString);
-            if (DidComplete || _closed || _session.State is not AuthState.SignedOut)
+            do
             {
-                return;
-            }
+                _cookieCheckPending = false;
 
-            List<SessionCookie> cookies = new(rawCookies.Count);
-            foreach (CoreWebView2Cookie cookie in rawCookies)
-            {
-                cookies.Add(ToSessionCookie(cookie));
-            }
-
-            if (!SignInRules.IsSignInComplete(currentUri, cookies))
-            {
-                return;
-            }
-
-            if (_session.CompleteSignIn(SignInRules.MusicCookies(cookies)))
-            {
-                if (_session.SignInError is not null)
+                if (!Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? currentUri) ||
+                    !string.Equals(currentUri.Host, "music.youtube.com", StringComparison.OrdinalIgnoreCase))
                 {
-                    UpdateOverlay();
+                    continue;
                 }
-                else
+
+                IReadOnlyList<CoreWebView2Cookie> rawCookies = await core.CookieManager.GetCookiesAsync(MusicUriString);
+                if (DidComplete || _closed || _session.State is not AuthState.SignedOut)
                 {
-                    DidComplete = true;
-                    Hide();
+                    return;
+                }
+
+                List<SessionCookie> cookies = new(rawCookies.Count);
+                foreach (CoreWebView2Cookie cookie in rawCookies)
+                {
+                    cookies.Add(ToSessionCookie(cookie));
+                }
+
+                if (!SignInRules.IsSignInComplete(currentUri, cookies))
+                {
+                    continue;
+                }
+
+                if (_session.CompleteSignIn(SignInRules.MusicCookies(cookies)))
+                {
+                    if (_session.SignInError is not null)
+                    {
+                        UpdateOverlay();
+                    }
+                    else
+                    {
+                        DidComplete = true;
+                        Hide();
+                    }
+
+                    return;
                 }
             }
+            while (_cookieCheckPending && !DidComplete && !_closed);
         }
         finally
         {

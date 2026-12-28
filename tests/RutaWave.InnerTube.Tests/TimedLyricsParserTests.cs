@@ -137,4 +137,28 @@ public sealed class TimedLyricsParserTests
         Assert.Equal(2, lines.Count);
         Assert.Equal(1, lines.Count(l => l.Words.Count == 0));
     }
+
+    [Fact]
+    public void MissingOrNullLyricLineIsUnexpected()
+    {
+        byte[] missing = Encoding.UTF8.GetBytes(
+            "{\"contents\":{\"elementRenderer\":{\"newElement\":{\"type\":{\"componentType\":{\"model\":{\"timedLyricsModel\":{\"lyricsData\":{\"timedLyricsData\":[{\"cueRange\":{\"startTimeMilliseconds\":\"1000\"}}]}}}}}}}}}");
+        InnerTubeException exMissing = Assert.Throws<InnerTubeException>(() => TimedLyricsParser.Parse(missing));
+        Assert.Equal(InnerTubeErrorKind.UnexpectedResponse, exMissing.Kind);
+
+        byte[] nullLine = Encoding.UTF8.GetBytes(
+            "{\"contents\":{\"elementRenderer\":{\"newElement\":{\"type\":{\"componentType\":{\"model\":{\"timedLyricsModel\":{\"lyricsData\":{\"timedLyricsData\":[{\"lyricLine\":null,\"cueRange\":{\"startTimeMilliseconds\":\"1000\"}}]}}}}}}}}}");
+        InnerTubeException exNull = Assert.Throws<InnerTubeException>(() => TimedLyricsParser.Parse(nullLine));
+        Assert.Equal(InnerTubeErrorKind.UnexpectedResponse, exNull.Kind);
+    }
+
+    [Fact]
+    public void SupportsLongTimestamps()
+    {
+        TimedLyrics? lyrics = TimedLyricsParser.Parse(Answer([("a", "3000000000")], ends: ["3000000005"]));
+        Assert.NotNull(lyrics);
+        TimedLyrics.Line line = Assert.Single(lyrics.Lines);
+        Assert.Equal(3_000_000.0, line.Start);
+        Assert.Equal(3_000_000.005, line.End);
+    }
 }

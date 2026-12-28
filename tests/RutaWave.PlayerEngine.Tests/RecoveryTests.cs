@@ -156,17 +156,17 @@ public class RecoveryTests
         var (engine, _, _) = MakeEngine();
         engine.Commit(MakeSong());
         engine.Position = 77;
-        _ = engine.Handle(new BridgeMessage.Queue(
+        _ = engine.Handle(new BridgeMessage.Queue(new EquatableList<QueueEntry>(
         [
             new(VideoId.Create("abc"), "T", "A", null, 1, IsCurrent: true),
             new(VideoId.Create("def"), "T", "A", null, 1, IsCurrent: false),
-        ], 0));
+        ]), 0));
         engine.SnapshotForRestore();
         Assert.Equal(77, engine.ResumeAt);
         Assert.Equal([VideoId.Create("def")], engine.ResumeQueue);
         Assert.Null(engine.Target?.PlaylistId);
         engine.Position = 2;
-        _ = engine.Handle(new BridgeMessage.Queue([], 0));
+        _ = engine.Handle(new BridgeMessage.Queue(new EquatableList<QueueEntry>([]), 0));
         engine.SnapshotForRestore();
         Assert.Equal(77, engine.ResumeAt);
         Assert.Equal([VideoId.Create("def")], engine.ResumeQueue);
@@ -230,12 +230,12 @@ public class RecoveryTests
         _ = engine.Handle(new BridgeMessage.Ready());
         engine.Commit(MakeSong("abc"));
         _ = engine.Handle(new BridgeMessage.Playback(IsPaused: false, Elapsed: 42));
-        _ = engine.Handle(new BridgeMessage.Queue(
+        _ = engine.Handle(new BridgeMessage.Queue(new EquatableList<QueueEntry>(
         [
             new(VideoId.Create("abc"), "T", "A", null, 100, IsCurrent: true),
             new(VideoId.Create("def"), "T2", "A2", null, 100, IsCurrent: false),
             new(VideoId.Create("ghi"), "T3", "A3", null, 100, IsCurrent: false),
-        ], 0));
+        ]), 0));
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);

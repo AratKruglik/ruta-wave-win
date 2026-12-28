@@ -1,4 +1,3 @@
-using System.Text.Json;
 using RutaWave.Auth;
 using RutaWave.Music.Playback;
 using RutaWave.Music.SharedKernel;
@@ -171,7 +170,7 @@ public static class PlayerRules
             }
 
             QueueEntry entry = queue[index];
-            return JsonSerializer.Serialize(new object?[] { offset + index, entry.VideoId.RawValue, entry.PlaylistSetVideoId });
+            return BridgeJson.Row(offset + index, entry.VideoId.RawValue, entry.PlaylistSetVideoId);
         }
 
         return command switch
@@ -181,11 +180,11 @@ public static class PlayerRules
             PlayerCommand.Next => ("next", "[]"),
             PlayerCommand.Previous => ("previous", "[]"),
             PlayerCommand.Seek seek when double.IsFinite(seek.To) && seek.To >= 0 =>
-                ("seekTo", JsonSerializer.Serialize(new[] { seek.To })),
+                ("seekTo", BridgeJson.SingleNumber(seek.To)),
             PlayerCommand.Skip skip when double.IsFinite(skip.By) =>
-                ("seekBy", JsonSerializer.Serialize(new[] { skip.By })),
+                ("seekBy", BridgeJson.SingleNumber(skip.By)),
             PlayerCommand.SetVolume vol when double.IsFinite(vol.Level) =>
-                ("setVolume", JsonSerializer.Serialize(new[] { Math.Round(Math.Clamp(vol.Level, 0, 1) * 100, MidpointRounding.AwayFromZero) })),
+                ("setVolume", BridgeJson.SingleNumber(Math.Round(Math.Clamp(vol.Level, 0, 1) * 100, MidpointRounding.AwayFromZero))),
             PlayerCommand.ToggleMute => ("toggleMute", "[]"),
             PlayerCommand.Mute => ("mute", "[]"),
             PlayerCommand.Unmute => ("unmute", "[]"),
@@ -194,13 +193,13 @@ public static class PlayerRules
             PlayerCommand.PlayQueueItem playItem when RowJson(playItem.Index) is { } args =>
                 ("jump", args),
             PlayerCommand.Enqueue enqueue when enqueue.VideoIds.Count > 0 && enqueue.VideoIds.Count <= MaxRestoredQueueItems =>
-                ("enqueue", JsonSerializer.Serialize(new object[] { enqueue.VideoIds.Select(id => id.RawValue).ToArray(), enqueue.PlayNext })),
+                ("enqueue", BridgeJson.Enqueue(enqueue.VideoIds, enqueue.PlayNext)),
             PlayerCommand.RemoveQueueItem remove when (remove.Index < 0 || remove.Index >= queue.Count || !queue[remove.Index].IsCurrent)
                 && RowJson(remove.Index) is { } args =>
                 ("remove", args),
             PlayerCommand.MoveQueueItem move when move.To >= 0 && move.To < queue.Count
                 && move.From >= 0 && move.From < queue.Count =>
-                ("move", JsonSerializer.Serialize(new object?[] { offset + move.From, queue[move.From].VideoId.RawValue, queue[move.From].PlaylistSetVideoId, offset + move.To })),
+                ("move", BridgeJson.Move(offset + move.From, queue[move.From].VideoId.RawValue, queue[move.From].PlaylistSetVideoId, offset + move.To)),
             _ => null,
         };
     }

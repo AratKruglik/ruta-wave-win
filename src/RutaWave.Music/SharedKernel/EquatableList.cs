@@ -11,8 +11,11 @@ public readonly struct EquatableList<T> : IReadOnlyList<T>, IEquatable<Equatable
 {
     private readonly T[]? _items;
 
-    public EquatableList(IEnumerable<T> items) =>
+    public EquatableList(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
         _items = items is T[] array ? [.. array] : [.. items];
+    }
 
     internal EquatableList(ReadOnlySpan<T> items) =>
         _items = items.IsEmpty ? null : items.ToArray();
