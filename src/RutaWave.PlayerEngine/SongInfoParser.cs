@@ -86,7 +86,12 @@ internal static partial class SongInfoParser
 
             Uri? stripped = StripQuery(original);
 
-            string? musicVideoType = GetOptionalString(details, "musicVideoType");
+            if (!BridgeMessage.TryGetOptionalString(details, "musicVideoType", out string? musicVideoType)
+                || !BridgeMessage.TryGetOptionalString(details, "lengthSeconds", out string? lengthText))
+            {
+                return null;
+            }
+
             string artist = rawAuthor;
             if (root.TryGetProperty("microformat", out JsonElement microformat)
                 && microformat.ValueKind == JsonValueKind.Object
@@ -113,7 +118,7 @@ internal static partial class SongInfoParser
             }
 
             double duration = 0;
-            if (GetOptionalString(details, "lengthSeconds") is { } lengthText
+            if (lengthText is not null
                 && double.TryParse(lengthText, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedDuration)
                 && double.IsFinite(parsedDuration)
                 && parsedDuration >= 0)

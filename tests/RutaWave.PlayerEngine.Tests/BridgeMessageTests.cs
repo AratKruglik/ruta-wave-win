@@ -169,4 +169,52 @@ public class NewBridgeMessageTests
         Assert.Equal(1024, Encoding.UTF8.GetByteCount(queue.Items[0].Title));
         Assert.Null(queue.Items[0].ArtworkUrl);
     }
+
+    [Theory]
+    [InlineData("""{"type":"like","status":"LIKE","videoId":123}""")]
+    [InlineData("""{"type":"like","status":"LIKE","videoId":true}""")]
+    [InlineData("""{"type":"like","status":"LIKE","videoId":[]}""")]
+    [InlineData("""{"type":"like","status":"LIKE","videoId":{}}""")]
+    public void DropsLikeWithNonStringVideoId(string body)
+    {
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Theory]
+    [InlineData("""{"videoId":"abc","title":"T","artist":"A","setId":123}""")]
+    [InlineData("""{"videoId":"abc","title":"T","artist":"A","length":123}""")]
+    [InlineData("""{"videoId":"abc","title":"T","artist":"A","artwork":123}""")]
+    [InlineData("""{"videoId":"abc","title":"T","artist":"A","title":123}""")]
+    [InlineData("""{"videoId":"abc","title":"T","artist":123}""")]
+    [InlineData("""{"videoId":123,"title":"T","artist":"A"}""")]
+    public void DropsQueueWithNonStringOptionalFields(string row)
+    {
+        string body = """{"type":"queue","items":[""" + row + "]}";
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Theory]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","lengthSeconds":123}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","musicVideoType":123}}""")]
+    public void DropsSongWithNonStringDetailsFields(string body)
+    {
+        Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Fact]
+    public void QueueSupportsStructuralEquality()
+    {
+        QueueEntry first = new(VideoId.Create("abc"), "T1", "A1", null, 120, IsCurrent: true, PlaylistSetVideoId: "S1");
+        QueueEntry second = new(VideoId.Create("def"), "T2", "A2", null, 180, IsCurrent: false, PlaylistSetVideoId: "S2");
+
+        BridgeMessage.Queue a = new(new EquatableList<QueueEntry>([first, second]), 10);
+        BridgeMessage.Queue b = new(new EquatableList<QueueEntry>([first, second]), 10);
+        BridgeMessage.Queue differentOffset = new(new EquatableList<QueueEntry>([first, second]), 11);
+        BridgeMessage.Queue differentItems = new(new EquatableList<QueueEntry>([first]), 10);
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a, differentOffset);
+        Assert.NotEqual(a, differentItems);
+    }
 }

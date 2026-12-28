@@ -15,6 +15,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
     private readonly IWebSessionCleaner _webSessionCleaner;
     private readonly ISelectedChannelStore _channelStore;
     private readonly TimeProvider _timeProvider;
+    private readonly SynchronizationContext? _syncContext;
 
     private AuthState _state = new AuthState.SignedOut();
     private Exception? _signInError;
@@ -33,6 +34,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
         _webSessionCleaner = webSessionCleaner;
         _channelStore = channelStore;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _syncContext = SynchronizationContext.Current;
 
         _channel = LoadStoredChannel(channelStore);
         Restore();
@@ -180,7 +182,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
         IsSigningOut = true;
         try
         {
-            await _webSessionCleaner.ClearAsync(cancellationToken).ConfigureAwait(false);
+            await _webSessionCleaner.ClearAsync(cancellationToken);
         }
         finally
         {
@@ -200,7 +202,7 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
         {
             SignOutError = null;
             // Web data first: a crash mid-wipe must not leave an empty session store next to live google.com cookies.
-            await _webSessionCleaner.ClearAsync(cancellationToken).ConfigureAwait(false);
+            await _webSessionCleaner.ClearAsync(cancellationToken);
             try
             {
                 _store.Delete();
@@ -221,14 +223,40 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
     }
 
     // The caller passes the cookies it sent, so a late 401 from a replaced session is ignored.
-    public async Task<bool> ExpireSessionAsync(IReadOnlyList<SessionCookie> cookies, CancellationToken cancellationToken = default)
+    public Task<bool> ExpireSessionAsync(IReadOnlyList<SessionCookie> cookies, CancellationToken cancellationToken = default)
+    {
+        if (_syncContext is not null && SynchronizationContext.Current != _syncContext)
+        {
+            TaskCompletionSource<bool> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _syncContext.Post(async _ =>
+            {
+                try
+                {
+                    tcs.SetResult(await ExpireSessionCoreAsync(cookies, cancellationToken));
+                }
+                catch (OperationCanceledException ex)
+                {
+                    tcs.SetCanceled(ex.CancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    tcs.SetException(ex);
+                }
+            }, null);
+            return tcs.Task;
+        }
+
+        return ExpireSessionCoreAsync(cookies, cancellationToken);
+    }
+
+    private async Task<bool> ExpireSessionCoreAsync(IReadOnlyList<SessionCookie> cookies, CancellationToken cancellationToken)
     {
         if (IsSigningOut || State is not AuthState.SignedIn current || !current.Cookies.SequenceEqual(cookies))
         {
             return true;
         }
 
-        await SignOutAsync(cancellationToken).ConfigureAwait(false);
+        await SignOutAsync(cancellationToken);
         if (State is not AuthState.SignedOut)
         {
             return false;
@@ -271,13 +299,30 @@ public sealed class AuthSession : ObservableObject, ISessionProvider
 
     public Task<Credentials?> CurrentCredentialsAsync(CancellationToken cancellationToken = default)
     {
-        if (State is AuthState.SignedIn signedIn)
+        if (_syncContext is not null && SynchronizationContext.Current != _syncContext)
         {
-            return Task.FromResult<Credentials?>(new Credentials(signedIn.Cookies, Channel?.PageId));
+            TaskCompletionSource<Credentials?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _syncContext.Post(_ =>
+            {
+                try
+                {
+                    tcs.SetResult(CurrentCredentialsCore());
+                }
+                catch (Exception ex)
+                {
+                    tcs.SetException(ex);
+                }
+            }, null);
+            return tcs.Task;
         }
 
-        return Task.FromResult<Credentials?>(null);
+        return Task.FromResult(CurrentCredentialsCore());
     }
+
+    private Credentials? CurrentCredentialsCore() =>
+        State is AuthState.SignedIn signedIn
+            ? new Credentials(signedIn.Cookies, Channel?.PageId)
+            : null;
 
     /// <summary>
     /// A guest session for UI-test fixtures: no session store access and no write to persisted settings.

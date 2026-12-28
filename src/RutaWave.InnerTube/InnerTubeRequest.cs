@@ -1,5 +1,8 @@
+using System.Buffers;
+using System.Collections;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using RutaWave.Auth;
 using RutaWave.Music.SharedKernel;
 
@@ -15,8 +18,6 @@ public static class InnerTubeRequest
     // Constant that is never refreshed on macOS; kept fixed so timed-lyrics guest requests keep working.
     private const string MobileClientVersion = "7.27.52";
     private const string MobileUserAgent = $"com.google.android.apps.youtube.music/{MobileClientVersion} (Linux; U; Android 14) gzip";
-
-    private static readonly JsonSerializerOptions SerializerOptions = new();
 
     public static HttpRequestMessage Make(
         string endpoint,
@@ -203,7 +204,7 @@ public static class InnerTubeRequest
         byte[] bytes;
         try
         {
-            bytes = JsonSerializer.SerializeToUtf8Bytes(payload, SerializerOptions);
+            bytes = SerializePayloadToUtf8Bytes(payload);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException)
         {
@@ -214,6 +215,129 @@ public static class InnerTubeRequest
         ByteArrayContent content = new(bytes);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         request.Content = content;
+    }
+
+    private static byte[] SerializePayloadToUtf8Bytes(IReadOnlyDictionary<string, object?> payload)
+    {
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            WriteJsonObject(writer, payload);
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    private static void WriteJsonObject(Utf8JsonWriter writer, IReadOnlyDictionary<string, object?> obj)
+    {
+        writer.WriteStartObject();
+        foreach (KeyValuePair<string, object?> kvp in obj)
+        {
+            writer.WritePropertyName(kvp.Key);
+            WriteJsonValue(writer, kvp.Value);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteJsonValue(Utf8JsonWriter writer, object? value)
+    {
+        switch (value)
+        {
+            case null:
+                writer.WriteNullValue();
+                break;
+            case string s:
+                writer.WriteStringValue(s);
+                break;
+            case bool b:
+                writer.WriteBooleanValue(b);
+                break;
+            case int i:
+                writer.WriteNumberValue(i);
+                break;
+            case long l:
+                writer.WriteNumberValue(l);
+                break;
+            case float f:
+                if (!float.IsFinite(f))
+                {
+                    throw new ArgumentException("Non-finite floating-point value is not valid JSON.");
+                }
+
+                writer.WriteNumberValue(f);
+                break;
+            case double d:
+                if (!double.IsFinite(d))
+                {
+                    throw new ArgumentException("Non-finite floating-point value is not valid JSON.");
+                }
+
+                writer.WriteNumberValue(d);
+                break;
+            case JsonNode node:
+                node.WriteTo(writer);
+                break;
+            case IReadOnlyDictionary<string, string> stringDict:
+                writer.WriteStartObject();
+                foreach (KeyValuePair<string, string> kvp in stringDict)
+                {
+                    writer.WritePropertyName(kvp.Key);
+                    writer.WriteStringValue(kvp.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case IReadOnlyDictionary<string, object?> objDict:
+                WriteJsonObject(writer, objDict);
+                break;
+            case IDictionary<string, object> genericDict:
+                writer.WriteStartObject();
+                foreach (KeyValuePair<string, object> kvp in genericDict)
+                {
+                    writer.WritePropertyName(kvp.Key);
+                    WriteJsonValue(writer, kvp.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case IEnumerable<string> strings:
+                writer.WriteStartArray();
+                foreach (string item in strings)
+                {
+                    writer.WriteStringValue(item);
+                }
+
+                writer.WriteEndArray();
+                break;
+            case IEnumerable<IReadOnlyDictionary<string, object?>> dicts:
+                writer.WriteStartArray();
+                foreach (IReadOnlyDictionary<string, object?>? dict in dicts)
+                {
+                    if (dict is null)
+                    {
+                        writer.WriteNullValue();
+                    }
+                    else
+                    {
+                        WriteJsonObject(writer, dict);
+                    }
+                }
+
+                writer.WriteEndArray();
+                break;
+            case IEnumerable enumerable:
+                writer.WriteStartArray();
+                foreach (object? item in enumerable)
+                {
+                    WriteJsonValue(writer, item);
+                }
+
+                writer.WriteEndArray();
+                break;
+            default:
+                throw new NotSupportedException($"Unsupported JSON payload value type: {value.GetType().FullName}");
+        }
     }
 
     private static bool IsYouTubeRoot(string domain)

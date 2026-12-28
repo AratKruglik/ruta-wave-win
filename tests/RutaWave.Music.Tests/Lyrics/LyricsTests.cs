@@ -46,6 +46,15 @@ public class LyricsTests
     }
 
     [Fact]
+    public void EstimatesWordsByGraphemeClusterCount()
+    {
+        var words = WordTiming.Estimate("🎵 a", start: 0, end: 2);
+        Assert.Equal(["🎵", "a"], words.Select(w => w.Text));
+        Assert.Equal([0.0, 1.0], words.Select(w => w.Start));
+        Assert.Equal([1.0, 2.0], words.Select(w => w.End));
+    }
+
+    [Fact]
     public void PositionLookup()
     {
         TimedLyrics.Line first = new("a b", 10, 14, WordTiming.Estimate("a b", 10, 14));
