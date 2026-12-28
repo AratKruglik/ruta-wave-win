@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     private readonly WebView2EnvironmentProvider _webViewEnvironmentProvider;
     private readonly AuthSession _session;
     private bool _isSignInDialogOpen;
+    private string? _sessionCleanupError;
 
     public MainWindow()
     {
@@ -30,6 +31,7 @@ public sealed partial class MainWindow : Window
         double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / DefaultDpi;
         AppWindow.Resize(new SizeInt32((int)(DefaultWidth * scale), (int)(DefaultHeight * scale)));
 
+        WebView2EnvironmentProvider.ApplyInstalledRuntimeUserAgent();
         _webViewEnvironmentProvider = new WebView2EnvironmentProvider();
         WebView2SessionCleaner sessionCleaner = new(_webViewEnvironmentProvider, DispatcherQueue);
         _session = new AuthSession(
@@ -83,9 +85,10 @@ public sealed partial class MainWindow : Window
         SignInButton.IsEnabled = !isSignedIn && !_session.IsSigningOut && !_isSignInDialogOpen;
         SignOutButton.IsEnabled = isSignedIn && !_session.IsSigningOut;
 
-        if (_session.SignOutError is not null)
+        string? error = _sessionCleanupError ?? (_session.SignOutError is not null ? "Couldn't sign out" : null);
+        if (error is not null)
         {
-            AuthErrorText.Text = "Couldn't sign out";
+            AuthErrorText.Text = error;
             AuthErrorText.Visibility = Visibility.Visible;
         }
         else
@@ -102,6 +105,7 @@ public sealed partial class MainWindow : Window
         }
 
         _isSignInDialogOpen = true;
+        _sessionCleanupError = null;
         UpdateAuthUi();
 
         try
@@ -113,6 +117,10 @@ public sealed partial class MainWindow : Window
                 await _session.CancelSignInAsync();
             }
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _sessionCleanupError = "Couldn't clear the sign-in session";
+        }
         finally
         {
             _isSignInDialogOpen = false;
@@ -122,7 +130,17 @@ public sealed partial class MainWindow : Window
 
     private async void OnSignOutClick(object sender, RoutedEventArgs e)
     {
-        await _session.SignOutAsync();
+        _sessionCleanupError = null;
+        try
+        {
+            await _session.SignOutAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _sessionCleanupError = "Couldn't sign out";
+        }
+
+        UpdateAuthUi();
     }
 
     private void OnRetryStoreClick(object sender, RoutedEventArgs e)

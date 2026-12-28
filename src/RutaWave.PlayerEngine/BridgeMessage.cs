@@ -52,25 +52,23 @@ internal abstract record BridgeMessage
                 return null;
             }
 
-            if (!TryGetString(root, "type", out string type))
+            if (!TryGetOptionalString(root, "type", out string? type) || type is null
+                || !TryGetOptionalBool(root, "paused", out bool? paused)
+                || !TryGetOptionalDouble(root, "time", out double? time)
+                || !TryGetOptionalDouble(root, "volume", out double? volume)
+                || !TryGetOptionalBool(root, "muted", out bool? muted)
+                || !TryGetOptionalString(root, "status", out string? status)
+                || !TryGetOptionalString(root, "repeatMode", out string? repeatMode)
+                || !TryGetOptionalBool(root, "shuffle", out bool? shuffle)
+                || !TryGetOptionalItems(root, out List<QueueEntryParser.Raw>? items)
+                || !TryGetOptionalInteger(root, "offset", out long? offset)
+                || !TryGetOptionalBool(root, "ad", out bool? ad)
+                || !TryGetOptionalBool(root, "buffering", out bool? buffering)
+                || !TryGetOptionalString(root, "kind", out string? kind)
+                || !TryGetOptionalString(root, "videoId", out string? videoId)
+                || time < 0)
             {
                 return null;
-            }
-
-            double? time = null;
-            if (root.TryGetProperty("time", out JsonElement timeEl))
-            {
-                if (timeEl.ValueKind != JsonValueKind.Number || !timeEl.TryGetDouble(out double t) || !double.IsFinite(t) || t < 0)
-                {
-                    if (timeEl.ValueKind != JsonValueKind.Null)
-                    {
-                        return null;
-                    }
-                }
-                else
-                {
-                    time = t;
-                }
             }
 
             return type switch
@@ -79,113 +77,76 @@ internal abstract record BridgeMessage
                 "song" => SongInfoParser.Parse(utf8, usePodcastParticipantAsArtist) is { } parsed
                     ? new Song(parsed.Song, parsed.ArtworkWithQuery)
                     : null,
-                "playback" => TryGetBool(root, "paused", out bool paused) && time is { } playbackTime
-                    ? new Playback(paused, playbackTime)
+                "playback" => paused is { } isPaused && time is { } playbackTime
+                    ? new Playback(isPaused, playbackTime)
                     : null,
                 "time" => time is { } tick ? new Time(tick) : null,
-                "volume" => TryGetDouble(root, "volume", out double volume)
-                    && TryGetBool(root, "muted", out bool muted)
-                    && double.IsFinite(volume)
-                    && volume is >= 0 and <= 100
-                    ? new Volume(volume / 100.0, muted)
+                "volume" => volume is { } level and >= 0 and <= 100 && muted is { } isMuted
+                    ? new Volume(level / 100.0, isMuted)
                     : null,
-                "like" => DecodeLike(root),
-                "repeat" => TryGetString(root, "repeatMode", out string repeatRaw)
-                    && PageStates.ParseRepeatMode(repeatRaw) is { } mode
+                "like" => status is not null && PageStates.ParseLikeStatus(status) is { } likeStatus
+                    ? new Like(likeStatus, videoId is not null && VideoId.TryCreate(videoId, out VideoId likedId) ? likedId : null)
+                    : null,
+                "repeat" => repeatMode is not null && PageStates.ParseRepeatMode(repeatMode) is { } mode
                     ? new Repeat(mode)
                     : null,
-                "shuffle" => TryGetBool(root, "shuffle", out bool shuffle)
-                    ? new Shuffle(shuffle)
-                    : null,
-                "queue" => DecodeQueue(root),
-                "ad" => TryGetBool(root, "ad", out bool ad) ? new Ad(ad) : null,
-                "buffering" => TryGetBool(root, "buffering", out bool buffering) ? new Buffering(buffering) : null,
-                "error" => TryGetString(root, "kind", out string kind)
-                    && kind == "unavailable"
-                    && TryGetString(root, "videoId", out string errId)
-                    && VideoId.TryCreate(errId, out VideoId unavailableId)
+                "shuffle" => shuffle is { } enabled ? new Shuffle(enabled) : null,
+                "queue" => DecodeQueue(items, offset ?? 0),
+                "ad" => ad is { } playing ? new Ad(playing) : null,
+                "buffering" => buffering is { } isBuffering ? new Buffering(isBuffering) : null,
+                "error" => kind == "unavailable"
+                    && videoId is not null
+                    && VideoId.TryCreate(videoId, out VideoId unavailableId)
                     ? new Unavailable(unavailableId)
                     : null,
                 _ => null,
             };
         }
-        catch (JsonException)
+        // GetString throws InvalidOperationException for a lone surrogate escape that Parse accepts.
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return null;
         }
     }
 
-    private static Like? DecodeLike(JsonElement root)
+    private static Queue? DecodeQueue(List<QueueEntryParser.Raw>? items, long offset)
     {
-        if (!TryGetString(root, "status", out string statusRaw)
-            || PageStates.ParseLikeStatus(statusRaw) is not { } status)
-        {
-            return null;
-        }
-
-        if (!TryGetOptionalString(root, "videoId", out string? rawVideoId))
-        {
-            return null;
-        }
-
-        VideoId? videoId = null;
-        if (rawVideoId is not null && VideoId.TryCreate(rawVideoId, out VideoId parsed))
-        {
-            videoId = parsed;
-        }
-
-        return new Like(status, videoId);
-    }
-
-    private static Queue? DecodeQueue(JsonElement root)
-    {
-        int offset = 0;
-        if (root.TryGetProperty("offset", out JsonElement offsetEl) && offsetEl.ValueKind != JsonValueKind.Null)
-        {
-            if (offsetEl.ValueKind != JsonValueKind.Number || !offsetEl.TryGetInt32(out offset))
-            {
-                return null;
-            }
-        }
-
         // Adding this to queue indices must never overflow.
-        if (offset is < 0 or > PlayerRules.MaxQueueOffset)
+        if (offset is < 0 or > PlayerRules.MaxQueueOffset || items is null)
         {
             return null;
         }
 
-        if (!root.TryGetProperty("items", out JsonElement itemsEl) || itemsEl.ValueKind != JsonValueKind.Array)
+        IReadOnlyList<QueueEntry>? parsed = QueueEntryParser.Parse(items);
+        return parsed is null ? null : new Queue(new EquatableList<QueueEntry>(parsed), (int)offset);
+    }
+
+    private static bool TryGetOptionalItems(JsonElement root, out List<QueueEntryParser.Raw>? items)
+    {
+        items = null;
+        if (!root.TryGetProperty("items", out JsonElement itemsEl) || itemsEl.ValueKind == JsonValueKind.Null)
         {
-            return null;
+            return true;
+        }
+
+        if (itemsEl.ValueKind != JsonValueKind.Array)
+        {
+            return false;
         }
 
         List<QueueEntryParser.Raw> raws = new(itemsEl.GetArrayLength());
         foreach (JsonElement item in itemsEl.EnumerateArray())
         {
-            if (item.ValueKind != JsonValueKind.Object)
-            {
-                return null;
-            }
-
-            bool? selected = null;
-            if (item.TryGetProperty("selected", out JsonElement selEl) && selEl.ValueKind != JsonValueKind.Null)
-            {
-                if (selEl.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                {
-                    return null;
-                }
-
-                selected = selEl.GetBoolean();
-            }
-
-            if (!TryGetOptionalString(item, "videoId", out string? videoId)
-                || !TryGetOptionalString(item, "title", out string? title)
-                || !TryGetOptionalString(item, "artist", out string? artist)
+            if (item.ValueKind != JsonValueKind.Object
+                || !TryGetOptionalString(item, "videoId", out string? videoId) || videoId is null
+                || !TryGetOptionalString(item, "title", out string? title) || title is null
+                || !TryGetOptionalString(item, "artist", out string? artist) || artist is null
                 || !TryGetOptionalString(item, "artwork", out string? artwork)
                 || !TryGetOptionalString(item, "length", out string? length)
+                || !TryGetOptionalBool(item, "selected", out bool? selected)
                 || !TryGetOptionalString(item, "setId", out string? setId))
             {
-                return null;
+                return false;
             }
 
             raws.Add(new QueueEntryParser.Raw(
@@ -198,20 +159,8 @@ internal abstract record BridgeMessage
                 SetId: setId));
         }
 
-        IReadOnlyList<QueueEntry>? parsed = QueueEntryParser.Parse(raws);
-        return parsed is null ? null : new Queue(new EquatableList<QueueEntry>(parsed), offset);
-    }
-
-    private static bool TryGetString(JsonElement element, string name, out string value)
-    {
-        if (element.TryGetProperty(name, out JsonElement prop) && prop.ValueKind == JsonValueKind.String)
-        {
-            value = prop.GetString() ?? string.Empty;
-            return true;
-        }
-
-        value = string.Empty;
-        return false;
+        items = raws;
+        return true;
     }
 
     internal static bool TryGetOptionalString(JsonElement element, string name, out string? value)
@@ -232,26 +181,60 @@ internal abstract record BridgeMessage
         return false;
     }
 
-    private static bool TryGetBool(JsonElement element, string name, out bool value)
+    private static bool TryGetOptionalBool(JsonElement element, string name, out bool? value)
     {
-        if (element.TryGetProperty(name, out JsonElement prop) && prop.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        value = null;
+        if (!element.TryGetProperty(name, out JsonElement prop) || prop.ValueKind == JsonValueKind.Null)
         {
-            value = prop.GetBoolean();
             return true;
         }
 
-        value = false;
-        return false;
+        if (prop.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            return false;
+        }
+
+        value = prop.GetBoolean();
+        return true;
     }
 
-    private static bool TryGetDouble(JsonElement element, string name, out double value)
+    private static bool TryGetOptionalDouble(JsonElement element, string name, out double? value)
     {
-        if (element.TryGetProperty(name, out JsonElement prop) && prop.ValueKind == JsonValueKind.Number && prop.TryGetDouble(out value))
+        value = null;
+        if (!element.TryGetProperty(name, out JsonElement prop) || prop.ValueKind == JsonValueKind.Null)
         {
             return true;
         }
 
-        value = 0;
-        return false;
+        if (prop.ValueKind != JsonValueKind.Number || !prop.TryGetDouble(out double number) || !double.IsFinite(number))
+        {
+            return false;
+        }
+
+        value = number;
+        return true;
+    }
+
+    /// <summary>Swift's Int takes any whole JSON number, so 1.0 and 1e3 count.</summary>
+    private static bool TryGetOptionalInteger(JsonElement element, string name, out long? value)
+    {
+        value = null;
+        if (!TryGetOptionalDouble(element, name, out double? number))
+        {
+            return false;
+        }
+
+        if (number is not { } whole)
+        {
+            return true;
+        }
+
+        if (whole != Math.Truncate(whole) || Math.Abs(whole) >= 9.2e18)
+        {
+            return false;
+        }
+
+        value = (long)whole;
+        return true;
     }
 }

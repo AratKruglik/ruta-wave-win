@@ -146,6 +146,30 @@ public class PlayerEngineTests
     }
 
     [Fact]
+    public async Task SongCommitsWithTheOriginalArtworkWhenTheReachabilityCheckThrows()
+    {
+        PlayerEngine engine = new(new FakePlayerWebViewFactory(), _ => throw new HttpRequestException());
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
+        Uri original = new("https://lh3.googleusercontent.com/a?sqp=1");
+        SongInfo song = MakeSong("xyz") with { ArtworkUrl = new Uri("https://lh3.googleusercontent.com/a") };
+        _ = engine.Handle(new BridgeMessage.Song(song, original));
+        Assert.True(await enumerator.MoveNextAsync());
+        PlaybackEvent.SongChanged changed = Assert.IsType<PlaybackEvent.SongChanged>(enumerator.Current);
+        Assert.Equal(original, changed.Song.ArtworkUrl);
+    }
+
+    [Fact]
+    public async Task EventsAfterDisposeEndAtOnce()
+    {
+        var (engine, _) = MakeEngine();
+        engine.Dispose();
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.False(await enumerator.MoveNextAsync());
+    }
+
+    [Fact]
     public async Task EventsFanOutToAllConsumers()
     {
         var (engine, _) = MakeEngine();

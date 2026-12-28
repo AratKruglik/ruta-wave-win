@@ -16,7 +16,8 @@ internal static class ChartsParser
         // The country code exists only in the form mutations; options reference it by `formItemEntityKey`.
         Dictionary<string, string> codes = new(StringComparer.Ordinal);
         string? selected = null;
-        if (json.Get("frameworkUpdates").Get("entityBatchUpdate").Get("mutations")?.AsArray() is JsonArray mutations)
+        bool selectedFound = false;
+        if (json.Get("frameworkUpdates").Get("entityBatchUpdate").Get("mutations").AsArrayOrNull() is JsonArray mutations)
         {
             foreach (JsonNode? mutation in mutations)
             {
@@ -33,15 +34,16 @@ internal static class ChartsParser
                     codes.TryAdd(id, opaqueToken);
                 }
 
-                if (selected is null && choice.Get("selected").AsBool() == true)
+                if (!selectedFound && choice.Get("selected").AsBool() == true)
                 {
+                    selectedFound = true;
                     selected = opaqueToken;
                 }
             }
         }
 
         JsonArray? options = null;
-        if (json.SectionList().Get("contents")?.AsArray() is JsonArray contents)
+        if (json.SectionList().Get("contents").AsArrayOrNull() is JsonArray contents)
         {
             foreach (JsonNode? block in contents)
             {
@@ -52,7 +54,7 @@ internal static class ChartsParser
                     .Get("musicSortFilterButtonRenderer")
                     .Get("menu")
                     .Get("musicMultiSelectMenuRenderer")
-                    .Get("options")?.AsArray();
+                    .Get("options").AsArrayOrNull();
                 if (candidate is not null)
                 {
                     options = candidate;

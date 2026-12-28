@@ -11,7 +11,7 @@ internal static class ArtistParser
 {
     internal static ArtistPage Parse(JsonNode json)
     {
-        if (json.Get("contents") is null)
+        if (json is not JsonObject root || !root.ContainsKey("contents"))
         {
             throw InnerTubeException.NotAvailable();
         }
@@ -26,7 +26,7 @@ internal static class ArtistParser
         }
 
         JsonNode? subscribe = header.Get("subscriptionButton").Get("subscribeButtonRenderer");
-        JsonArray? blocks = list.Get("contents")?.AsArray();
+        JsonArray? blocks = list.Get("contents").AsArrayOrNull();
         JsonNode? about = null;
         List<JsonNode> shelfBlocks = [];
         if (blocks is not null)

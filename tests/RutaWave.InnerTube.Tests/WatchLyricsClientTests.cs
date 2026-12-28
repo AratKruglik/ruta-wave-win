@@ -41,7 +41,7 @@ public sealed class WatchLyricsClientTests
     }
 
     [Fact]
-    public async Task LyricsSendsBrowseRequestAndReturnsText()
+    public async Task LyricsReturnsTextOrNull()
     {
         Script script = new([Step.Fixture("lyrics"), Step.Fixture("lyrics-none")]);
         InnerTubeClient client = script.CreateClient();

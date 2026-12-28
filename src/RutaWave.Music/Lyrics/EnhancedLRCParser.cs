@@ -9,7 +9,7 @@ namespace RutaWave.Music.Lyrics;
 /// </summary>
 public static class EnhancedLRCParser
 {
-    private static readonly char[] NewlineChars = ['\r', '\n'];
+    private static readonly char[] NewlineChars = ['\r', '\n', '\v', '\f', '\u0085', '\u2028', '\u2029'];
 
     // shortcut: several leading line tags (`[t1][t2]text`) are not expanded, add it if a source needs it.
     public static TimedLyrics? Parse(string text)
@@ -132,7 +132,7 @@ public static class EnhancedLRCParser
         ReadOnlySpan<char> rest = tag[(colon + 1)..];
         if (rest.IndexOf(':') >= 0
             || minutesSpan.Length > 4
-            || !int.TryParse(minutesSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int minutes)
+            || !int.TryParse(minutesSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int minutes)
             || minutes < 0)
         {
             return false;
@@ -140,7 +140,7 @@ public static class EnhancedLRCParser
 
         int dot = rest.IndexOf('.');
         ReadOnlySpan<char> wholeSpan = dot < 0 ? rest : rest[..dot];
-        if (!int.TryParse(wholeSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int whole)
+        if (!int.TryParse(wholeSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int whole)
             || whole is < 0 or >= 60)
         {
             return false;

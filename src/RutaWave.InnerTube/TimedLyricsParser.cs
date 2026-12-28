@@ -50,7 +50,7 @@ internal static partial class TimedLyricsParser
         List<(string Text, double Start, double? End)> cues = [];
         foreach (LyricLineDto raw in lyricsData.TimedLyricsData)
         {
-            if (raw.LyricLine is null)
+            if (raw?.LyricLine is null)
             {
                 throw InnerTubeException.UnexpectedResponse();
             }
@@ -103,6 +103,7 @@ internal static partial class TimedLyricsParser
             Source: lyricsData.SourceMessage);
     }
 
+    [JsonSourceGenerationOptions(MaxDepth = 512)]
     [JsonSerializable(typeof(Response))]
     private sealed partial class TimedLyricsJsonContext : JsonSerializerContext;
 

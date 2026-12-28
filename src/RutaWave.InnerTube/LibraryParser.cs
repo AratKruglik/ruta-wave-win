@@ -23,11 +23,11 @@ internal static class LibraryParser
             throw InnerTubeException.UnexpectedResponse();
         }
 
-        (JsonNode Node, JsonArray? Rows)? container = FindContainer(list.Get("contents")?.AsArray());
+        (JsonNode Node, JsonArray? Rows)? container = FindContainer(list.Get("contents").AsArrayOrNull());
         JsonNode? header = list.Get("header").Get("musicSideAlignedItemRenderer");
 
         List<Chip> sections = [];
-        if (header.Get("startItems")?.AsArray() is JsonArray startItems)
+        if (header.Get("startItems").AsArrayOrNull() is JsonArray startItems)
         {
             foreach (JsonNode? item in startItems)
             {
@@ -36,7 +36,7 @@ internal static class LibraryParser
         }
 
         List<LibrarySort> sortOptions = [];
-        if (header.Get("endItems")?.AsArray() is JsonArray endItems)
+        if (header.Get("endItems").AsArrayOrNull() is JsonArray endItems)
         {
             foreach (JsonNode? item in endItems)
             {
@@ -58,14 +58,14 @@ internal static class LibraryParser
         if (continuation.Get("gridContinuation") is JsonNode grid)
         {
             return new Page<MusicItem>(
-                Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(grid.Get("items")?.AsArray(), ItemParser.LibraryItem)),
+                Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(grid.Get("items").AsArrayOrNull(), ItemParser.LibraryItem)),
                 Continuation: grid.NextContinuation());
         }
 
         if (continuation.Get("musicShelfContinuation") is JsonNode shelf)
         {
             return new Page<MusicItem>(
-                Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.LibraryItem)),
+                Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.LibraryItem)),
                 Continuation: shelf.NextContinuation());
         }
 
@@ -82,7 +82,7 @@ internal static class LibraryParser
         }
 
         JsonNode? shelf = null;
-        if (list.Get("contents")?.AsArray() is JsonArray contents)
+        if (list.Get("contents").AsArrayOrNull() is JsonArray contents)
         {
             foreach (JsonNode? block in contents)
             {
@@ -96,7 +96,7 @@ internal static class LibraryParser
         }
 
         return new Page<Artist>(
-            Items: new EquatableList<Artist>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.Channel)),
+            Items: new EquatableList<Artist>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.Channel)),
             Continuation: shelf.NextContinuation());
     }
 
@@ -109,7 +109,7 @@ internal static class LibraryParser
         }
 
         return new Page<Artist>(
-            Items: new EquatableList<Artist>(Blocks.ParseBlocks(shelf.Get("contents")?.AsArray(), ItemParser.Channel)),
+            Items: new EquatableList<Artist>(Blocks.ParseBlocks(shelf.Get("contents").AsArrayOrNull(), ItemParser.Channel)),
             Continuation: shelf.NextContinuation());
     }
 
@@ -126,12 +126,12 @@ internal static class LibraryParser
             JsonNode? inner = block.Get("itemSectionRenderer").Get("contents").At(0) ?? block;
             if (inner.Get("gridRenderer") is JsonNode grid)
             {
-                return (grid, grid.Get("items")?.AsArray());
+                return (grid, grid.Get("items").AsArrayOrNull());
             }
 
             if (inner.Get("musicShelfRenderer") is JsonNode shelf)
             {
-                return (shelf, shelf.Get("contents")?.AsArray());
+                return (shelf, shelf.Get("contents").AsArrayOrNull());
             }
         }
 
@@ -142,7 +142,7 @@ internal static class LibraryParser
     private static List<Chip> ParseChips(JsonNode? chipCloud)
     {
         List<Chip> results = [];
-        if (chipCloud.Get("chips")?.AsArray() is not JsonArray chips)
+        if (chipCloud.Get("chips").AsArrayOrNull() is not JsonArray chips)
         {
             return results;
         }
@@ -157,7 +157,7 @@ internal static class LibraryParser
             }
 
             JsonNode? endpoint = chip.Get("navigationEndpoint");
-            JsonArray? commandArray = endpoint.Get("commandExecutorCommand").Get("commands")?.AsArray();
+            JsonArray? commandArray = endpoint.Get("commandExecutorCommand").Get("commands").AsArrayOrNull();
             IEnumerable<JsonNode?> commands = commandArray is not null
                 ? commandArray
                 : endpoint is not null ? [endpoint] : [];
@@ -194,7 +194,7 @@ internal static class LibraryParser
         }
 
         string? current = InnerTubeJson.Text(button.Get("title"));
-        if (button.Get("menu").Get("musicMultiSelectMenuRenderer").Get("options")?.AsArray() is not JsonArray options)
+        if (button.Get("menu").Get("musicMultiSelectMenuRenderer").Get("options").AsArrayOrNull() is not JsonArray options)
         {
             return results;
         }
@@ -209,7 +209,7 @@ internal static class LibraryParser
             }
 
             string? token = null;
-            if (item.Get("selectedCommand").Get("commandExecutorCommand").Get("commands")?.AsArray() is JsonArray commands)
+            if (item.Get("selectedCommand").Get("commandExecutorCommand").Get("commands").AsArrayOrNull() is JsonArray commands)
             {
                 foreach (JsonNode? command in commands)
                 {

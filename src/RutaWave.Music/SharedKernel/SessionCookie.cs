@@ -10,4 +10,13 @@ public sealed record SessionCookie(
     string Path = "/",
     DateTimeOffset? Expires = null,
     bool IsSecure = false,
-    bool IsHttpOnly = false);
+    bool IsHttpOnly = false)
+{
+    // Value is the session secret: it must not reach logs through ToString.
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append(System.Globalization.CultureInfo.InvariantCulture,
+            $"Name = {Name}, Value = ***, Domain = {Domain}, Path = {Path}, Expires = {Expires}, IsSecure = {IsSecure}, IsHttpOnly = {IsHttpOnly}");
+        return true;
+    }
+}

@@ -92,6 +92,9 @@ public class PlayerRulesTests
         Assert.Equal(
             "https://music.youtube.com/signin?action_handle_signin=true&authuser=0&skip_identity_prompt=true&next=/watch%3Fv%3Dabc%26list%3DPL1",
             url.AbsoluteUri);
+        string[][] items = url.Query.TrimStart('?').Split('&').Select(item => item.Split('=', 2)).ToArray();
+        Assert.Equal(["action_handle_signin", "authuser", "skip_identity_prompt", "next"], items.Select(item => item[0]));
+        Assert.Equal("/watch?v=abc&list=PL1", Uri.UnescapeDataString(items[^1][1]));
         Assert.True(PlayerRules.IsAllowedMainFrameNavigation(url));
     }
 

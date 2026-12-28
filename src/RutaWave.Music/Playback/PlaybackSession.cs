@@ -69,9 +69,8 @@ public readonly struct PlaybackSession : IEquatable<PlaybackSession>
             return null;
         }
 
-        return videoIds.Count <= PlaybackRules.MaxEnqueueBatch
-            ? videoIds
-            : [.. videoIds.Take(PlaybackRules.MaxEnqueueBatch)];
+        // A copy: the caller may clear its own list while the batch waits for confirmation or Undo.
+        return [.. videoIds.Take(PlaybackRules.MaxEnqueueBatch)];
     }
 
     public bool CanMove(int from, int to) =>

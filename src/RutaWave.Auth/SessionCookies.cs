@@ -44,7 +44,7 @@ public static class SessionCookies
             return new RestoreOutcome.Corrupt();
         }
 
-        if (cookies is null)
+        if (cookies is null || cookies.Any(c => c is null))
         {
             return new RestoreOutcome.Corrupt();
         }

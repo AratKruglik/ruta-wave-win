@@ -193,7 +193,9 @@ public sealed class LibraryService : ObservableObject
         await Task.Yield();
         if (previous is not null)
         {
-            await previous;
+            // A previous run that faulted must not stop this one.
+            await previous.ConfigureAwait(
+                ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
         }
 
         await RunAsync(rating, owner, list, cancellationToken);

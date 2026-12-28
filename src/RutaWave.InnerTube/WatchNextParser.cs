@@ -17,7 +17,7 @@ internal static class WatchNextParser
                 .Get("singleColumnMusicWatchNextResultsRenderer")
                 .Get("tabbedRenderer")
                 .Get("watchNextTabbedResultsRenderer")
-                .Get("tabs")?.AsArray() is JsonArray rawTabs)
+                .Get("tabs").AsArrayOrNull() is JsonArray rawTabs)
         {
             foreach (JsonNode? entry in rawTabs)
             {
@@ -51,7 +51,7 @@ internal static class WatchNextParser
             return null;
         }
 
-        List<JsonNode?> blocks = panel.Get("contents")?.AsArray() is JsonArray rawBlocks
+        List<JsonNode?> blocks = panel.Get("contents").AsArrayOrNull() is JsonArray rawBlocks
             ? [.. rawBlocks]
             : [];
 
@@ -98,7 +98,7 @@ internal static class WatchNextParser
         }
 
         return new Page<QueueItem>(
-            Items: new EquatableList<QueueItem>(Blocks.ParseBlocks(panel.Get("contents")?.AsArray(), ParseQueueItem)),
+            Items: new EquatableList<QueueItem>(Blocks.ParseBlocks(panel.Get("contents").AsArrayOrNull(), ParseQueueItem)),
             Continuation: panel.NextContinuation());
     }
 
@@ -116,7 +116,7 @@ internal static class WatchNextParser
             return null;
         }
 
-        JsonArray? actions = json.Get("playerOverlays").Get("playerOverlayRenderer").Get("actions")?.AsArray();
+        JsonArray? actions = json.Get("playerOverlays").Get("playerOverlayRenderer").Get("actions").AsArrayOrNull();
         if (actions is null)
         {
             return null;

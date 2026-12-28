@@ -32,9 +32,46 @@ public class BridgeMessageTests
     [InlineData("""{"type":"song"}""")]
     [InlineData("not json")]
     [InlineData("")]
+    [InlineData("""{"type":"\ud83d"}""")]
+    [InlineData("""{"type":"like","status":"LIKE","videoId":"\ud83d"}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"Hi \ud83d","author":"A"}}""")]
+    [InlineData("""{"type":"queue","items":[{"videoId":"abc","title":"x\ud83d","artist":"A"}]}""")]
+    [InlineData("""{"type":"ready","paused":"x"}""")]
+    [InlineData("""{"type":"time","time":1,"volume":"abc"}""")]
+    [InlineData("""{"type":"ready","muted":1}""")]
+    [InlineData("""{"type":"ready","status":1}""")]
+    [InlineData("""{"type":"ready","repeatMode":1}""")]
+    [InlineData("""{"type":"ready","shuffle":"x"}""")]
+    [InlineData("""{"type":"ready","items":{}}""")]
+    [InlineData("""{"type":"ready","items":[{"videoId":"abc","title":"T"}]}""")]
+    [InlineData("""{"type":"ready","offset":1.5}""")]
+    [InlineData("""{"type":"ready","offset":"1"}""")]
+    [InlineData("""{"type":"ready","ad":"x"}""")]
+    [InlineData("""{"type":"ready","buffering":0}""")]
+    [InlineData("""{"type":"ready","kind":1}""")]
+    [InlineData("""{"type":"ready","videoId":1}""")]
+    [InlineData("""{"type":"song","videoId":1,"videoDetails":{"videoId":"abc","title":"T","author":"A"}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":"x"}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":{}}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":{"thumbnails":"x"}}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":{"thumbnails":[{"url":1}]}}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":{"thumbnails":[{},{"url":"https://lh3.googleusercontent.com/a"}]}}}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A"},"microformat":"x"}""")]
+    [InlineData("""{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A"},"microformat":{"microformatDataRenderer":"x"}}""")]
     public void DropsMalformed(string body)
     {
         Assert.Null(BridgeMessage.Decode(body));
+    }
+
+    [Fact]
+    public void KeepsWhatSwiftDecodes()
+    {
+        Assert.Equal(
+            new BridgeMessage.Ready(),
+            BridgeMessage.Decode("""{"type":"ready","paused":null,"items":null,"offset":1.0,"videoId":null,"other":"\ud83d"}"""));
+        const string song = """{"type":"song","videoDetails":{"videoId":"abc","title":"T","author":"A","thumbnail":null},"microformat":{"microformatDataRenderer":{"urlCanonical":"\ud83d","pageOwnerDetails":5}}}""";
+        Assert.IsType<BridgeMessage.Song>(BridgeMessage.Decode(song));
+        Assert.IsType<BridgeMessage.Song>(BridgeMessage.Decode(song.Replace("""{"urlCanonical":"\ud83d","pageOwnerDetails":5}""", "null")));
     }
 
     [Fact]

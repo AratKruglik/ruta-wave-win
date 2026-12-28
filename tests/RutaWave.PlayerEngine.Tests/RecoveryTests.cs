@@ -85,7 +85,7 @@ public class RecoveryTests
         factory.Last.RaiseCommitted();
         _ = engine.NextRecoveryUrl();
         Assert.Null(engine.Handle(new BridgeMessage.Song(MakeSong(), null)));
-        Assert.False(engine.HasWatchdog);
+        Assert.True(engine.IsWatchdogCancelled);
         Assert.Equal(1, engine.Attempts);
         engine.Stop();
     }
@@ -170,6 +170,24 @@ public class RecoveryTests
         engine.SnapshotForRestore();
         Assert.Equal(77, engine.ResumeAt);
         Assert.Equal([VideoId.Create("def")], engine.ResumeQueue);
+    }
+
+    [Fact]
+    public void PlayAfterAForeignNavigationWaitsForThePageInsteadOfReloading()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), PlaylistId.Create("PL1"));
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        engine.Commit(MakeSong());
+        factory.Last.RaiseCommitted();
+        engine.Attempts = 1;
+        engine.StartsPlayback = false;
+        engine.Send(new PlayerCommand.Play());
+        Assert.True(engine.StartsPlayback);
+        Assert.Equal(1, engine.Attempts);
+        Assert.Single(factory.Last.Navigations);
+        engine.Stop();
     }
 
     [Fact]

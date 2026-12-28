@@ -27,7 +27,7 @@ public static class InnerTubeJson
 
         try
         {
-            return JsonNode.Parse(payload) ?? throw InnerTubeException.UnexpectedResponse();
+            return JsonNode.Parse(payload, documentOptions: new JsonDocumentOptions { MaxDepth = 512 }) ?? throw InnerTubeException.UnexpectedResponse();
         }
         catch (JsonException ex)
         {
@@ -42,6 +42,8 @@ public static class InnerTubeJson
     /// <summary>Safe array element lookup; returns <see langword="null"/> if <paramref name="node"/> is not an array or <paramref name="index"/> is out of range.</summary>
     internal static JsonNode? At(this JsonNode? node, int index) =>
         node is JsonArray array && index >= 0 && index < array.Count ? array[index] : null;
+
+    internal static JsonArray? AsArrayOrNull(this JsonNode? node) => node as JsonArray;
 
     internal static string? AsString(this JsonNode? node) =>
         node is JsonValue value && value.TryGetValue(out string? str) ? str : null;
@@ -96,7 +98,7 @@ public static class InnerTubeJson
 
     internal static Uri? LastThumbnailUri(JsonNode? photo)
     {
-        JsonArray? thumbnails = photo.Get("thumbnails")?.AsArray();
+        JsonArray? thumbnails = photo.Get("thumbnails").AsArrayOrNull();
         if (thumbnails is null || thumbnails.Count == 0)
         {
             return null;

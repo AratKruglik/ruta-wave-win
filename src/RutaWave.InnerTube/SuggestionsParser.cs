@@ -15,11 +15,11 @@ internal static class SuggestionsParser
         List<MusicItem> items = [];
         List<SearchHistoryEntry> history = [];
 
-        if (json.Get("contents")?.AsArray() is JsonArray sections)
+        if (json.Get("contents").AsArrayOrNull() is JsonArray sections)
         {
             foreach (JsonNode? section in sections)
             {
-                JsonArray? blocks = section.Get("searchSuggestionsSectionRenderer").Get("contents")?.AsArray();
+                JsonArray? blocks = section.Get("searchSuggestionsSectionRenderer").Get("contents").AsArrayOrNull();
                 Blocks.VisitBlocks(blocks, block =>
                 {
                     if (block.Get("searchSuggestionRenderer") is JsonNode suggestion)

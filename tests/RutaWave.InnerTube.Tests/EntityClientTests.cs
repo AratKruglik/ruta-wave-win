@@ -199,6 +199,36 @@ public sealed class EntityClientTests
     }
 
     [Fact]
+    public async Task WatchNextSendsOnlyTheGivenKeys()
+    {
+        Script script = new([Step.Fixture("next-radio"), Step.Fixture("next-continuation")]);
+        InnerTubeClient client = script.CreateClient();
+        var next = await client.WatchNextAsync(
+            new WatchTarget(VideoId.Create("v"), PlaylistId.Create("RDx")),
+            TestContext.Current.CancellationToken);
+        JsonNode sent = Body(script.Requests[0]);
+        Assert.Equal("/youtubei/v1/next", script.Requests[0].Uri?.AbsolutePath);
+        Assert.Equal("v", sent.Get("videoId").AsString());
+        Assert.Equal("RDx", sent.Get("playlistId").AsString());
+        Assert.False(sent.AsObject().ContainsKey("params"));
+        Assert.NotNull(next.Queue.Continuation);
+        var more = await client.WatchNextContinuationAsync(next.Queue.Continuation, TestContext.Current.CancellationToken);
+        Assert.Equal("PLACEHOLDER_CONTINUATION_1", Body(script.Requests[1]).Get("continuation").AsString());
+        Assert.Equal(2, more.Items.Count);
+    }
+
+    [Fact]
+    public async Task TimedLyricsRetriesATransientFailureAndSendsNoVisitor()
+    {
+        Script script = new([Step.Status(503, string.Empty), Step.Fixture("timed-lyrics")]);
+        var lyrics = await script.CreateClient().TimedLyricsAsync("MPLYt_a", TestContext.Current.CancellationToken);
+        Assert.Equal(8, lyrics?.Lines.Count);
+        Assert.Equal(2, script.Requests.Count);
+        Assert.Equal("MPLYt_a", Body(script.Requests[1]).Get("browseId").AsString());
+        Assert.Null(script.Requests[1].GetHeader("X-Goog-Visitor-Id"));
+    }
+
+    [Fact]
     public async Task LivePlaylistPagesPastOneHundredTracks()
     {
         if (Environment.GetEnvironmentVariable("INNERTUBE_LIVE") != "1")

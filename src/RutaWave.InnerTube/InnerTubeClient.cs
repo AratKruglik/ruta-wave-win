@@ -139,9 +139,7 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
             new Dictionary<string, object?> { ["browseId"] = "FEmusic_home" },
             cancellationToken).ConfigureAwait(false);
 
-        string? visitorData = json["responseContext"]?["visitorData"] is JsonValue value && value.TryGetValue(out string? raw)
-            ? raw
-            : null;
+        string? visitorData = json.Get("responseContext").Get("visitorData").AsString();
         if (GuestVisitor.Validated(visitorData) is null)
         {
             throw InnerTubeException.UnexpectedResponse();
@@ -255,11 +253,13 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
     /// </summary>
     public async Task<EquatableList<Playlist>> SidebarPlaylistsAsync(CancellationToken cancellationToken = default)
     {
-        JsonNode guideJson = await FetchAsync("guide", new Dictionary<string, object?>(), cancellationToken).ConfigureAwait(false);
+        Credentials? credentials = await _session.CurrentCredentialsAsync(cancellationToken).ConfigureAwait(false);
+        JsonNode guideJson = await FetchAsync("guide", new Dictionary<string, object?>(), credentials, cancellationToken)
+            .ConfigureAwait(false);
         EquatableList<Playlist> playlists = GuideParser.Parse(guideJson);
         if (playlists.Count == 0)
         {
-            LibraryPage library = LibraryParser.Parse(await FetchBrowseAsync(BrowseTarget.LikedPlaylists, cancellationToken).ConfigureAwait(false));
+            LibraryPage library = LibraryParser.Parse(await FetchBrowseAsync(BrowseTarget.LikedPlaylists, credentials, cancellationToken).ConfigureAwait(false));
             playlists = new EquatableList<Playlist>(
                 library.Items.Items.OfType<MusicItem.PlaylistItem>().Select(static item => item.Value));
         }
@@ -356,7 +356,13 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
         return TimedLyricsParser.Parse(data);
     }
 
-    private Task<JsonNode> FetchBrowseAsync(BrowseTarget target, CancellationToken cancellationToken)
+    private async Task<JsonNode> FetchBrowseAsync(BrowseTarget target, CancellationToken cancellationToken) =>
+        await FetchBrowseAsync(
+            target,
+            await _session.CurrentCredentialsAsync(cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+
+    private Task<JsonNode> FetchBrowseAsync(BrowseTarget target, Credentials? credentials, CancellationToken cancellationToken)
     {
         Dictionary<string, object?> body = new() { ["browseId"] = target.BrowseId };
         if (target.Params is not null)
@@ -364,7 +370,7 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
             body["params"] = target.Params;
         }
 
-        return FetchAsync("browse", body, cancellationToken);
+        return FetchAsync("browse", body, credentials, cancellationToken);
     }
 
     /// <summary>
@@ -550,7 +556,7 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
             accepting: credentials => credentials.PageId == pageId,
             cancellationToken).ConfigureAwait(false);
         JsonNode json = InnerTubeJson.ParseResponse(data);
-        JsonArray? responses = json.Get("feedbackResponses")?.AsArray();
+        JsonArray? responses = json.Get("feedbackResponses").AsArrayOrNull();
         if (responses is null || responses.Count == 0 || !responses.All(static r => r.Get("isProcessed").AsBool() == true))
         {
             throw InnerTubeException.UnexpectedResponse();
@@ -604,9 +610,7 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
             _userAgentProvider(),
             _clientVersion.Current);
         JsonNode json = await SendAsync(request, cancellationToken).ConfigureAwait(false);
-        string? visitorData = json["responseContext"]?["visitorData"] is JsonValue value && value.TryGetValue(out string? raw)
-            ? raw
-            : null;
+        string? visitorData = json.Get("responseContext").Get("visitorData").AsString();
         _guestVisitor.Accept(visitorData, snapshot.Generation);
         return json;
     }
@@ -614,9 +618,19 @@ public sealed class InnerTubeClient : ICatalogRepository, ILibraryRepository, IL
     internal async Task<JsonNode> FetchAsync(
         string endpoint,
         IReadOnlyDictionary<string, object?>? body = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        await FetchAsync(
+            endpoint,
+            body,
+            await _session.CurrentCredentialsAsync(cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+
+    internal async Task<JsonNode> FetchAsync(
+        string endpoint,
+        IReadOnlyDictionary<string, object?>? body,
+        Credentials? credentials,
+        CancellationToken cancellationToken)
     {
-        Credentials? credentials = await _session.CurrentCredentialsAsync(cancellationToken).ConfigureAwait(false);
         if (credentials is null)
         {
             return await PostGuestAsync(endpoint, body, cancellationToken).ConfigureAwait(false);

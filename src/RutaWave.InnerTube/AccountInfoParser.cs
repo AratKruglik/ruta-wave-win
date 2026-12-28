@@ -10,8 +10,8 @@ public static class AccountInfoParser
 {
     public static AccountInfo ParseAccountMenu(JsonNode json)
     {
-        JsonNode? header = json["actions"]?[0]?["openPopupAction"]?["popup"]?["multiPageMenuRenderer"]?["header"]?["activeAccountHeaderRenderer"];
-        string? name = InnerTubeJson.Text(header?["accountName"]);
+        JsonNode? header = json.Get("actions").At(0).Get("openPopupAction").Get("popup").Get("multiPageMenuRenderer").Get("header").Get("activeAccountHeaderRenderer");
+        string? name = InnerTubeJson.Text(header.Get("accountName"));
         if (name is null)
         {
             throw InnerTubeException.UnexpectedResponse();
@@ -19,7 +19,7 @@ public static class AccountInfoParser
 
         return new AccountInfo(
             Name: name,
-            Handle: InnerTubeJson.Text(header?["channelHandle"]),
-            AvatarUrl: InnerTubeJson.LastThumbnailUri(header?["accountPhoto"]));
+            Handle: InnerTubeJson.Text(header.Get("channelHandle")),
+            AvatarUrl: InnerTubeJson.LastThumbnailUri(header.Get("accountPhoto")));
     }
 }

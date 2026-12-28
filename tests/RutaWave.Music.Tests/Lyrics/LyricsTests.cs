@@ -114,6 +114,24 @@ public class LyricsTests
     }
 
     [Fact]
+    public void EnhancedLRCSplitsOnEveryUnicodeNewline()
+    {
+        TimedLyrics? lyrics = EnhancedLRCParser.Parse(
+            "[00:01.00]a\v[00:02.00]b\f[00:03.00]c\u0085[00:04.00]d\u2028[00:05.00]e\u2029[00:06.00]f\r\n[00:07.00]g");
+        Assert.NotNull(lyrics);
+        Assert.Equal(["a", "b", "c", "d", "e", "f", "g"], lyrics.Lines.Select(l => l.Text));
+    }
+
+    [Fact]
+    public void EnhancedLRCReadsASignedTagTheWaySwiftIntDoes()
+    {
+        TimedLyrics? lyrics = EnhancedLRCParser.Parse("[+1:02.00]plus\n[-0:+3.00]zero\n[-1:02.00]minus\n[ 1:02.00]space");
+        Assert.NotNull(lyrics);
+        Assert.Equal(["zero", "plus"], lyrics.Lines.Select(l => l.Text));
+        Assert.Equal([3, 62], lyrics.Lines.Select(l => l.Start));
+    }
+
+    [Fact]
     public void PositionAtLineEndAndAfterLastLineEnd()
     {
         TimedLyrics.Line line = new("a b", 10, 14, WordTiming.Estimate("a b", 10, 14));

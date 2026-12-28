@@ -20,7 +20,7 @@ internal static class SearchParser
                 Chips: default,
                 TopResult: null,
                 Items: new Page<MusicItem>(
-                    Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(paged.Get("contents")?.AsArray(), ItemParser.Item)),
+                    Items: new EquatableList<MusicItem>(Blocks.ParseBlocks(paged.Get("contents").AsArrayOrNull(), ItemParser.Item)),
                     Continuation: paged.NextContinuation()),
                 Correction: null);
         }
@@ -36,7 +36,7 @@ internal static class SearchParser
             throw InnerTubeException.UnexpectedResponse();
         }
 
-        JsonArray? sections = list.Get("contents")?.AsArray();
+        JsonArray? sections = list.Get("contents").AsArrayOrNull();
         List<JsonNode> blocks = [];
         MusicItem? topResult = null;
         string? continuation = null;
@@ -56,7 +56,7 @@ internal static class SearchParser
                 {
                     topResult ??= ItemParser.Card(card);
                 }
-                else if (section.Get("itemSectionRenderer").Get("contents")?.AsArray() is JsonArray inner)
+                else if (section.Get("itemSectionRenderer").Get("contents").AsArrayOrNull() is JsonArray inner)
                 {
                     foreach (JsonNode? child in inner)
                     {
@@ -68,7 +68,7 @@ internal static class SearchParser
                 }
                 else if (section.Get("musicShelfRenderer") is JsonNode shelf)
                 {
-                    List<JsonNode> contents = shelf.Get("contents")?.AsArray()
+                    List<JsonNode> contents = shelf.Get("contents").AsArrayOrNull()
                         ?.Where(static n => n is not null)
                         .Select(static n => n!)
                         .ToList() ?? [];
