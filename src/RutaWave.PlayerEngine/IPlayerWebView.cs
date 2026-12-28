@@ -4,7 +4,7 @@ namespace RutaWave.PlayerEngine;
 
 /// <summary>
 /// A message received from the page's <c>bridge.js</c>.
-/// WebView2 note (row 3.3): pass <c>CoreWebView2WebMessageReceivedEventArgs.TryGetWebMessageAsString()</c>
+/// The WebView2 host passes <c>CoreWebView2WebMessageReceivedEventArgs.TryGetWebMessageAsString()</c>
 /// as <see cref="Body"/> so the 256 KiB UTF-8 cap in <see cref="BridgeMessage"/> stays identical to macOS.
 /// </summary>
 public sealed class WebViewMessageEventArgs(

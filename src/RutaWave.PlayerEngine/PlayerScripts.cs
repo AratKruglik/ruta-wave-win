@@ -15,7 +15,7 @@ public static class PlayerScripts
 
     /// <summary>
     /// Document-end bridge script. Posts JSON <b>strings</b> via <c>window.chrome.webview.postMessage</c>;
-    /// row 3.3 should read <c>CoreWebView2WebMessageReceivedEventArgs.TryGetWebMessageAsString()</c>.
+    /// the host reads <c>CoreWebView2WebMessageReceivedEventArgs.TryGetWebMessageAsString()</c>.
     /// </summary>
     public static string Bridge => LazyBridge.Value;
 
@@ -23,6 +23,20 @@ public static class PlayerScripts
     /// Document-start script that neutralises YouTube Music's idle detection (<c>window._lact</c>).
     /// </summary>
     public static string IdleNeutraliser => LazyIdleNeutraliser.Value;
+
+    /// <summary>
+    /// Both scripts for WebView2, which injects before parsing and into every frame: only the main frame gets them,
+    /// and the bridge waits for the end of the document as on macOS.
+    /// </summary>
+    public static string DocumentCreated =>
+        $$"""
+        if (window === window.top) {
+        {{IdleNeutraliser}}
+        document.addEventListener('DOMContentLoaded', () => {
+        {{Bridge}}
+        });
+        }
+        """;
 
     private static string LoadResource(string name)
     {

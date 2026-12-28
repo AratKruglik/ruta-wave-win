@@ -42,5 +42,27 @@
             <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryStoreClick" />
             <Button Content="Continue without signing in" HorizontalAlignment="Center" Click="OnContinueAsGuestClick" />
         </StackPanel>
+
+        <Grid
+            x:Name="RuntimeMissingPanel"
+            Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+            Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <TextBlock
+                    Text="Couldn't start the player"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    HorizontalAlignment="Center" />
+                <TextBlock
+                    Text="RutaWave plays music through Microsoft Edge WebView2 Runtime, which is missing or damaged."
+                    HorizontalAlignment="Center"
+                    TextWrapping="Wrap" />
+                <HyperlinkButton
+                    Content="Download WebView2 Runtime"
+                    NavigateUri="https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+                    HorizontalAlignment="Center" />
+                <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryPlayerClick" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

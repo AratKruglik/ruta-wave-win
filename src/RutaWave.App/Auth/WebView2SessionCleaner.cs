@@ -1,6 +1,6 @@
-using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.Web.WebView2.Core;
+using RutaWave.App.Platform;
 using RutaWave.App.WebView;
 using RutaWave.Auth;
 
@@ -13,10 +13,6 @@ namespace RutaWave.App.Auth;
 /// </summary>
 public sealed class WebView2SessionCleaner : IWebSessionCleaner
 {
-    private const nint HwndMessage = -3;
-    private const uint WsExNoActivate = 0x08000000;
-    private const uint WsPopup = 0x80000000;
-
     private readonly WebView2EnvironmentProvider _environmentProvider;
     private readonly DispatcherQueue _dispatcherQueue;
 
@@ -71,57 +67,16 @@ public sealed class WebView2SessionCleaner : IWebSessionCleaner
         }
 
         CoreWebView2Environment environment = await _environmentProvider.GetEnvironmentAsync();
-        nint hwnd = CreateWindowExW(
-            WsExNoActivate,
-            "STATIC",
-            "RutaWaveWebView2Cleaner",
-            WsPopup,
-            0,
-            0,
-            0,
-            0,
-            HwndMessage,
-            0,
-            0,
-            0);
-
-        if (hwnd == 0)
-        {
-            int error = Marshal.GetLastWin32Error();
-            throw new InvalidOperationException($"Failed to create message-only window (Win32 error {error}).");
-        }
-
+        using MessageOnlyWindow window = new("RutaWaveWebView2Cleaner");
         CoreWebView2Controller? controller = null;
         try
         {
-            CoreWebView2ControllerWindowReference windowRef =
-                CoreWebView2ControllerWindowReference.CreateFromWindowHandle((ulong)(nuint)hwnd);
-            controller = await environment.CreateCoreWebView2ControllerAsync(windowRef);
+            controller = await environment.CreateCoreWebView2ControllerAsync(window.Reference);
             await controller.CoreWebView2.Profile.ClearBrowsingDataAsync();
         }
         finally
         {
             controller?.Close();
-            _ = DestroyWindow(hwnd);
         }
     }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint CreateWindowExW(
-        uint dwExStyle,
-        string lpClassName,
-        string lpWindowName,
-        uint dwStyle,
-        int x,
-        int y,
-        int nWidth,
-        int nHeight,
-        nint hWndParent,
-        nint hMenu,
-        nint hInstance,
-        nint lpParam);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyWindow(nint hWnd);
 }

@@ -79,7 +79,7 @@ internal static class BridgeJson
         }
     }
 
-    private static string Write(Action<Utf8JsonWriter> writeAction)
+    internal static string Write(Action<Utf8JsonWriter> writeAction)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter writer = new(buffer))

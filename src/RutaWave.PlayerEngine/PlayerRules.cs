@@ -30,6 +30,17 @@ public static class PlayerRules
         ".gstatic.com",
     ];
 
+    /// <summary>
+    /// Whom the player plays as, or <c>null</c> when it must be off: the wipe of the shared profile may already be running during a sign-out.
+    /// </summary>
+    public static SessionIdentity? WantedIdentity(AuthState state, bool isSigningOut, SessionIdentity identity) =>
+        state switch
+        {
+            AuthState.StoreUnavailable => null,
+            AuthState.SignedIn when isSigningOut => null,
+            _ => identity,
+        };
+
     /// <summary>A pause the page issued without our asking, and not the natural end of the track.</summary>
     public static bool IsSelfPause(double time, double duration, TimeSpan? sinceRequest)
     {

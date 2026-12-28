@@ -1,15 +1,25 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using RutaWave.App.Auth;
+using RutaWave.App.Platform;
 using RutaWave.App.WebView;
 using RutaWave.Auth;
+using RutaWave.InnerTube;
+using RutaWave.Music.Catalog;
+using RutaWave.Music.Playback;
+using RutaWave.PlayerEngine;
 using Windows.Graphics;
+using Player = RutaWave.PlayerEngine.PlayerEngine;
 
 namespace RutaWave.App;
 
+[SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI Window; the Closed event releases the fields.")]
 public sealed partial class MainWindow : Window
 {
     private const int DefaultWidth = 1280;
@@ -18,6 +28,9 @@ public sealed partial class MainWindow : Window
 
     private readonly WebView2EnvironmentProvider _webViewEnvironmentProvider;
     private readonly AuthSession _session;
+    private readonly InnerTubeClient _innerTube;
+    private readonly Player _player;
+    private SessionIdentity _identity;
     private bool _isSignInDialogOpen;
     private string? _sessionCleanupError;
 
@@ -39,33 +52,100 @@ public sealed partial class MainWindow : Window
             sessionCleaner,
             new InMemorySelectedChannelStore());
 
+        _innerTube = new InnerTubeClient(_session);
+        _player = new Player(
+            new WebView2PlayerHostFactory(_webViewEnvironmentProvider, _session, ShowPlayerAvailability, LogPlayer),
+            log: LogPlayer)
+        {
+            Rate = (videoId, status) => _innerTube.RateVideoAsync(videoId, status switch
+            {
+                LikeStatus.Like => Rating.Like,
+                LikeStatus.Dislike => Rating.Dislike,
+                _ => Rating.Indifferent,
+            }),
+        };
+        _identity = _session.Identity;
+
         _session.PropertyChanged += OnSessionPropertyChanged;
         Closed += OnWindowClosed;
 
         UpdateAuthUi();
+        UpdatePlayer();
+#if DEBUG
+        AddPlayerDebugButton();
+#endif
     }
+
+    private event Action<string>? PlayerLogged;
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         _session.PropertyChanged -= OnSessionPropertyChanged;
         Closed -= OnWindowClosed;
+        _player.Dispose();
+        _innerTube.Dispose();
+#if DEBUG
+        _playerDebugWindow?.CloseWithMainWindow();
+#endif
     }
 
     private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(AuthSession.State)
+            or nameof(AuthSession.Identity)
             or nameof(AuthSession.IsSigningOut)
             or nameof(AuthSession.SignOutError))
         {
             if (DispatcherQueue.HasThreadAccess)
             {
-                UpdateAuthUi();
+                OnSessionChanged();
             }
             else
             {
-                _ = DispatcherQueue.TryEnqueue(UpdateAuthUi);
+                _ = DispatcherQueue.TryEnqueue(OnSessionChanged);
             }
         }
+    }
+
+    private void OnSessionChanged()
+    {
+        UpdatePlayer();
+        UpdateAuthUi();
+    }
+
+    // Runs inside the session's notification, so a sign-out closes the player before it wipes the shared profile.
+    private void UpdatePlayer()
+    {
+        if (_identity != _session.Identity)
+        {
+            _identity = _session.Identity;
+            _innerTube.ResetGuestVisitor();
+        }
+
+        if (PlayerRules.WantedIdentity(_session.State, _session.IsSigningOut, _identity) is { } wanted)
+        {
+            _player.Start(wanted);
+        }
+        else
+        {
+            _player.Stop();
+        }
+    }
+
+    private void ShowPlayerAvailability(bool isAvailable) =>
+        RuntimeMissingPanel.Visibility = isAvailable ? Visibility.Collapsed : Visibility.Visible;
+
+    private void OnRetryPlayerClick(object sender, RoutedEventArgs e)
+    {
+        ShowPlayerAvailability(true);
+        _player.Stop();
+        UpdatePlayer();
+    }
+
+    private void LogPlayer(string message)
+    {
+        Debug.WriteLine($"player: {message}");
+        PlayerLogged?.Invoke(message);
     }
 
     private void UpdateAuthUi()
@@ -152,6 +232,32 @@ public sealed partial class MainWindow : Window
     {
         _session.ContinueAsGuest();
     }
+
+#if DEBUG
+    private PlayerDebugWindow? _playerDebugWindow;
+
+    private void AddPlayerDebugButton()
+    {
+        Button button = new() { Content = "Player debug", HorizontalAlignment = HorizontalAlignment.Center };
+        button.Click += (_, _) =>
+        {
+            if (_playerDebugWindow is null)
+            {
+                PlayerDebugWindow window = new(_player, AppWindow);
+                PlayerLogged += window.AppendLog;
+                window.Closed += (_, _) =>
+                {
+                    PlayerLogged -= window.AppendLog;
+                    _playerDebugWindow = null;
+                };
+                _playerDebugWindow = window;
+            }
+
+            _playerDebugWindow.Activate();
+        };
+        AuthDebugPanel.Children.Add(button);
+    }
+#endif
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
