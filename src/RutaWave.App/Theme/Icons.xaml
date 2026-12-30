@@ -1,0 +1,99 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Icon vocabulary covering every row of docs/01-porting-map.md §4.4.
+        PUA code points below are verified against Microsoft.WinUI.xml (Symbol enum),
+        WinUI generic.xaml, and Microsoft Learn Segoe Fluent Icons documentation.
+        Symbols lacking an acceptable verified glyph offline use drawn 16x16 vector paths.
+    -->
+
+    <!-- Navigation & chrome -->
+    <x:String x:Key="IconHomeGlyph">&#xE80F;</x:String>            <!-- Symbol.Home (E80F) -->
+    <x:String x:Key="IconGlobeGlyph">&#xE774;</x:String>           <!-- Symbol.Globe (E774) -->
+    <x:String x:Key="IconLibraryGlyph">&#xE8F1;</x:String>         <!-- Symbol.Library (E8F1) -->
+    <x:String x:Key="IconMicrophoneGlyph">&#xE720;</x:String>      <!-- Symbol.Microphone (E720) -->
+    <x:String x:Key="IconGlobalNavGlyph">&#xE700;</x:String>       <!-- Symbol.GlobalNavigationButton (E700) -->
+    <x:String x:Key="IconChevronLeftGlyph">&#xE76B;</x:String>     <!-- generic.xaml / MS Learn ChevronLeft (E76B) -->
+    <x:String x:Key="IconChevronRightGlyph">&#xE76C;</x:String>    <!-- generic.xaml / MS Learn ChevronRight (E76C) -->
+    <x:String x:Key="IconChevronUpGlyph">&#xE70E;</x:String>       <!-- generic.xaml / MS Learn ChevronUp (E70E) -->
+    <x:String x:Key="IconChevronDownGlyph">&#xE70D;</x:String>     <!-- generic.xaml / MS Learn ChevronDown (E70D) -->
+    <x:String x:Key="IconSearchGlyph">&#xE721;</x:String>          <!-- Symbol.Find / Search (E721) -->
+    <x:String x:Key="IconCancelGlyph">&#xE711;</x:String>          <!-- Symbol.Cancel (E711) -->
+    <x:String x:Key="IconContactGlyph">&#xE77B;</x:String>         <!-- Symbol.Contact (E77B) -->
+
+    <!-- Status, metadata & lists -->
+    <x:String x:Key="IconCheckMarkGlyph">&#xE73E;</x:String>       <!-- generic.xaml CheckBoxCheckedGlyph / MS Learn CheckMark (E73E) -->
+    <x:String x:Key="IconWarningGlyph">&#xE7BA;</x:String>         <!-- MS Learn Warning (E7BA) -->
+    <x:String x:Key="IconClockGlyph">&#xE823;</x:String>           <!-- Symbol.Clock (E823) -->
+    <x:String x:Key="IconDeleteGlyph">&#xE74D;</x:String>          <!-- Symbol.Delete (E74D) -->
+    <x:String x:Key="IconAddGlyph">&#xE710;</x:String>             <!-- Symbol.Add (E710) -->
+    <x:String x:Key="IconRemoveGlyph">&#xE738;</x:String>          <!-- Symbol.Remove (E738) -->
+    <x:String x:Key="IconPinGlyph">&#xE718;</x:String>             <!-- Symbol.Pin (E718) -->
+    <x:String x:Key="IconHeartOutlineGlyph">&#xEB51;</x:String>    <!-- MS Learn Heart outline (EB51) -->
+    <x:String x:Key="IconHeartFillGlyph">&#xEB52;</x:String>       <!-- MS Learn HeartFill (EB52) -->
+    <x:String x:Key="IconMoreGlyph">&#xE712;</x:String>            <!-- Symbol.More (E712) -->
+    <x:String x:Key="IconLinkGlyph">&#xE71B;</x:String>            <!-- Symbol.Link (E71B) -->
+    <x:String x:Key="IconFilterGlyph">&#xE71C;</x:String>          <!-- Symbol.Filter (E71C) -->
+    <x:String x:Key="IconSortGlyph">&#xE8CB;</x:String>            <!-- Symbol.Sort (E8CB) -->
+
+    <!-- Transport & playback -->
+    <x:String x:Key="IconPlayGlyph">&#xE768;</x:String>            <!-- Symbol.Play (E768) -->
+    <x:String x:Key="IconPauseGlyph">&#xE769;</x:String>           <!-- Symbol.Pause (E769) -->
+    <x:String x:Key="IconPreviousGlyph">&#xE892;</x:String>        <!-- Symbol.Previous (E892) -->
+    <x:String x:Key="IconNextGlyph">&#xE893;</x:String>            <!-- Symbol.Next (E893) -->
+    <x:String x:Key="IconRepeatAllGlyph">&#xE8EE;</x:String>       <!-- Symbol.RepeatAll (E8EE) -->
+    <x:String x:Key="IconRepeatOneGlyph">&#xE8ED;</x:String>       <!-- Symbol.RepeatOne (E8ED) -->
+    <x:String x:Key="IconShuffleGlyph">&#xE8B1;</x:String>         <!-- Symbol.Shuffle (E8B1) -->
+    <x:String x:Key="IconLikeGlyph">&#xE8E1;</x:String>            <!-- Symbol.Like (E8E1) -->
+    <x:String x:Key="IconDislikeGlyph">&#xE8E0;</x:String>         <!-- Symbol.Dislike (E8E0) -->
+    <x:String x:Key="IconMuteGlyph">&#xE74F;</x:String>            <!-- Symbol.Mute (E74F) -->
+    <x:String x:Key="IconVolumeGlyph">&#xE767;</x:String>          <!-- Symbol.Volume (E767) -->
+    <x:String x:Key="IconBulletedListGlyph">&#xE8FD;</x:String>    <!-- Symbol.Bullets (E8FD) -->
+    <x:String x:Key="IconCheckboxGlyph">&#xE739;</x:String>        <!-- MS Learn Checkbox (E739) -->
+    <x:String x:Key="IconCheckboxCompositeGlyph">&#xE73A;</x:String> <!-- MS Learn CheckboxComposite (E73A) -->
+    <x:String x:Key="IconUpGlyph">&#xE74A;</x:String>              <!-- Symbol.Up (E74A) -->
+    <x:String x:Key="IconDownGlyph">&#xE74B;</x:String>            <!-- Symbol.Down (E74B) -->
+    <x:String x:Key="IconBookmarksGlyph">&#xE8A4;</x:String>       <!-- Symbol.Bookmarks (E8A4) -->
+    <x:String x:Key="IconAddFriendGlyph">&#xE8FA;</x:String>       <!-- Symbol.AddFriend (E8FA) -->
+    <x:String x:Key="IconMusicInfoGlyph">&#xE90B;</x:String>       <!-- Symbol.MusicInfo (E90B) -->
+    <x:String x:Key="IconEmoji2Glyph">&#xE76E;</x:String>          <!-- Symbol.Emoji2 (E76E) -->
+    <x:String x:Key="IconSettingsGlyph">&#xE713;</x:String>        <!-- Symbol.Setting (E713) -->
+    <x:String x:Key="IconSyncGlyph">&#xE895;</x:String>            <!-- Symbol.Sync (E895) -->
+    <x:String x:Key="IconKeyboardClassicGlyph">&#xE765;</x:String> <!-- Symbol.Keyboard (E765) -->
+
+    <!-- Drawn vector icons (16x16 coordinate space) for glyphs missing or unverified in Segoe Fluent Icons -->
+    <PathIconSource x:Key="IconPlayNextSource" Data="M 1,2 L 6,5 L 1,8 Z M 8,4.5 L 15,4.5 L 15,6 L 8,6 Z M 1,9.5 L 15,9.5 L 15,11 L 1,11 Z M 1,13 L 15,13 L 15,14.5 L 1,14.5 Z" />
+    <PathIconSource x:Key="IconAddToQueueSource" Data="M 1,2 L 15,2 L 15,3.5 L 1,3.5 Z M 1,5.5 L 15,5.5 L 15,7 L 1,7 Z M 1,9 L 6,12 L 1,15 Z M 8,11.25 L 15,11.25 L 15,12.75 L 8,12.75 Z" />
+    <PathIconSource x:Key="IconBookmarkFilledSource" Data="M 3.5,1.5 C 3.5,0.95 3.95,0.5 4.5,0.5 L 11.5,0.5 C 12.05,0.5 12.5,0.95 12.5,1.5 L 12.5,15 L 8,11.5 L 3.5,15 Z" />
+    <PathIconSource x:Key="IconNowPlayingSource" Data="M 2,6 L 4.5,6 L 4.5,14 L 2,14 Z M 6.75,2 L 9.25,2 L 9.25,14 L 6.75,14 Z M 11.5,4.5 L 14,4.5 L 14,14 L 11.5,14 Z" />
+    <PathIconSource x:Key="IconHistorySource" Data="M 8,2 A 6,6 0 1 1 2.4,10.2 L 3.8,9.6 A 4.5,4.5 0 1 0 4.8,4.8 L 6.5,6.5 L 2,6.5 L 2,2 L 3.7,3.7 A 6,6 0 0 1 8,2 Z M 7.25,4.5 L 8.75,4.5 L 8.75,8 L 11,9.3 L 10.25,10.6 L 7.25,8.8 Z" />
+    <PathIconSource x:Key="IconPinnedSource" Data="M 5,1.5 L 11,1.5 L 11,3 L 10,3 L 10.5,7.5 L 12.5,9.5 L 12.5,10.5 L 8.75,10.5 L 8.75,15 L 7.25,15 L 7.25,10.5 L 3.5,10.5 L 3.5,9.5 L 5.5,7.5 L 6,3 L 5,3 Z" />
+    <PathIconSource x:Key="IconMusicNoteSource" Data="M 6.5,2 L 13,1 L 13,11.5 A 2.5,2 0 1 1 11.5,9.6 L 11.5,4.2 L 8,4.75 L 8,12.5 A 2.5,2 0 1 1 6.5,10.6 Z" />
+    <PathIconSource x:Key="IconVolume1Source" Data="M 2,6 L 5,6 L 9,2.5 L 9,13.5 L 5,10 L 2,10 Z M 11.5,5.8 A 3.2,3.2 0 0 1 11.5,10.2 L 10.4,9.2 A 1.8,1.8 0 0 0 10.4,6.8 Z" />
+    <PathIconSource x:Key="IconVolume2Source" Data="M 1.5,6 L 4.5,6 L 8.5,2.5 L 8.5,13.5 L 4.5,10 L 1.5,10 Z M 10.8,5.8 A 3.2,3.2 0 0 1 10.8,10.2 L 9.8,9.2 A 1.8,1.8 0 0 0 9.8,6.8 Z M 12.7,3.9 A 5.8,5.8 0 0 1 12.7,12.1 L 11.6,11.1 A 4.4,4.4 0 0 0 11.6,4.9 Z" />
+    <PathIconSource x:Key="IconVolume3Source" Data="M 1,6 L 4,6 L 8,2.5 L 8,13.5 L 4,10 L 1,10 Z M 10,5.8 A 3.2,3.2 0 0 1 10,10.2 L 9,9.2 A 1.8,1.8 0 0 0 9,6.8 Z M 11.8,3.9 A 5.8,5.8 0 0 1 11.8,12.1 L 10.8,11.1 A 4.4,4.4 0 0 0 10.8,4.9 Z M 13.7,2 A 8.4,8.4 0 0 1 13.7,14 L 12.7,13 A 7,7 0 0 0 12.7,3 Z" />
+    <PathIconSource x:Key="IconLyricsSource" Data="M 5.5,1.5 A 2.5,2.5 0 0 1 8,4 L 8,7.5 A 2.5,2.5 0 0 1 3,7.5 L 3,4 A 2.5,2.5 0 0 1 5.5,1.5 Z M 1.5,7.5 A 4,4 0 0 0 9.5,7.5 L 10.75,7.5 A 5.25,5.25 0 0 1 6.25,12.65 L 6.25,14.5 L 4.75,14.5 L 4.75,12.65 A 5.25,5.25 0 0 1 0.25,7.5 Z M 11.5,2 L 15,1.5 L 15,8 A 1.6,1.3 0 1 1 13.8,6.8 L 13.8,3.2 L 12.7,3.4 L 12.7,9 A 1.6,1.3 0 1 1 11.5,7.8 Z" />
+    <PathIconSource x:Key="IconAddToSource" Data="M 1,3 L 11,3 L 11,4.5 L 1,4.5 Z M 1,7 L 11,7 L 11,8.5 L 1,8.5 Z M 1,11 L 7,11 L 7,12.5 L 1,12.5 Z M 11.25,8.5 L 12.75,8.5 L 12.75,11.25 L 15.5,11.25 L 15.5,12.75 L 12.75,12.75 L 12.75,15.5 L 11.25,15.5 L 11.25,12.75 L 8.5,12.75 L 8.5,11.25 L 11.25,11.25 Z" />
+    <PathIconSource x:Key="IconRemoveCircleSource" Data="M 8,1 A 7,7 0 1 0 8,15 A 7,7 0 1 0 8,1 Z M 8,2.4 A 5.6,5.6 0 1 1 8,13.6 A 5.6,5.6 0 1 1 8,2.4 Z M 4.5,7.25 L 11.5,7.25 L 11.5,8.75 L 4.5,8.75 Z" />
+    <PathIconSource x:Key="IconCaretSolidUpSource" Data="M 8,4 L 13.5,11.5 L 2.5,11.5 Z" />
+    <PathIconSource x:Key="IconCaretSolidDownSource" Data="M 2.5,4.5 L 13.5,4.5 L 8,12 Z" />
+    <PathIconSource x:Key="IconRadioSource" Data="M 8,6.5 A 1.5,1.5 0 1 1 8,9.5 A 1.5,1.5 0 1 1 8,6.5 Z M 5.2,5.2 L 6.2,6.2 A 2.6,2.6 0 0 0 6.2,9.8 L 5.2,10.8 A 4,4 0 0 1 5.2,5.2 Z M 10.8,5.2 A 4,4 0 0 1 10.8,10.8 L 9.8,9.8 A 2.6,2.6 0 0 0 9.8,6.2 Z M 3.1,3.1 L 4.1,4.1 A 5.5,5.5 0 0 0 4.1,11.9 L 3.1,12.9 A 6.9,6.9 0 0 1 3.1,3.1 Z M 12.9,3.1 A 6.9,6.9 0 0 1 12.9,12.9 L 11.9,11.9 A 5.5,5.5 0 0 0 11.9,4.1 Z" />
+    <PathIconSource x:Key="IconAreaChartSource" Data="M 1.5,1.5 L 3,1.5 L 3,13 L 14.5,13 L 14.5,14.5 L 1.5,14.5 Z M 4.5,10.5 L 7.5,6.5 L 10,8.5 L 13.5,3.5 L 14.6,4.4 L 10.3,10.5 L 7.7,8.4 L 5.6,11.4 Z" />
+    <PathIconSource x:Key="IconPlayCircleSource" Data="M 8,1 A 7,7 0 1 0 8,15 A 7,7 0 1 0 8,1 Z M 8,2.4 A 5.6,5.6 0 1 1 8,13.6 A 5.6,5.6 0 1 1 8,2.4 Z M 6.2,5 L 11.5,8 L 6.2,11 Z" />
+    <PathIconSource x:Key="IconPuzzleSource" Data="M 6,1.5 A 1.75,1.75 0 0 1 9.5,1.5 L 9.5,3 L 12.5,3 L 12.5,6 A 1.75,1.75 0 0 1 12.5,9.5 L 12.5,13 L 9.5,13 L 9.5,11.5 A 1.5,1.5 0 0 0 6.5,11.5 L 6.5,13 L 3,13 L 3,9.5 L 4.5,9.5 A 1.5,1.5 0 0 0 4.5,6.5 L 3,6.5 L 3,3 L 6,3 Z" />
+
+    <!-- Direct Geometry resources for Shape/Path consumers -->
+    <GeometryGroup x:Key="IconNowPlayingGeometry">
+        <RectangleGeometry Rect="2,6,2.5,8" />
+        <RectangleGeometry Rect="6.75,2,2.5,12" />
+        <RectangleGeometry Rect="11.5,4.5,2.5,9.5" />
+    </GeometryGroup>
+    <PathGeometry x:Key="IconBookmarkFilledGeometry">
+        <PathGeometry.Figures>
+            <PathFigure StartPoint="3.5,1.5" IsClosed="True" IsFilled="True">
+                <PolyLineSegment Points="12.5,1.5 12.5,15 8,11.5 3.5,15" />
+            </PathFigure>
+        </PathGeometry.Figures>
+    </PathGeometry>
+</ResourceDictionary>

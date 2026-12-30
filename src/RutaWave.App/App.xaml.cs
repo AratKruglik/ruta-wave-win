@@ -10,6 +10,9 @@ public partial class App : Application
     public const string AppUserModelId = "dev.kruhlyk.rutawave";
 
     private MainWindow? _window;
+#if DEBUG
+    private readonly bool _openThemeGallery;
+#endif
 
     public App()
     {
@@ -22,9 +25,23 @@ public partial class App : Application
         InitializeComponent();
     }
 
+#if DEBUG
+    public App(bool openThemeGallery)
+        : this()
+    {
+        _openThemeGallery = openThemeGallery;
+    }
+#endif
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
         _window.Activate();
+#if DEBUG
+        if (_openThemeGallery)
+        {
+            _window.OpenThemeGallery();
+        }
+#endif
     }
 }

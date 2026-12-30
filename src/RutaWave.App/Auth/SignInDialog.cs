@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -69,7 +68,8 @@ public sealed class SignInDialog : ContentDialog
             TextBlock expiredText = new()
             {
                 Text = "Your session expired. Sign in again.",
-                Margin = new Thickness(0, 0, 0, 8),
+                Style = Application.Current.Resources["BodyTextStyle"] as Style,
+                Margin = Application.Current.Resources["ErrorTextBottomMargin"] is Thickness margin ? margin : default,
                 TextWrapping = TextWrapping.Wrap,
             };
             Grid.SetRow(expiredText, 0);
@@ -86,8 +86,7 @@ public sealed class SignInDialog : ContentDialog
 
         _errorMessage = new TextBlock
         {
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
+            Style = Application.Current.Resources["TitleTextStyle"] as Style,
             HorizontalAlignment = HorizontalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
         };
@@ -100,7 +99,7 @@ public sealed class SignInDialog : ContentDialog
 
         StackPanel errorStack = new()
         {
-            Spacing = 12,
+            Spacing = Application.Current.Resources["Space12"] is double spacing ? spacing : 0,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -109,11 +108,11 @@ public sealed class SignInDialog : ContentDialog
 
         _errorOverlay = new Border
         {
-            Padding = new Thickness(24),
-            CornerRadius = new CornerRadius(12),
+            Padding = Application.Current.Resources["DialogOverlayPadding"] is Thickness padding ? padding : default,
+            CornerRadius = Application.Current.Resources["CornerRadiusCover"] is CornerRadius cornerRadius ? cornerRadius : default,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Background = Application.Current.Resources["LayerFillColorDefaultBrush"] as Brush,
+            Background = Application.Current.Resources["ThemeBaseBrush"] as Brush,
             Child = errorStack,
             Visibility = Visibility.Collapsed,
         };
