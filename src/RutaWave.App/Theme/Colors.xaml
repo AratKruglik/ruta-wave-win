@@ -139,15 +139,20 @@
             <SolidColorBrush x:Key="ListViewItemFocusVisualSecondaryBrush" Color="{StaticResource FocusStrokeColorInner}" />
             <SolidColorBrush x:Key="ListViewItemFocusBorderBrush" Color="{StaticResource FocusStrokeColorOuter}" />
 
-            <!-- List item selection foreground defaults -->
-            <SolidColorBrush x:Key="ListItemSelectedForegroundBrush" Color="{StaticResource TextPrimaryColor}" />
+            <!-- Per-theme outline, active state and selection indicator; contrast themes swap them without code -->
+            <SolidColorBrush x:Key="ButtonOutlineBrush" Color="#00000000" />
+            <Thickness x:Key="ButtonOutlineThickness">0</Thickness>
+            <SolidColorBrush x:Key="BarActiveFillBrush" Color="{StaticResource SurfaceFillColor}" />
+            <SolidColorBrush x:Key="BarActiveRingBrush" Color="#00000000" />
+            <x:Boolean x:Key="ListSelectionIndicatorEnabled">False</x:Boolean>
         </ResourceDictionary>
 
         <!-- Windows Contrast themes: system contrast colours for legibility across both dark and light contrast themes -->
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="ThemeBaseBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="SurfaceFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
-            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <!-- Not Highlight: rows hold text styles that set WindowText, so selection shows as a Highlight indicator -->
+            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
             <SolidColorBrush x:Key="SurfaceFieldBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="SurfaceInverseBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -175,7 +180,12 @@
             <SolidColorBrush x:Key="ListViewItemFocusVisualPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ListViewItemFocusVisualSecondaryBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ListViewItemFocusBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <SolidColorBrush x:Key="ListItemSelectedForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+
+            <SolidColorBrush x:Key="ButtonOutlineBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <Thickness x:Key="ButtonOutlineThickness">1</Thickness>
+            <SolidColorBrush x:Key="BarActiveFillBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="BarActiveRingBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <x:Boolean x:Key="ListSelectionIndicatorEnabled">True</x:Boolean>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

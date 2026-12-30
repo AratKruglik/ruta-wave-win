@@ -351,11 +351,11 @@ public sealed partial class ThemeAcceptanceTests
     {
         string repoRoot = FindRepoRoot();
         string buttonsPath = Path.Combine(repoRoot, "src", "RutaWave.App", "Theme", "Buttons.xaml");
-        string cursorBorderPath = Path.Combine(repoRoot, "src", "RutaWave.App", "Theme", "CursorBorder.cs");
+        string cursorGridPath = Path.Combine(repoRoot, "src", "RutaWave.App", "Theme", "CursorGrid.cs");
         string behaviorPath = Path.Combine(repoRoot, "src", "RutaWave.App", "Theme", "ThemeBehavior.cs");
 
         Assert.True(File.Exists(buttonsPath), $"Expected {buttonsPath} to exist.");
-        Assert.True(File.Exists(cursorBorderPath), $"Expected {cursorBorderPath} to exist.");
+        Assert.True(File.Exists(cursorGridPath), $"Expected {cursorGridPath} to exist.");
         Assert.True(File.Exists(behaviorPath), $"Expected {behaviorPath} to exist.");
 
         XDocument buttonsDoc = XDocument.Load(buttonsPath);

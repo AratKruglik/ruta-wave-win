@@ -313,6 +313,33 @@ public sealed partial class ThemeMathAndTokensTests
         }
     }
 
+    [Theory]
+    [InlineData("SurfaceRaisedBrush", "{StaticResource SurfaceRaisedColor}", "{ThemeResource SystemColorButtonFaceColor}")]
+    [InlineData("ButtonOutlineBrush", "#00000000", "{ThemeResource SystemColorButtonTextColor}")]
+    [InlineData("BarActiveFillBrush", "{StaticResource SurfaceFillColor}", "#00000000")]
+    [InlineData("BarActiveRingBrush", "#00000000", "{ThemeResource SystemColorWindowTextColor}")]
+    [InlineData("ButtonOutlineThickness", "0", "1")]
+    [InlineData("ListSelectionIndicatorEnabled", "False", "True")]
+    public void ColorsXaml_ContrastThemesKeepButtonsActiveStateAndSelectionVisible(
+        string key,
+        string expectedDefault,
+        string expectedHighContrast)
+    {
+        XDocument doc = XDocument.Load(Path.Combine(FindRepoRoot(), "src", "RutaWave.App", "Theme", "Colors.xaml"));
+
+        Assert.Equal(expectedDefault, ValueIn("Default"));
+        Assert.Equal(expectedHighContrast, ValueIn("HighContrast"));
+
+        string ValueIn(string theme)
+        {
+            XElement resource = doc.Descendants(PresentationNs + "ResourceDictionary")
+                .Single(d => d.Attribute(XamlNs + "Key")?.Value == theme)
+                .Elements()
+                .Single(e => e.Attribute(XamlNs + "Key")?.Value == key);
+            return resource.Attribute("Color")?.Value ?? resource.Value;
+        }
+    }
+
     private static Dictionary<string, double> ExtractDoubles(XDocument doc)
     {
         Dictionary<string, double> result = new(StringComparer.Ordinal);

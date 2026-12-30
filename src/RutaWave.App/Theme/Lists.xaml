@@ -4,7 +4,7 @@
     <!--
         ListViewItem container styles (docs/01-porting-map.md §3.3, §4.3):
         - RutaWaveListViewItemStyle (also implicit default): removes reveal border and default selection pill,
-          uses SurfaceFill (radius 4) on hover and SurfaceRaised when selected.
+          uses SurfaceFill (radius 4) on hover and SurfaceRaised when selected; contrast themes show the pill.
         - SidebarListViewItemStyle: retains the selection indicator pill.
     -->
 
@@ -73,11 +73,16 @@
                         ReorderHintOffset="{ThemeResource ListViewItemReorderHintThemeOffset}"
                         SelectedBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectedDisabledBackground="{ThemeResource SurfaceRaisedBrush}"
-                        SelectedForeground="{ThemeResource ListItemSelectedForegroundBrush}"
+                        SelectedForeground="{ThemeResource TextPrimaryBrush}"
                         SelectedPointerOverBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectedPressedBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectionCheckMarkVisualEnabled="{ThemeResource ListViewItemSelectionCheckMarkVisualEnabled}"
-                        SelectionIndicatorVisualEnabled="False"
+                        SelectionIndicatorBrush="{ThemeResource AccentProgressBrush}"
+                        SelectionIndicatorCornerRadius="2"
+                        SelectionIndicatorDisabledBrush="{ThemeResource AccentProgressBrush}"
+                        SelectionIndicatorPointerOverBrush="{ThemeResource AccentProgressBrush}"
+                        SelectionIndicatorPressedBrush="{ThemeResource AccentProgressBrush}"
+                        SelectionIndicatorVisualEnabled="{ThemeResource ListSelectionIndicatorEnabled}"
                         VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                 </ControlTemplate>
             </Setter.Value>
@@ -151,7 +156,7 @@
                         ReorderHintOffset="{ThemeResource ListViewItemReorderHintThemeOffset}"
                         SelectedBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectedDisabledBackground="{ThemeResource SurfaceRaisedBrush}"
-                        SelectedForeground="{ThemeResource ListItemSelectedForegroundBrush}"
+                        SelectedForeground="{ThemeResource TextPrimaryBrush}"
                         SelectedPointerOverBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectedPressedBackground="{ThemeResource SurfaceRaisedBrush}"
                         SelectionCheckMarkVisualEnabled="False"

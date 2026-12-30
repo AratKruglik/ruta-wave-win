@@ -15,8 +15,8 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{ThemeResource SurfaceFillBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource TransparentBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource ZeroThickness}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ButtonOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ButtonOutlineThickness}" />
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
@@ -68,8 +68,8 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource TextOnInverseBrush}" />
         <Setter Property="Background" Value="{ThemeResource SurfaceInverseBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource TransparentBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource ZeroThickness}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ButtonOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ButtonOutlineThickness}" />
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
@@ -314,34 +314,32 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <local:CursorBorder
+                    <local:CursorGrid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
                         RenderTransformOrigin="0.5,0.5">
-                        <local:CursorBorder.RenderTransform>
+                        <local:CursorGrid.RenderTransform>
                             <ScaleTransform x:Name="PressScale" ScaleX="1" ScaleY="1" />
-                        </local:CursorBorder.RenderTransform>
-                        <Grid>
-                            <ContentPresenter
-                                x:Name="ContentPresenter"
-                                Margin="{TemplateBinding Padding}"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                AutomationProperties.AccessibilityView="Raw"
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                ContentTransitions="{TemplateBinding ContentTransitions}"
-                                Foreground="{TemplateBinding Foreground}" />
-                            <Border
-                                x:Name="UnderlineBar"
-                                Height="1"
-                                Margin="0,0,0,1"
-                                VerticalAlignment="Bottom"
-                                Background="{TemplateBinding Foreground}"
-                                IsHitTestVisible="False"
-                                Opacity="0" />
-                        </Grid>
-                    </local:CursorBorder>
+                        </local:CursorGrid.RenderTransform>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            ContentTransitions="{TemplateBinding ContentTransitions}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <Border
+                            x:Name="UnderlineBar"
+                            Height="1"
+                            Margin="0,0,0,1"
+                            VerticalAlignment="Bottom"
+                            Background="{TemplateBinding Foreground}"
+                            IsHitTestVisible="False"
+                            Opacity="0" />
+                    </local:CursorGrid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -379,16 +377,16 @@
                         </Grid.RenderTransform>
                         <Border
                             x:Name="ActiveBackground"
-                            Background="{ThemeResource SurfaceFillBrush}"
+                            Background="{ThemeResource BarActiveFillBrush}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             IsHitTestVisible="False"
                             Opacity="0" />
                         <Ellipse
-                            x:Name="HighContrastCircleIndicator"
+                            x:Name="ActiveRing"
                             IsHitTestVisible="False"
-                            Stroke="{ThemeResource StrokeFocusBrush}"
-                            StrokeThickness="2"
-                            Visibility="Collapsed" />
+                            Opacity="0"
+                            Stroke="{ThemeResource BarActiveRingBrush}"
+                            StrokeThickness="2" />
                         <Border
                             x:Name="HoverTarget"
                             Background="{ThemeResource SurfaceFillBrush}"
@@ -471,16 +469,16 @@
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="ActiveBackground"
-                            Background="{ThemeResource SurfaceFillBrush}"
+                            Background="{ThemeResource BarActiveFillBrush}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             IsHitTestVisible="False"
                             Opacity="0" />
                         <Ellipse
-                            x:Name="HighContrastCircleIndicator"
+                            x:Name="ActiveRing"
                             IsHitTestVisible="False"
-                            Stroke="{ThemeResource StrokeFocusBrush}"
-                            StrokeThickness="2"
-                            Visibility="Collapsed" />
+                            Opacity="0"
+                            Stroke="{ThemeResource BarActiveRingBrush}"
+                            StrokeThickness="2" />
                         <Border
                             x:Name="HoverTarget"
                             Background="{ThemeResource SurfaceFillBrush}"
@@ -509,7 +507,8 @@
         <Setter Property="FontSize" Value="{StaticResource IconRowSize}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{ThemeResource SurfaceFillBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource ZeroThickness}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ButtonOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ButtonOutlineThickness}" />
         <Setter Property="Padding" Value="{StaticResource ZeroThickness}" />
         <Setter Property="Width" Value="{StaticResource ActionButtonSize}" />
         <Setter Property="Height" Value="{StaticResource ActionButtonSize}" />
@@ -525,6 +524,8 @@
                     <Grid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
@@ -558,7 +559,8 @@
         <Setter Property="FontSize" Value="{StaticResource IconRowSize}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{ThemeResource SurfaceFillBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource ZeroThickness}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ButtonOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ButtonOutlineThickness}" />
         <Setter Property="Padding" Value="{StaticResource ZeroThickness}" />
         <Setter Property="Width" Value="{StaticResource ActionButtonSize}" />
         <Setter Property="Height" Value="{StaticResource ActionButtonSize}" />
@@ -574,6 +576,8 @@
                     <Grid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
@@ -643,7 +647,8 @@
         <Setter Property="FontSize" Value="{StaticResource IconRowSize}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{ThemeResource SurfaceFillBrush}" />
-        <Setter Property="BorderThickness" Value="{StaticResource ZeroThickness}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ButtonOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ButtonOutlineThickness}" />
         <Setter Property="Padding" Value="{StaticResource ZeroThickness}" />
         <Setter Property="Width" Value="{StaticResource ShelfControlSize}" />
         <Setter Property="Height" Value="{StaticResource ShelfControlSize}" />
@@ -660,6 +665,8 @@
                     <Grid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
