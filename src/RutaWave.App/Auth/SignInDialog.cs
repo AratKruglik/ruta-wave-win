@@ -153,6 +153,7 @@ public sealed class SignInDialog : ContentDialog
             core.NewWindowRequested += OnNewWindowRequested;
             core.NavigationCompleted += OnNavigationCompleted;
             core.SourceChanged += OnSourceChanged;
+            core.PermissionRequested += OnPermissionRequested;
             _eventsAttached = true;
 
             Func<CoreWebView2Profile?> profileProvider = () => _closed ? null : _webView.CoreWebView2?.Profile;
@@ -182,6 +183,7 @@ public sealed class SignInDialog : ContentDialog
             core.NewWindowRequested -= OnNewWindowRequested;
             core.NavigationCompleted -= OnNavigationCompleted;
             core.SourceChanged -= OnSourceChanged;
+            core.PermissionRequested -= OnPermissionRequested;
             _eventsAttached = false;
         }
 
@@ -207,6 +209,10 @@ public sealed class SignInDialog : ContentDialog
     {
         args.Handled = true;
     }
+
+    // The player shares this profile, so a grant made here must not be remembered.
+    private static void OnPermissionRequested(CoreWebView2 sender, CoreWebView2PermissionRequestedEventArgs args) =>
+        args.SavesInProfile = false;
 
     private void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
