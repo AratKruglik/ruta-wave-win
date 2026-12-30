@@ -36,16 +36,26 @@ public sealed class WebView2EnvironmentProvider
     /// <summary>Drops the environment after its browser process died or a controller could not be created.</summary>
     public void Reset() => _environmentTask = null;
 
+    public static bool IsRuntimeInstalled() => InstalledRuntimeVersion() is not null;
+
     public static void ApplyInstalledRuntimeUserAgent()
+    {
+        if (InstalledRuntimeVersion() is { } version)
+        {
+            SignInRules.UserAgent = SignInRules.FormatUserAgent(ExtractVersionToken(version));
+        }
+    }
+
+    private static string? InstalledRuntimeVersion()
     {
         try
         {
-            string version = ExtractVersionToken(CoreWebView2Environment.GetAvailableBrowserVersionString());
-            SignInRules.UserAgent = SignInRules.FormatUserAgent(version);
+            string version = CoreWebView2Environment.GetAvailableBrowserVersionString();
+            return string.IsNullOrWhiteSpace(version) ? null : version;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // No WebView2 Runtime installed: the default User-Agent stays.
+            return null;
         }
     }
 

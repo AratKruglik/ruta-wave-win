@@ -301,6 +301,128 @@ public class RecoveryTests
         Assert.False(engine.AwaitsDocument);
         engine.Stop();
     }
+
+    [Fact]
+    public void RestartAfterAnotherTrackWasLoadedDuringTheOutagePlaysItFromTheStart()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), null);
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong());
+        _ = engine.Handle(new BridgeMessage.Playback(IsPaused: false, Elapsed: 42));
+        factory.Last.RaiseCrashed();
+        engine.Load(VideoId.Create("def"), null);
+
+        engine.Restart();
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong("def"));
+
+        Assert.DoesNotContain(factory.Last.Calls, call => call.Action == "seekTo");
+        Assert.True(engine.StartsPlayback);
+        engine.Stop();
+    }
+
+    [Fact]
+    public void RestartAfterALoadThatNeverSawAFirstStartDoesNotPauseTheTrack()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), null);
+
+        engine.Restart();
+
+        Assert.Single(factory.Last.Navigations);
+        Assert.True(engine.StartsPlayback);
+        Assert.False(engine.HoldsPause);
+        Assert.Null(engine.ResumeAt);
+        engine.Stop();
+    }
+
+    [Fact]
+    public void LateEventsOfTheWebViewReplacedByRestartChangeNothing()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), null);
+        FakePlayerWebView old = factory.Last;
+        old.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+
+        engine.Restart();
+        old.RaiseCommitted(engine.AwaitedNavigation);
+        old.RaiseMessage("""{"type":"ready"}""");
+        old.RaiseCrashed();
+
+        Assert.False(engine.IsReady);
+        Assert.True(engine.AwaitsDocument);
+        Assert.Single(factory.Last.Navigations);
+        engine.Stop();
+    }
+
+    [Fact]
+    public void RestartTwiceInARowStillRestoresThePositionInOneLiveWebView()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), null);
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong());
+        _ = engine.Handle(new BridgeMessage.Playback(IsPaused: false, Elapsed: 42));
+        factory.Last.RaiseCrashed();
+
+        engine.Restart();
+        engine.Restart();
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong());
+
+        Assert.All(factory.Created.SkipLast(1), view => Assert.True(view.Disposed));
+        Assert.False(factory.Last.Disposed);
+        Assert.Contains(("seekTo", "[42]"), factory.Last.Calls);
+        Assert.Contains(("play", "[]"), factory.Last.Calls);
+        engine.Stop();
+    }
+
+    [Fact]
+    public void PausePressedDuringTheOutageKeepsTheTrackPausedAfterRestart()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), null);
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong());
+        _ = engine.Handle(new BridgeMessage.Playback(IsPaused: false, Elapsed: 42));
+        factory.Last.RaiseCrashed();
+        engine.Send(new PlayerCommand.Pause());
+
+        engine.Restart();
+        factory.Last.RaiseCommitted(engine.AwaitedNavigation);
+        _ = engine.Handle(new BridgeMessage.Ready());
+        engine.Commit(MakeSong());
+
+        Assert.Contains(("seekTo", "[42]"), factory.Last.Calls);
+        Assert.DoesNotContain(factory.Last.Calls, call => call.Action == "play");
+        engine.Stop();
+    }
+
+    [Fact]
+    public void RestartWithoutAStartedPlayerCreatesNothing()
+    {
+        var (engine, factory, _) = MakeEngine();
+        engine.Restart();
+        Assert.Empty(factory.Created);
+
+        engine.Start(new SessionIdentity.Guest());
+        engine.Stop();
+        engine.Restart();
+
+        Assert.Single(factory.Created);
+    }
 }
 
 internal static class RecoveryTestExtensions
