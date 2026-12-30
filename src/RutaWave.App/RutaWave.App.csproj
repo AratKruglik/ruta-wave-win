@@ -26,6 +26,12 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
+  <!-- dotnet publish drops the resource index, which holds the strings and the compiled XAML: WindowsAppSDK #6720. -->
+  <Target Name="PublishProjectPri" AfterTargets="ComputeResolvedFileToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ProjectPriFullPath)" RelativePath="$(ProjectPriFileName)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Page Remove="ThemeGalleryPage.xaml" />
     <Compile Remove="ThemeGalleryPage.xaml.cs" />

@@ -15,8 +15,8 @@
                 Style="{StaticResource ShelfTitleTextStyle}"
                 HorizontalAlignment="Center" />
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space8}" HorizontalAlignment="Center">
-                <Button x:Name="SignInButton" Content="Sign in" Click="OnSignInClick" />
-                <Button x:Name="SignOutButton" Content="Sign out" Click="OnSignOutClick" />
+                <Button x:Name="SignInButton" Click="OnSignInClick" />
+                <Button x:Name="SignOutButton" Click="OnSignOutClick" />
             </StackPanel>
             <TextBlock
                 x:Name="AuthErrorText"

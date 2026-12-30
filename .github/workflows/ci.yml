@@ -32,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Verify generated strings
+        run: python3 -B -m unittest discover -s scripts/strings
+
       - name: Install Pillow
         run: python3 -m pip install --disable-pip-version-check Pillow==13.0.0
 
@@ -127,6 +130,13 @@ jobs:
 
       - name: Publish ARM64
         run: dotnet publish src/RutaWave.App/RutaWave.App.csproj -c Release -p:Platform=ARM64 -o artifacts/win-arm64
+
+      - name: Verify the resource index is packed
+        shell: pwsh
+        run: |
+          foreach ($pri in "artifacts/win-x64/RutaWave.pri", "artifacts/win-arm64/RutaWave.pri") {
+            if (-not (Test-Path $pri)) { throw "Missing from the publish output: $pri" }
+          }
 
       - name: Install Velopack CLI
         run: dotnet tool install --global vpk --version 1.2.161
