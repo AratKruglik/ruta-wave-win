@@ -12,12 +12,31 @@ public static class Program
     {
         VelopackApp.Build().Run();
 
+#if DEBUG
+        bool openThemeGallery = false;
+        foreach (string arg in args)
+        {
+            if (string.Equals(arg, "--theme-gallery", StringComparison.OrdinalIgnoreCase))
+            {
+                openThemeGallery = true;
+            }
+            else if (string.Equals(arg, "--opaque-glass", StringComparison.OrdinalIgnoreCase))
+            {
+                Theme.TransparencyState.SetOpaqueOverride(true);
+            }
+        }
+#endif
+
         ComWrappersSupport.InitializeComWrappers();
         Application.Start(p =>
         {
             DispatcherQueueSynchronizationContext context = new(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
+#if DEBUG
+            _ = new App(openThemeGallery);
+#else
             _ = new App();
+#endif
         });
     }
 }

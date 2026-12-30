@@ -1,0 +1,170 @@
+<Page
+    x:Class="RutaWave.App.ThemeGalleryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{ThemeResource ThemeBaseBrush}">
+    <ScrollViewer Padding="{StaticResource PagePaddingWide}">
+        <StackPanel
+            MaxWidth="{StaticResource ContentMaxWidth}"
+            Margin="0,24,0,48"
+            HorizontalAlignment="Stretch"
+            Spacing="{StaticResource Space32}">
+            <!-- Header & live accessibility status -->
+            <StackPanel Spacing="{StaticResource Space8}">
+                <TextBlock Style="{StaticResource DisplayTextStyle}" Text="Theme Gallery" />
+                <TextBlock
+                    x:Name="SystemStateText"
+                    Style="{StaticResource CaptionTextStyle}"
+                    TextWrapping="Wrap" />
+                <Button
+                    Click="OnRefreshStatusClick"
+                    Content="Refresh system status"
+                    Style="{StaticResource PillButtonStyle}" />
+            </StackPanel>
+
+            <!-- 16 colour tokens -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="Colour tokens" />
+                <StackPanel x:Name="ColorTokensPanel" Spacing="{StaticResource Space8}" />
+            </StackPanel>
+
+            <!-- Typography -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="Typography" />
+                <StackPanel Spacing="{StaticResource Space8}">
+                    <TextBlock Style="{StaticResource DisplayTextStyle}" Text="Display — 40 Bold" />
+                    <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="ShelfTitle — 24 Bold" />
+                    <TextBlock Style="{StaticResource ShelfStraplineTextStyle}" Text="SHELF STRAPLINE — 12 REGULAR" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Text="Body — 14 Regular (Segoe UI Variable)" />
+                    <TextBlock Style="{StaticResource TitleTextStyle}" Text="Title — 14 SemiBold" />
+                    <TextBlock Style="{StaticResource ButtonTextStyle}" Text="Button — 14 SemiBold" />
+                    <TextBlock Style="{StaticResource TabTextStyle}" Text="Tab — 14 SemiBold" />
+                    <TextBlock Style="{StaticResource NavTextStyle}" Text="Nav — 15 Regular" />
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Caption — 12 Regular" />
+                    <TextBlock Style="{StaticResource LyricsTextStyle}" Text="Lyrics — 18 Regular with line height 26" />
+                    <TextBlock Style="{StaticResource LyricsCurrentTextStyle}" Text="LyricsCurrent — 20 SemiBold with line height 28" />
+                    <TextBlock Style="{StaticResource ExplicitBadgeTextStyle}" Text="E — ExplicitBadge 10 Bold" />
+                    <TextBlock Style="{StaticResource TimeCaptionTextStyle}" Text="0:07 / 3:47 — TimeCaption Tabular" />
+                    <TextBlock Style="{StaticResource RankBodyTextStyle}" Text="01  02  10 — RankBody Tabular" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Accent & focus system controls -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="System controls (accent &amp; focus overrides)" />
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space24}">
+                    <ToggleSwitch Header="ToggleSwitch (On)" IsOn="True" />
+                    <ToggleSwitch Header="ToggleSwitch (Off)" IsOn="False" />
+                    <ProgressRing IsActive="True" />
+                    <CheckBox Content="Checked" IsChecked="True" />
+                    <RadioButton Content="Selected" IsChecked="True" />
+                </StackPanel>
+                <Slider
+                    Width="260"
+                    HorizontalAlignment="Left"
+                    Maximum="100"
+                    Minimum="0"
+                    Value="65" />
+                <TextBox
+                    Width="320"
+                    HorizontalAlignment="Left"
+                    PlaceholderText="Tab here to verify focus &amp; border highlight" />
+            </StackPanel>
+
+            <!-- Restyled button styles -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="Button styles" />
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space12}">
+                    <Button Content="PillButton" Style="{StaticResource PillButtonStyle}" />
+                    <Button
+                        Content="PillButton (Disabled)"
+                        IsEnabled="False"
+                        Style="{StaticResource PillButtonStyle}" />
+                    <Button Content="ProminentPillButton" Style="{StaticResource ProminentPillButtonStyle}" />
+                    <Button Content="LinkButton" Style="{StaticResource LinkButtonStyle}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space12}">
+                    <Button Style="{StaticResource IconButtonLiftStyle}" ToolTipService.ToolTip="IconButton Lift">
+                        <Border
+                            Padding="12,6"
+                            Background="{ThemeResource SurfaceFillBrush}"
+                            CornerRadius="{StaticResource CornerRadiusCard}">
+                            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Lift" />
+                        </Border>
+                    </Button>
+                    <Button Style="{StaticResource IconButtonCircleStyle}" ToolTipService.ToolTip="IconButton Circle">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconMoreGlyph}" />
+                    </Button>
+                    <Button
+                        Padding="12,6"
+                        Content="IconButton Highlight"
+                        Style="{StaticResource IconButtonHighlightStyle}" />
+                    <Button Content="IconButton None" Style="{StaticResource IconButtonNoneStyle}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space12}">
+                    <Button Style="{StaticResource BarIconButtonStyle}" ToolTipService.ToolTip="BarIconButton (Off)">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconShuffleGlyph}" />
+                    </Button>
+                    <ToggleButton
+                        IsChecked="True"
+                        Style="{StaticResource BarIconToggleButtonStyle}"
+                        ToolTipService.ToolTip="BarIconToggleButton (On)">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconRepeatAllGlyph}" />
+                    </ToggleButton>
+                    <Button Style="{StaticResource CircleIconButtonStyle}" ToolTipService.ToolTip="CircleIconButton">
+                        <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconLinkGlyph}" />
+                    </Button>
+                    <ToggleButton
+                        IsChecked="True"
+                        Style="{StaticResource CircleIconToggleButtonStyle}"
+                        ToolTipService.ToolTip="CircleIconToggleButton (Selected)">
+                        <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconAddGlyph}" />
+                    </ToggleButton>
+                    <Button Style="{StaticResource ScrollArrowButtonStyle}" ToolTipService.ToolTip="ScrollArrowButton (Enabled)">
+                        <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronRightGlyph}" />
+                    </Button>
+                    <Button
+                        IsEnabled="False"
+                        Style="{StaticResource ScrollArrowButtonStyle}"
+                        ToolTipService.ToolTip="ScrollArrowButton (Disabled)">
+                        <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronLeftGlyph}" />
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ListView containers -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="List containers" />
+                <Grid ColumnSpacing="{StaticResource Space24}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="{StaticResource Space8}">
+                        <TextBlock Style="{StaticResource TitleTextStyle}" Text="Default list items (no selection pill)" />
+                        <ListView x:Name="DefaultListPreview" SelectionMode="Single">
+                            <ListViewItem Content="Track row — normal" />
+                            <ListViewItem Content="Track row — selected" IsSelected="True" />
+                            <ListViewItem Content="Track row — disabled" IsEnabled="False" />
+                        </ListView>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Space8}">
+                        <TextBlock Style="{StaticResource TitleTextStyle}" Text="Sidebar list items (with indicator)" />
+                        <ListView x:Name="SidebarListPreview" ItemContainerStyle="{StaticResource SidebarListViewItemStyle}" SelectionMode="Single">
+                            <ListViewItem Content="Home" IsSelected="True" />
+                            <ListViewItem Content="Explore" />
+                            <ListViewItem Content="Library" />
+                            <ListViewItem Content="Podcasts" />
+                        </ListView>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Icons vocabulary -->
+            <StackPanel Spacing="{StaticResource Space12}">
+                <TextBlock Style="{StaticResource ShelfTitleTextStyle}" Text="Icons vocabulary" />
+                <StackPanel x:Name="IconsPanel" Spacing="{StaticResource Space8}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

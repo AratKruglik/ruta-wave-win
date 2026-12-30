@@ -41,8 +41,10 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RutaWave.ico"));
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
 
+        double defaultWidth = Application.Current.Resources["DefaultWindowWidth"] is double w ? w : DefaultWidth;
+        double defaultHeight = Application.Current.Resources["DefaultWindowHeight"] is double h ? h : DefaultHeight;
         double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / DefaultDpi;
-        AppWindow.Resize(new SizeInt32((int)(DefaultWidth * scale), (int)(DefaultHeight * scale)));
+        AppWindow.Resize(new SizeInt32((int)(defaultWidth * scale), (int)(defaultHeight * scale)));
 
         WebView2EnvironmentProvider.ApplyInstalledRuntimeUserAgent();
         _webViewEnvironmentProvider = new WebView2EnvironmentProvider();
@@ -73,6 +75,7 @@ public sealed partial class MainWindow : Window
         UpdatePlayer();
 #if DEBUG
         AddPlayerDebugButton();
+        AddThemeGalleryButton();
 #endif
     }
 
@@ -86,6 +89,7 @@ public sealed partial class MainWindow : Window
         _innerTube.Dispose();
 #if DEBUG
         _playerDebugWindow?.CloseWithMainWindow();
+        _themeGalleryWindow?.CloseWithMainWindow();
 #endif
     }
 
@@ -235,6 +239,19 @@ public sealed partial class MainWindow : Window
 
 #if DEBUG
     private PlayerDebugWindow? _playerDebugWindow;
+    private ThemeGalleryWindow? _themeGalleryWindow;
+
+    public void OpenThemeGallery()
+    {
+        if (_themeGalleryWindow is null)
+        {
+            ThemeGalleryWindow window = new(AppWindow);
+            window.Closed += (_, _) => _themeGalleryWindow = null;
+            _themeGalleryWindow = window;
+        }
+
+        _themeGalleryWindow.Activate();
+    }
 
     private void AddPlayerDebugButton()
     {
@@ -255,6 +272,13 @@ public sealed partial class MainWindow : Window
 
             _playerDebugWindow.Activate();
         };
+        AuthDebugPanel.Children.Add(button);
+    }
+
+    private void AddThemeGalleryButton()
+    {
+        Button button = new() { Content = "Theme gallery", HorizontalAlignment = HorizontalAlignment.Center };
+        button.Click += (_, _) => OpenThemeGallery();
         AuthDebugPanel.Children.Add(button);
     }
 #endif
