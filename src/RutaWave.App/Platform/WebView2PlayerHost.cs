@@ -37,7 +37,7 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
         _cookies = cookies;
         _availabilityChanged = availabilityChanged;
         _log = log;
-        _ = InitializeAsync();
+        _ = InitializeAsync(retries: 0);
     }
 
     public event EventHandler<WebViewMessageEventArgs>? MessageReceived;
@@ -109,14 +109,29 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
         CloseController();
     }
 
-    private async Task InitializeAsync()
+    private async Task InitializeAsync(int retries)
+    {
+        bool started = await Retry.UntilSuccessAsync(TryInitializeAsync, retries, PlayerRules.FailedLoadRetryDelay);
+        if (!started && !_disposed)
+        {
+            _availabilityChanged(false);
+        }
+    }
+
+    // True also once disposed: there is nothing left to do, so the retries stop.
+    private async Task<bool> TryInitializeAsync()
     {
         try
         {
+            if (_disposed)
+            {
+                return true;
+            }
+
             CoreWebView2Environment environment = await _environmentProvider.GetEnvironmentAsync();
             if (_disposed)
             {
-                return;
+                return true;
             }
 
             _window = new MessageOnlyWindow("RutaWavePlayer");
@@ -126,7 +141,7 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
             if (_disposed)
             {
                 controller.Close();
-                return;
+                return true;
             }
 
             _controller = controller;
@@ -140,12 +155,17 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
             await core.AddScriptToExecuteOnDocumentCreatedAsync(PlayerScripts.DocumentCreated);
             if (!_isGuest && !_disposed)
             {
-                await SeedCookiesAsync(core.CookieManager);
+                // Before the cookies: a browser that died during the reset then still fails the attempt.
+                await ResetPermissionsAsync(core);
+                if (!_disposed)
+                {
+                    await SeedCookiesAsync(core.CookieManager);
+                }
             }
 
             if (_disposed)
             {
-                return;
+                return true;
             }
 
             core.NavigationStarting += OnNavigationStarting;
@@ -164,18 +184,61 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
                 _queuedUrl = null;
                 NavigateCore(core, url);
             }
+
+            return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             CloseController();
             if (_disposed)
             {
-                return;
+                return true;
             }
 
             _log($"player host failed: {ex.GetType().Name} 0x{ex.HResult:X8}");
             _environmentProvider.Reset();
-            _availabilityChanged(false);
+            return false;
+        }
+    }
+
+    // A grant saved in the shared profile would be used without asking PermissionRequested.
+    private async Task ResetPermissionsAsync(CoreWebView2 core)
+    {
+        CoreWebView2Profile profile;
+        IReadOnlyList<CoreWebView2PermissionSetting> settings;
+        try
+        {
+            profile = core.Profile;
+            settings = await profile.GetNonDefaultPermissionSettingsAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _log($"permission list failed: {ex.GetType().Name} 0x{ex.HResult:X8}");
+            return;
+        }
+
+        foreach (CoreWebView2PermissionSetting setting in settings)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                if (setting.PermissionState is CoreWebView2PermissionState.Allow
+                    && setting.PermissionKind is not CoreWebView2PermissionKind.Autoplay)
+                {
+                    await profile.SetPermissionStateAsync(
+                        setting.PermissionKind,
+                        setting.PermissionOrigin,
+                        CoreWebView2PermissionState.Default);
+                }
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _log($"permission reset failed: {ex.GetType().Name} 0x{ex.HResult:X8}");
+            }
         }
     }
 
@@ -188,7 +251,8 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
             return;
         }
 
-        foreach (SessionCookie cookie in _cookies)
+        // SAPISID last: it marks a finished restore, so an interrupted one is redone in full.
+        foreach (SessionCookie cookie in _cookies.OrderBy(cookie => cookie.Name == "SAPISID"))
         {
             CoreWebView2Cookie seeded = manager.CreateCookie(cookie.Name, cookie.Value, cookie.Domain, cookie.Path);
             seeded.IsSecure = cookie.IsSecure;
@@ -245,6 +309,12 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
         bool isCancelled = args.WebErrorStatus is CoreWebView2WebErrorStatus.OperationCanceled
             or CoreWebView2WebErrorStatus.ConnectionAborted;
         _log($"navigation error {args.WebErrorStatus} http={args.HttpStatusCode}");
+        // As on macOS, an HTTP error page is not a load failure: the engine's watchdog reloads it.
+        if (args.HttpStatusCode >= 400)
+        {
+            return;
+        }
+
         NavigationFailed?.Invoke(this, new WebViewNavigationFailedEventArgs(isCancelled, navigation: token));
     }
 
@@ -306,7 +376,7 @@ internal sealed class WebView2PlayerHost : IPlayerWebView
                 CloseController();
                 _environmentProvider.Reset();
                 ProcessCrashed?.Invoke(this, EventArgs.Empty);
-                _ = InitializeAsync();
+                _ = InitializeAsync(PlayerRules.MaxReloadAttempts);
                 break;
         }
     }

@@ -166,24 +166,38 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
         bool ephemeral = !identity.IsSignedIn;
         string? pageId = identity is SessionIdentity.Channel channel ? channel.PageId : null;
-        IPlayerWebView view = _webViewFactory.Create(identity);
-        Attach(view);
-        _webView = view;
+        CreateWebView(identity);
         _identity = identity;
         _isEphemeral = ephemeral;
         _pageId = pageId;
     }
 
-    public void Stop()
+    /// <summary>Replaces only the web view, keeping the track, position and queue: <see cref="Stop"/> would drop them.</summary>
+    public void Restart()
     {
-        if (_webView is not null)
+        if (_webView is null || _identity is not { } identity)
         {
-            Detach(_webView);
-            _webView.StopLoading();
-            _webView.Dispose();
-            _webView = null;
+            return;
         }
 
+        CloseWebView();
+        CancelSongTask();
+        CancelWatchdog();
+        IsReady = false;
+        AwaitsDocument = false;
+        Attempts = 0;
+        CreateWebView(identity);
+
+        // No new snapshot: the crash already took one, and another would seek a track loaded since to the old position.
+        if (Target is not null)
+        {
+            Reload();
+        }
+    }
+
+    public void Stop()
+    {
+        CloseWebView();
         _identity = null;
         _isEphemeral = true;
         _pageId = null;
@@ -893,6 +907,26 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     private void OnNavigationFailed(object? sender, WebViewNavigationFailedEventArgs e) => NavigationFailed(e);
 
     private void OnProcessCrashed(object? sender, EventArgs e) => ContentProcessTerminated();
+
+    private void CreateWebView(SessionIdentity identity)
+    {
+        IPlayerWebView view = _webViewFactory.Create(identity);
+        Attach(view);
+        _webView = view;
+    }
+
+    private void CloseWebView()
+    {
+        if (_webView is null)
+        {
+            return;
+        }
+
+        Detach(_webView);
+        _webView.StopLoading();
+        _webView.Dispose();
+        _webView = null;
+    }
 
     private void Attach(IPlayerWebView view)
     {

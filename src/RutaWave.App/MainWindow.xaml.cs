@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
@@ -139,18 +140,46 @@ public sealed partial class MainWindow : Window
         }
         else
         {
+            // The message would otherwise cover the store-unavailable actions.
+            ShowPlayerAvailability(true);
             _player.Stop();
         }
     }
 
-    private void ShowPlayerAvailability(bool isAvailable) =>
-        RuntimeMissingPanel.Visibility = isAvailable ? Visibility.Collapsed : Visibility.Visible;
+    private void ShowPlayerAvailability(bool isAvailable)
+    {
+        PlayerErrorPanel.Visibility = isAvailable ? Visibility.Collapsed : Visibility.Visible;
+        // Collapsed, so that covered controls are out of reach of the keyboard and Narrator.
+        SessionContent.Visibility = isAvailable ? Visibility.Visible : Visibility.Collapsed;
+        if (isAvailable)
+        {
+            return;
+        }
+
+        bool isRuntimeMissing = !WebView2EnvironmentProvider.IsRuntimeInstalled();
+        PlayerErrorText.Text = isRuntimeMissing
+            ? "RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed."
+            : "Something went wrong while starting the player.";
+        RuntimeDownloadLink.Visibility = isRuntimeMissing ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetHelpText(RetryPlayerButton, PlayerErrorText.Text);
+        FocusPlayerError();
+    }
+
+    // The sign-in dialog keeps its focus; OnSignInClick calls this again once it closes.
+    private void FocusPlayerError()
+    {
+        if (PlayerErrorPanel.Visibility == Visibility.Visible && !_isSignInDialogOpen)
+        {
+            PlayerErrorPanel.UpdateLayout();
+            _ = RetryPlayerButton.Focus(FocusState.Programmatic);
+        }
+    }
 
     private void OnRetryPlayerClick(object sender, RoutedEventArgs e)
     {
+        // Hidden first: the new host can report a failure from its constructor.
         ShowPlayerAvailability(true);
-        _player.Stop();
-        UpdatePlayer();
+        _player.Restart();
     }
 
     private void LogPlayer(string message)
@@ -181,10 +210,13 @@ public sealed partial class MainWindow : Window
         {
             AuthErrorText.Text = error;
             AuthErrorText.Visibility = Visibility.Visible;
+            PlayerAuthErrorText.Text = error;
+            PlayerAuthErrorText.Visibility = Visibility.Visible;
         }
         else
         {
             AuthErrorText.Visibility = Visibility.Collapsed;
+            PlayerAuthErrorText.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -216,6 +248,7 @@ public sealed partial class MainWindow : Window
         {
             _isSignInDialogOpen = false;
             UpdateAuthUi();
+            FocusPlayerError();
         }
     }
 

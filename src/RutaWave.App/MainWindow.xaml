@@ -4,46 +4,48 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="RutaWave">
     <Grid x:Name="RootGrid" Background="{ThemeResource ThemeBaseBrush}">
-        <!-- Temporary auth debug surface (replaced by account flyout and shell in row 4.4) -->
-        <StackPanel
-            x:Name="AuthDebugPanel"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Spacing="{StaticResource Space12}">
-            <TextBlock
-                x:Name="AuthStateText"
-                Style="{StaticResource ShelfTitleTextStyle}"
-                HorizontalAlignment="Center" />
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space8}" HorizontalAlignment="Center">
-                <Button x:Name="SignInButton" Click="OnSignInClick" />
-                <Button x:Name="SignOutButton" Click="OnSignOutClick" />
-            </StackPanel>
-            <TextBlock
-                x:Name="AuthErrorText"
-                Style="{StaticResource BodyTextStyle}"
-                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+        <Grid x:Name="SessionContent">
+            <!-- Temporary auth debug surface (replaced by account flyout and shell in row 4.4) -->
+            <StackPanel
+                x:Name="AuthDebugPanel"
                 HorizontalAlignment="Center"
-                TextWrapping="Wrap"
-                Visibility="Collapsed" />
-        </StackPanel>
+                VerticalAlignment="Center"
+                Spacing="{StaticResource Space12}">
+                <TextBlock
+                    x:Name="AuthStateText"
+                    Style="{StaticResource ShelfTitleTextStyle}"
+                    HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space8}" HorizontalAlignment="Center">
+                    <Button x:Name="SignInButton" Click="OnSignInClick" />
+                    <Button x:Name="SignOutButton" Click="OnSignOutClick" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="AuthErrorText"
+                    Style="{StaticResource BodyTextStyle}"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    HorizontalAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
+            </StackPanel>
 
-        <!-- Store-unavailable view (matches macOS KeychainUnavailableView in RootView.swift) -->
-        <StackPanel
-            x:Name="StoreUnavailablePanel"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Spacing="{StaticResource Space12}"
-            Visibility="Collapsed">
-            <TextBlock
-                Text="Couldn't access the saved session"
-                Style="{StaticResource ShelfTitleTextStyle}"
-                HorizontalAlignment="Center" />
-            <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryStoreClick" />
-            <Button Content="Continue without signing in" HorizontalAlignment="Center" Click="OnContinueAsGuestClick" />
-        </StackPanel>
+            <!-- Store-unavailable view (matches macOS KeychainUnavailableView in RootView.swift) -->
+            <StackPanel
+                x:Name="StoreUnavailablePanel"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="{StaticResource Space12}"
+                Visibility="Collapsed">
+                <TextBlock
+                    Text="Couldn't access the saved session"
+                    Style="{StaticResource ShelfTitleTextStyle}"
+                    HorizontalAlignment="Center" />
+                <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryStoreClick" />
+                <Button Content="Continue without signing in" HorizontalAlignment="Center" Click="OnContinueAsGuestClick" />
+            </StackPanel>
+        </Grid>
 
         <Grid
-            x:Name="RuntimeMissingPanel"
+            x:Name="PlayerErrorPanel"
             Background="{ThemeResource ThemeBaseBrush}"
             Visibility="Collapsed">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Space12}">
@@ -52,15 +54,23 @@
                     Style="{StaticResource ShelfTitleTextStyle}"
                     HorizontalAlignment="Center" />
                 <TextBlock
-                    Text="RutaWave plays music through Microsoft Edge WebView2 Runtime, which is missing or damaged."
+                    x:Name="PlayerErrorText"
                     Style="{StaticResource BodyTextStyle}"
                     HorizontalAlignment="Center"
                     TextWrapping="Wrap" />
+                <TextBlock
+                    x:Name="PlayerAuthErrorText"
+                    Style="{StaticResource BodyTextStyle}"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    HorizontalAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
                 <HyperlinkButton
+                    x:Name="RuntimeDownloadLink"
                     Content="Download WebView2 Runtime"
                     NavigateUri="https://go.microsoft.com/fwlink/p/?LinkId=2124703"
                     HorizontalAlignment="Center" />
-                <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryPlayerClick" />
+                <Button x:Name="RetryPlayerButton" Content="Try again" HorizontalAlignment="Center" Click="OnRetryPlayerClick" />
             </StackPanel>
         </Grid>
     </Grid>
