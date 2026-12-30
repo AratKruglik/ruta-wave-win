@@ -170,7 +170,9 @@ public sealed partial class ThemeAcceptanceTests
                 continue;
             }
 
-            if (file.StartsWith(themeDir, StringComparison.OrdinalIgnoreCase))
+            // The XAML compiler copies Theme/*.xaml into obj/.
+            string topFolder = Path.GetRelativePath(appDir, file).Split(Path.DirectorySeparatorChar)[0];
+            if (topFolder is "obj" or "bin" || file.StartsWith(themeDir, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
