@@ -17,6 +17,9 @@
     <Thickness x:Key="PillPadding">16,0,16,0</Thickness>
     <Thickness x:Key="MiniPlayerPadding">12</Thickness>
     <Thickness x:Key="DialogOverlayPadding">24</Thickness>
+    <Thickness x:Key="BannerPadding">16,8,16,8</Thickness>
+    <Thickness x:Key="TitleBarClearance">0,48,0,0</Thickness>
+    <Thickness x:Key="DividerThickness">0,1,0,0</Thickness>
     <Thickness x:Key="ErrorTextBottomMargin">0,0,0,8</Thickness>
     <Thickness x:Key="ZeroThickness">0</Thickness>
     <Thickness x:Key="FocusStrokeThickness">1</Thickness>
@@ -38,6 +41,10 @@
 
     <!-- Bars -->
     <x:Double x:Key="TitleBarHeight">48</x:Double>
+    <GridLength x:Key="TitleBarRowHeight">48</GridLength>
+    <x:Double x:Key="TitleBarButtonWidth">40</x:Double>
+    <x:Double x:Key="AccountFlyoutWidth">280</x:Double>
+    <x:Double x:Key="PagePushOffset">160</x:Double>
     <x:Double x:Key="PlayerBarHeight">64</x:Double>
     <x:Double x:Key="PlayerBarBottomClearance">72</x:Double>
     <x:Double x:Key="FloatingInset">8</x:Double>

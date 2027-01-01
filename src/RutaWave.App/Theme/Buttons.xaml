@@ -258,6 +258,13 @@
         </Setter>
     </Style>
 
+    <!-- Title bar button: highlight on hover, as wide as the system's own title bar buttons -->
+    <Style x:Key="TitleBarIconButtonStyle" BasedOn="{StaticResource IconButtonHighlightStyle}" TargetType="Button">
+        <Setter Property="Width" Value="{StaticResource TitleBarButtonWidth}" />
+        <Setter Property="Height" Value="{StaticResource HitTargetMinSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
     <!-- Icon button (none): no hover background, retains press/disabled feedback -->
     <Style x:Key="IconButtonNoneStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource RutaWaveFontFamily}" />

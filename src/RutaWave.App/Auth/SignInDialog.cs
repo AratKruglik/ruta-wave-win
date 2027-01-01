@@ -5,6 +5,7 @@ using Microsoft.Web.WebView2.Core;
 using RutaWave.App.WebView;
 using RutaWave.Auth;
 using RutaWave.Music.SharedKernel;
+using RutaWave.Presentation.Localization;
 
 namespace RutaWave.App.Auth;
 
@@ -20,6 +21,7 @@ public sealed class SignInDialog : ContentDialog
 
     private readonly AuthSession _session;
     private readonly WebView2EnvironmentProvider _environmentProvider;
+    private readonly IStrings _strings;
     private readonly WebView2 _webView;
     private readonly Border _errorOverlay;
     private readonly TextBlock _errorMessage;
@@ -35,18 +37,21 @@ public sealed class SignInDialog : ContentDialog
     public SignInDialog(
         AuthSession session,
         WebView2EnvironmentProvider environmentProvider,
+        IStrings strings,
         XamlRoot xamlRoot)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(environmentProvider);
+        ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(xamlRoot);
 
         _session = session;
         _environmentProvider = environmentProvider;
+        _strings = strings;
 
         XamlRoot = xamlRoot;
-        Title = "Sign in";
-        CloseButtonText = "Cancel";
+        Title = strings.GetString(StringKeys.SignIn);
+        CloseButtonText = strings.GetString(StringKeys.Cancel);
         DefaultButton = ContentDialogButton.None;
 
         // Default ContentDialogMaxWidth in WinUI 3 is 548, which clips the 520×640 sign-in sheet.
@@ -67,7 +72,7 @@ public sealed class SignInDialog : ContentDialog
         {
             TextBlock expiredText = new()
             {
-                Text = "Your session expired. Sign in again.",
+                Text = strings.GetString(StringKeys.YourSessionExpiredSignInAgain),
                 Style = Application.Current.Resources["BodyTextStyle"] as Style,
                 Margin = Application.Current.Resources["ErrorTextBottomMargin"] is Thickness margin ? margin : default,
                 TextWrapping = TextWrapping.Wrap,
@@ -325,14 +330,14 @@ public sealed class SignInDialog : ContentDialog
     {
         if (_session.SignInError is not null)
         {
-            _errorMessage.Text = "Couldn't save your session";
-            _errorActionButton.Content = "Try again";
+            _errorMessage.Text = _strings.GetString(StringKeys.CouldntSaveYourSession);
+            _errorActionButton.Content = _strings.GetString(StringKeys.TryAgain);
             _errorOverlay.Visibility = Visibility.Visible;
         }
         else if (_loadFailed)
         {
-            _errorMessage.Text = "Couldn't load the sign-in page";
-            _errorActionButton.Content = "Reload";
+            _errorMessage.Text = _strings.GetString(StringKeys.CouldntLoadTheSignInPage);
+            _errorActionButton.Content = _strings.GetString(StringKeys.Reload);
             _errorOverlay.Visibility = Visibility.Visible;
         }
         else

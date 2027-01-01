@@ -1,9 +1,12 @@
+using RutaWave.AppSettings;
 using RutaWave.Presentation.Theme;
 
 namespace RutaWave.Presentation.Shell;
 
 public static class WindowLayout
 {
+    private const double ResizeBorder = 8;
+
     public static bool IsNarrow(double width) => width < Metrics.SidebarAutoCollapseWidth;
 
     /// <param name="sidebarOverride">The user's toggle below the threshold, for this session only.</param>
@@ -40,6 +43,29 @@ public static class WindowLayout
             X = Math.Min(Math.Max(corrected.X, area.X), area.X + area.Width - corrected.Width),
             Y = Math.Min(Math.Max(corrected.Y, area.Y), area.Y + area.Height - corrected.Height),
         };
+    }
+
+    /// <summary>
+    /// The frame to open the window with: the saved size at <paramref name="scale"/>, at least the minimum, at most
+    /// <paramref name="area"/>, and moved inside it. In physical pixels.
+    /// </summary>
+    /// <param name="placement">What was saved.</param>
+    /// <param name="scale">Physical pixels per effective pixel on the monitor of <paramref name="area"/>.</param>
+    /// <param name="area">The monitor's work area in physical pixels.</param>
+    public static WindowFrame RestoredFrame(WindowPlacement placement, double scale, WindowFrame area)
+    {
+        // A window frame includes invisible resize borders on every side but the top, so a snapped window reaches past the monitor.
+        double border = ResizeBorder * scale;
+        double left = area.X - border;
+        double right = area.X + area.Width + border;
+        double bottom = area.Y + area.Height + border;
+        double width = Math.Max(Math.Min(placement.Width * scale, right - left), Metrics.MinWindowWidth * scale);
+        double height = Math.Max(Math.Min(placement.Height * scale, bottom - area.Y), Metrics.MinWindowHeight * scale);
+        return new WindowFrame(
+            Math.Max(Math.Min(placement.X, right - width), left),
+            Math.Max(Math.Min(placement.Y, bottom - height), area.Y),
+            width,
+            height);
     }
 
     /// <summary>Pages only compare their width with these, so telling them every pixel would rebuild each row on every frame of a resize.</summary>

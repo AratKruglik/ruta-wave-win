@@ -132,6 +132,8 @@ public sealed class WindowLayoutTests
         Assert.Equal(Metrics.SidebarAutoCollapseWidth, xaml["SidebarAutoCollapseWidth"]);
         Assert.Equal(Metrics.MinWindowWidth, xaml["MinWindowWidth"]);
         Assert.Equal(Metrics.MinWindowHeight, xaml["MinWindowHeight"]);
+        Assert.Equal(Metrics.DefaultWindowWidth, xaml["DefaultWindowWidth"]);
+        Assert.Equal(Metrics.DefaultWindowHeight, xaml["DefaultWindowHeight"]);
         Assert.Equal(Metrics.WidePageWidth, xaml["WidePageWidth"]);
         Assert.Equal(Metrics.HeaderRowWidth, xaml["HeaderRowWidth"]);
     }

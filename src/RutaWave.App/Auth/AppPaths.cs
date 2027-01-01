@@ -9,6 +9,8 @@ internal static class AppPaths
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RutaWave");
 
+    public static string SettingsFilePath { get; } = Path.Combine(DataDirectory, "settings.json");
+
     public static string SessionFilePath { get; } = Path.Combine(DataDirectory, "session.bin");
 
     public static string WebView2UserDataFolder { get; } = Path.Combine(DataDirectory, "WebView2");

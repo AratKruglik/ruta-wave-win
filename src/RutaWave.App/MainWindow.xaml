@@ -3,75 +3,75 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="RutaWave">
-    <Grid x:Name="RootGrid" Background="{ThemeResource ThemeBaseBrush}">
-        <Grid x:Name="SessionContent">
-            <!-- Temporary auth debug surface (replaced by account flyout and shell in row 4.4) -->
-            <StackPanel
-                x:Name="AuthDebugPanel"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="{StaticResource Space12}">
-                <TextBlock
-                    x:Name="AuthStateText"
-                    Style="{StaticResource ShelfTitleTextStyle}"
-                    HorizontalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space8}" HorizontalAlignment="Center">
-                    <Button x:Name="SignInButton" Click="OnSignInClick" />
-                    <Button x:Name="SignOutButton" Click="OnSignOutClick" />
-                </StackPanel>
-                <TextBlock
-                    x:Name="AuthErrorText"
-                    Style="{StaticResource BodyTextStyle}"
-                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                    HorizontalAlignment="Center"
-                    TextWrapping="Wrap"
-                    Visibility="Collapsed" />
-            </StackPanel>
+    <Grid
+        x:Name="RootGrid"
+        Background="{ThemeResource ThemeBaseBrush}"
+        PreviewKeyDown="OnPreviewKeyDown"
+        RequestedTheme="Dark">
+        <!-- Takes the focus the system gives a new window, so no control shows a focus ring nobody asked for. -->
+        <ContentControl
+            x:Name="InitialFocus"
+            Width="1"
+            Height="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            AutomationProperties.AccessibilityView="Raw"
+            IsTabStop="True"
+            LosingFocus="OnInitialFocusLosing"
+            Opacity="0"
+            TabIndex="0"
+            UseSystemFocusVisuals="False" />
 
-            <!-- Store-unavailable view (matches macOS KeychainUnavailableView in RootView.swift) -->
-            <StackPanel
-                x:Name="StoreUnavailablePanel"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="{StaticResource Space12}"
-                Visibility="Collapsed">
-                <TextBlock
-                    Text="Couldn't access the saved session"
-                    Style="{StaticResource ShelfTitleTextStyle}"
-                    HorizontalAlignment="Center" />
-                <Button Content="Try again" HorizontalAlignment="Center" Click="OnRetryStoreClick" />
-                <Button Content="Continue without signing in" HorizontalAlignment="Center" Click="OnContinueAsGuestClick" />
-            </StackPanel>
-        </Grid>
+        <!-- The title bar, the sidebar and the pages. -->
+        <ContentPresenter x:Name="ShellHost" />
 
-        <Grid
-            x:Name="PlayerErrorPanel"
-            Background="{ThemeResource ThemeBaseBrush}"
+        <!-- Session store unavailable (macOS KeychainUnavailableView in RootView.swift) -->
+        <StackPanel
+            x:Name="StoreUnavailablePanel"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="{StaticResource Space12}"
             Visibility="Collapsed">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Space12}">
-                <TextBlock
-                    Text="Couldn't start the player"
-                    Style="{StaticResource ShelfTitleTextStyle}"
-                    HorizontalAlignment="Center" />
-                <TextBlock
-                    x:Name="PlayerErrorText"
-                    Style="{StaticResource BodyTextStyle}"
-                    HorizontalAlignment="Center"
-                    TextWrapping="Wrap" />
-                <TextBlock
-                    x:Name="PlayerAuthErrorText"
-                    Style="{StaticResource BodyTextStyle}"
-                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                    HorizontalAlignment="Center"
-                    TextWrapping="Wrap"
-                    Visibility="Collapsed" />
-                <HyperlinkButton
-                    x:Name="RuntimeDownloadLink"
-                    Content="Download WebView2 Runtime"
-                    NavigateUri="https://go.microsoft.com/fwlink/p/?LinkId=2124703"
-                    HorizontalAlignment="Center" />
-                <Button x:Name="RetryPlayerButton" Content="Try again" HorizontalAlignment="Center" Click="OnRetryPlayerClick" />
-            </StackPanel>
-        </Grid>
+            <TextBlock
+                x:Name="StoreUnavailableText"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ShelfTitleTextStyle}" />
+            <Button
+                x:Name="RetryStoreButton"
+                HorizontalAlignment="Center"
+                Click="OnRetryStoreClick"
+                Style="{StaticResource ProminentPillButtonStyle}" />
+            <Button
+                x:Name="ContinueAsGuestButton"
+                HorizontalAlignment="Center"
+                Click="OnContinueAsGuestClick"
+                Style="{StaticResource PillButtonStyle}" />
+        </StackPanel>
+
+        <StackPanel
+            x:Name="PlayerErrorPanel"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="{StaticResource Space12}"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="PlayerErrorTitle"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ShelfTitleTextStyle}" />
+            <TextBlock
+                x:Name="PlayerErrorText"
+                HorizontalAlignment="Center"
+                Style="{StaticResource BodyTextStyle}"
+                TextWrapping="Wrap" />
+            <HyperlinkButton
+                x:Name="RuntimeDownloadLink"
+                HorizontalAlignment="Center"
+                NavigateUri="https://go.microsoft.com/fwlink/p/?LinkId=2124703" />
+            <Button
+                x:Name="RetryPlayerButton"
+                HorizontalAlignment="Center"
+                Click="OnRetryPlayerClick"
+                Style="{StaticResource PillButtonStyle}" />
+        </StackPanel>
     </Grid>
 </Window>

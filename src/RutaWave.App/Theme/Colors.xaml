@@ -53,6 +53,11 @@
             <SolidColorBrush x:Key="HoverOverlayDarkBrush" Color="{StaticResource HoverOverlayDarkColor}" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{StaticResource ThemeBaseColor}" />
+            <!-- Over the top of the content, under the title bar's controls -->
+            <LinearGradientBrush x:Key="TopScrimBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="{StaticResource ThemeBaseColor}" />
+                <GradientStop Offset="1" Color="#00313131" />
+            </LinearGradientBrush>
 
             <!-- Isolate app accent from the user's Windows accent colour (ADR 0007) -->
             <Color x:Key="SystemAccentColor">#FFFF0033</Color>
@@ -172,6 +177,7 @@
             <SolidColorBrush x:Key="HoverOverlayDarkBrush" Color="#00000000" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="TopScrimBrush" Color="{ThemeResource SystemColorWindowColor}" />
 
             <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="{ThemeResource SystemColorWindowColor}" />

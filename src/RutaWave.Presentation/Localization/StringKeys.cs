@@ -148,6 +148,8 @@ public static class StringKeys
     public const string CouldntLoadRelated = "CouldntLoadRelated";
     /// <summary>Couldn't load search results</summary>
     public const string CouldntLoadSearchResults = "CouldntLoadSearchResults";
+    /// <summary>Couldn't load the sign-in page</summary>
+    public const string CouldntLoadTheSignInPage = "CouldntLoadTheSignInPage";
     /// <summary>Couldn't load this album</summary>
     public const string CouldntLoadThisAlbum = "CouldntLoadThisAlbum";
     /// <summary>Couldn't load this artist</summary>
@@ -176,8 +178,12 @@ public static class StringKeys
     public const string CouldntRemoveFromHistory = "CouldntRemoveFromHistory";
     /// <summary>Couldn't remove the search</summary>
     public const string CouldntRemoveTheSearch = "CouldntRemoveTheSearch";
+    /// <summary>Couldn't save your session</summary>
+    public const string CouldntSaveYourSession = "CouldntSaveYourSession";
     /// <summary>Couldn't start</summary>
     public const string CouldntStart = "CouldntStart";
+    /// <summary>Couldn't start the player</summary>
+    public const string CouldntStartThePlayer = "CouldntStartThePlayer";
     /// <summary>Couldn't undo</summary>
     public const string CouldntUndo = "CouldntUndo";
     /// <summary>Couldn't update the playlist</summary>
@@ -230,6 +236,8 @@ public static class StringKeys
     public const string DoubleClick = "DoubleClick";
     /// <summary>Download and install updates automatically</summary>
     public const string DownloadAndInstallUpdatesAutomatically = "DownloadAndInstallUpdatesAutomatically";
+    /// <summary>Download WebView2 Runtime</summary>
+    public const string DownloadWebView2Runtime = "DownloadWebView2Runtime";
     /// <summary>Drag onto the sidebar</summary>
     public const string DragOntoTheSidebar = "DragOntoTheSidebar";
     /// <summary>Edit playlist</summary>
@@ -394,6 +402,8 @@ public static class StringKeys
     public const string NotifyWhenTheTrackChanges = "NotifyWhenTheTrackChanges";
     /// <summary>Now playing</summary>
     public const string NowPlaying = "NowPlaying";
+    /// <summary>OK</summary>
+    public const string OK = "OK";
     /// <summary>Off</summary>
     public const string Off = "Off";
     /// <summary>Off shows the channel owner. Applies from the next episode.</summary>
@@ -506,6 +516,8 @@ public static class StringKeys
     public const string Radio = "Radio";
     /// <summary>Related</summary>
     public const string Related = "Related";
+    /// <summary>Reload</summary>
+    public const string Reload = "Reload";
     /// <summary>Remove</summary>
     public const string Remove = "Remove";
     /// <summary>Remove from history</summary>
@@ -560,6 +572,8 @@ public static class StringKeys
     public const string Retry = "Retry";
     /// <summary>Rising</summary>
     public const string Rising = "Rising";
+    /// <summary>RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed.</summary>
+    public const string RutaWavePlaysMusicThroughMicrosoftEdgeWebView2RuntimeWhichIsNotInstalled = "RutaWavePlaysMusicThroughMicrosoftEdgeWebView2RuntimeWhichIsNotInstalled";
     /// <summary>RutaWave {0} is available</summary>
     public const string RutaWaveValueIsAvailable = "RutaWaveValueIsAvailable";
     /// <summary>Save</summary>
@@ -596,6 +610,8 @@ public static class StringKeys
     public const string SelectSeveralTracks = "SelectSeveralTracks";
     /// <summary>Select several tracks with Ctrl or Shift and drag them onto a playlist</summary>
     public const string SelectSeveralTracksWithCommandOrShiftAndDragThemOntoAPlaylist = "SelectSeveralTracksWithCommandOrShiftAndDragThemOntoAPlaylist";
+    /// <summary>Selected</summary>
+    public const string Selected = "Selected";
     /// <summary>Settings…</summary>
     public const string SettingsEllipsis = "SettingsEllipsis";
     /// <summary>Share</summary>
@@ -652,6 +668,8 @@ public static class StringKeys
     public const string SignOut = "SignOut";
     /// <summary>Signed in as</summary>
     public const string SignedInAs = "SignedInAs";
+    /// <summary>Something went wrong while starting the player.</summary>
+    public const string SomethingWentWrongWhileStartingThePlayer = "SomethingWentWrongWhileStartingThePlayer";
     /// <summary>Songs</summary>
     public const string Songs = "Songs";
     /// <summary>Songs added to it will show up here.</summary>
