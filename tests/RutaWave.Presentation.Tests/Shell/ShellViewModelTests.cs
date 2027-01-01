@@ -212,6 +212,19 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SigningOutLeavesTheLibraryAndChangingTheChannelDoesNot()
+    {
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        shell.Navigation.Select(SidebarSection.Library);
+        shell.SelectIdentity(Brand);
+        Assert.Equal(SidebarSection.Library, shell.Navigation.Selection);
+
+        await shell.SignOutAsync();
+        Assert.Equal(SidebarSection.Home, shell.Navigation.Selection);
+    }
+
+    [Fact]
     public async Task SelectingAChannelReloadsAsThatChannel()
     {
         ShellViewModel shell = Make(signedIn: true);
