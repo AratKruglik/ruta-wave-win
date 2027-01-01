@@ -71,7 +71,8 @@ public readonly struct EquatableList<T> : IReadOnlyList<T>, IEquatable<Equatable
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-internal static class EquatableListBuilder
+/// <summary>Lets other assemblies write an <see cref="EquatableList{T}"/> as a collection expression.</summary>
+public static class EquatableListBuilder
 {
-    internal static EquatableList<T> Create<T>(ReadOnlySpan<T> items) => new(items);
+    public static EquatableList<T> Create<T>(ReadOnlySpan<T> items) => new(items);
 }

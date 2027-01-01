@@ -3,6 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="RutaWave.Presentation.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
     <ProjectReference Include="..\RutaWave.AppSettings\RutaWave.AppSettings.csproj" />
