@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -20,6 +21,29 @@ public sealed partial class AppResourceKeysTests
 
         Assert.NotEmpty(read);
         Assert.DoesNotContain(read, key => !defined.Contains(key));
+    }
+
+    /// <summary>WinUI shrinks a radius that is too large on each axis alone, which turns a wide button into an ellipse.</summary>
+    [Fact]
+    public void APillIsRoundedByHalfItsHeight()
+    {
+        string theme = Path.Combine(AppDirectory(), "Theme");
+        XNamespace ui = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        Dictionary<string, string> metrics = XDocument.Load(Path.Combine(theme, "Metrics.xaml")).Root!.Elements()
+            .ToDictionary(element => element.Attribute(x + "Key")!.Value, element => element.Value);
+        XElement[] pills = [.. XDocument.Load(Path.Combine(theme, "Buttons.xaml")).Descendants(ui + "Style")
+            .Where(style => style.Attribute(x + "Key")?.Value.EndsWith("PillButtonStyle", StringComparison.Ordinal) == true)];
+
+        Assert.Equal(2, pills.Length);
+        foreach (XElement pill in pills)
+        {
+            string radius = pill.Elements(ui + "Setter").Single(setter => setter.Attribute("Property")?.Value == "CornerRadius")
+                .Attribute("Value")!.Value["{StaticResource ".Length..^1];
+            Assert.Equal(
+                double.Parse(metrics["PillHeight"], CultureInfo.InvariantCulture) / 2,
+                double.Parse(metrics[radius], CultureInfo.InvariantCulture));
+        }
     }
 
     [GeneratedRegex("\"(?:Space|Icon|Avatar|SearchField|PagePush|TitleBar|PlayerBar|Account|Hit)\\w+\"|\"\\w+(?:Style|Brush)\"")]

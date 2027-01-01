@@ -20,7 +20,7 @@
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusCapsule}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusPill}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="UseSystemFocusVisuals" Value="True" />
@@ -73,7 +73,7 @@
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusCapsule}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusPill}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="UseSystemFocusVisuals" Value="True" />

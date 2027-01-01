@@ -37,7 +37,10 @@
     <CornerRadius x:Key="CornerRadiusTile">12</CornerRadius>
     <CornerRadius x:Key="CornerRadiusCover">12</CornerRadius>
     <CornerRadius x:Key="CornerRadiusBar">20</CornerRadius>
+    <!-- Square controls only: on a wide one WinUI draws an ellipse -->
     <CornerRadius x:Key="CornerRadiusCapsule">999</CornerRadius>
+    <!-- Half of PillHeight -->
+    <CornerRadius x:Key="CornerRadiusPill">16</CornerRadius>
 
     <!-- Bars -->
     <x:Double x:Key="TitleBarHeight">48</x:Double>
