@@ -61,6 +61,7 @@
             x:Name="AppTitleBar"
             VerticalAlignment="Top"
             AutoRefreshDragRegions="True"
+            IsTabStop="False"
             TabIndex="0">
             <TitleBar.LeftHeader>
                 <StackPanel x:Name="LeadingControls" Orientation="Horizontal" Spacing="{StaticResource Space4}">

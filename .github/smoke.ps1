@@ -19,11 +19,17 @@ public static class W {
 [void][W]::SetProcessDPIAware()
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2 } catch { "no Set-DisplayResolution" }
 $b = [System.Windows.Forms.Screen]::PrimaryScreen; "screen $($b.Bounds) work $($b.WorkingArea)"
-$script:n = 0
+$script:n = 0; $script:shots = @()
 function Shot($name) {
   $script:n++; $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $bmp = New-Object System.Drawing.Bitmap $s.Width, $s.Height; $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save("$pwd/smoke/$('{0:d2}' -f $script:n)-$name.png"); $g.Dispose(); $bmp.Dispose()
+  $g.CopyFromScreen(0,0,0,0,$bmp.Size); $r = New-Object W+R; [void][W]::GetWindowRect($script:h,[ref]$r)
+  $x=[Math]::Max(0,$r.L); $y=[Math]::Max(0,$r.T); $cw=[Math]::Min($s.Width,$r.Rt)-$x; $ch=[Math]::Min($s.Height,$r.B)-$y
+  $crop = $bmp.Clone((New-Object System.Drawing.Rectangle $x,$y,$cw,$ch), $bmp.PixelFormat)
+  $ms = New-Object IO.MemoryStream; $crop.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+  $t = [Convert]::ToBase64String($ms.ToArray()); $script:shots += "IMG-BEGIN $('{0:d2}' -f $script:n)-$name"
+  for ($k=0; $k -lt $t.Length; $k+=4000) { $script:shots += 'IMG ' + $t.Substring($k,[Math]::Min(4000,$t.Length-$k)) }
+  $g.Dispose(); $bmp.Dispose(); $crop.Dispose()
 }
 function Rect { $r = New-Object W+R; [void][W]::GetWindowRect($script:h,[ref]$r); "x=$($r.L) y=$($r.T) w=$($r.Rt-$r.L) h=$($r.B-$r.T) zoomed=$([W]::IsZoomed($script:h))" }
 $A = [System.Windows.Automation.AutomationElement]
@@ -49,6 +55,8 @@ function Crash { Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2}
 function CloseIt { [void]$script:p.CloseMainWindow(); if (!$script:p.WaitForExit(10000)) { "!! did not close" ; $script:p.Kill() } else { "closed, exit $($script:p.ExitCode)" } }
 function Settings { Get-Content "$env:LOCALAPPDATA\RutaWave\settings.json" -Raw }
 
+Get-Process | ? { $_.MainWindowHandle -ne 0 } | % { "window: $($_.Name) $($_.MainWindowTitle)" }
+Stop-Process -Name WWAHost,UserOOBEBroker,CloudExperienceHostBroker -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 "== launch"; Open; Rect; Focused; Shot 'launch'; Names
 "== tab"; 1..3 | % { [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300; Focused }; Shot 'tab'
 "== toggle"; Press 'Toggle sidebar'; Names; Shot 'sidebar-off'; Press 'Go'; Start-Sleep 1; Shot 'go-menu'; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; Press 'Toggle sidebar'
@@ -59,10 +67,10 @@ XButton 1; "mouse back: $(Headings)"; XButton 2; "mouse forward: $(Headings)"
 "== resize"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,40,30,900,700,4); Start-Sleep 1; Rect; Shot 'narrow'; "go visible: $((Find 'Go' 'Button') -ne $null)"
 [void][W]::SetWindowPos($h,[IntPtr]::Zero,40,30,300,300,4); Start-Sleep 1; Rect; Shot 'minimum'
 [void][W]::SetWindowPos($h,[IntPtr]::Zero,60,50,1200,760,4); Start-Sleep 1; Rect; "go visible: $((Find 'Go' 'Button') -ne $null)"
-"== sign in"; Click 'Sign in' 'Button'; Start-Sleep 8; Shot 'sign-in'; Names; Press 'Cancel'; Start-Sleep 3; Shot 'after-cancel'
+"== sign in"; Click 'Sign in' 'Button'; Start-Sleep 8; Shot 'sign-in'; Names; "all: $(($A::RootElement.FindAll('Descendants',(New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,$p.Id))) | % { $_.Current.Name } | ? { $_ }) -join ' | ')"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,40,30,720,600,4); Start-Sleep 2; Shot 'sign-in-min'; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 4; Shot 'after-cancel'; Names; [void][W]::SetWindowPos($h,[IntPtr]::Zero,60,50,1200,760,4); Start-Sleep 1
 "== reopen"; CloseIt; Settings; Open; Rect; "page: $(Headings)"; Shot 'reopened'
 "== maximised"; [void][W]::ShowWindow($h,3); Start-Sleep 2; Rect; Shot 'maximised'; CloseIt; Settings; Open; Rect; Shot 'reopened-maximised'
 [void][W]::ShowWindow($h,9); Start-Sleep 2; Rect; CloseIt
 "== broken settings"; Set-Content "$env:LOCALAPPDATA\RutaWave\settings.json" '{ broken'; Open; Rect; Get-ChildItem "$env:LOCALAPPDATA\RutaWave" | % Name; CloseIt
-Crash
+$script:shots
 exit 0
