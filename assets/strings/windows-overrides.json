@@ -1,0 +1,91 @@
+{
+  "overrides": {
+    "⌥-click Play": {
+      "en": "Alt-click Play",
+      "uk": "Alt-клік по кнопці відтворення"
+    },
+    "⌘-click or ⇧-click": {
+      "en": "Ctrl-click or Shift-click",
+      "uk": "Ctrl-клік або Shift-клік"
+    },
+    "Select several tracks with ⌘ or ⇧ and drag them onto a playlist": {
+      "en": "Select several tracks with Ctrl or Shift and drag them onto a playlist",
+      "uk": "Виберіть кілька треків через Ctrl або Shift і перетягніть їх на плейлист"
+    },
+    "Play (⌥-click to shuffle)": {
+      "en": "Play (Alt-click to shuffle)",
+      "uk": "Відтворити (Alt-клік — перемішати)"
+    },
+    "Show in the menu bar": {
+      "en": "Show in the notification area",
+      "uk": "Показувати в області сповіщень"
+    },
+    "Click the menu bar icon to play or pause": {
+      "en": "Click the notification-area icon to play or pause",
+      "uk": "Клік по значку в області сповіщень — відтворити чи пауза"
+    },
+    "Open at login": {
+      "en": "Start with Windows",
+      "uk": "Запускати разом із Windows"
+    },
+    "Allow RutaWave in Login Items to open it at login.": {
+      "en": "Allow RutaWave in Startup apps to start it with Windows.",
+      "uk": "Дозвольте RutaWave у розділі «Запуск програм», щоб програма запускалася разом із Windows."
+    },
+    "Open Login Items": {
+      "en": "Open Startup apps",
+      "uk": "Відкрити «Запуск програм»"
+    },
+    "Couldn't change the login item": {
+      "en": "Couldn't change the startup setting",
+      "uk": "Не вдалося змінити параметр запуску"
+    },
+    "Notifications are off in System Settings.": {
+      "en": "Notifications are off in Windows Settings.",
+      "uk": "Сповіщення вимкнено в налаштуваннях Windows."
+    },
+    "When RutaWave is in the background or has no Dock icon.": {
+      "en": "When RutaWave is in the background or its window is closed.",
+      "uk": "Коли RutaWave працює у фоні або його вікно закрито."
+    },
+    "Quit RutaWave": {
+      "en": "Exit RutaWave",
+      "uk": "Вийти з RutaWave"
+    }
+  },
+  "additions": {
+    "Keep running in the notification area when the window is closed": {
+      "en": "Keep running in the notification area when the window is closed",
+      "uk": "Працювати в області сповіщень, коли вікно закрито"
+    }
+  },
+  "unused": [
+    "Call Debug",
+    "Down",
+    "Event log",
+    "Player Debug",
+    "Playlist ID",
+    "Queue (%lld)",
+    "Seek to %lld s",
+    "Skip by %lld s",
+    "Up",
+    "Video ID",
+    "Video ID to enqueue",
+    "playlistId",
+    "videoId",
+    "videoId to enqueue",
+    "Hide the Dock icon",
+    "Needs the menu bar icon. Open the window from its menu."
+  ],
+  "names": {
+    "Add to Queue": "AddToQueueTitle",
+    "Play Next": "PlayNextTitle",
+    "Remove from Playlist": "RemoveFromPlaylistTitle",
+    "Remove from History": "RemoveFromHistoryTitle",
+    "Remove from Queue": "RemoveFromQueueTitle",
+    "New Playlist…": "NewPlaylistEllipsisTitle",
+    "Remove from Library": "RemoveFromLibraryTitle",
+    "Save to Library": "SaveToLibraryTitle",
+    "Up Next": "UpNextTitle"
+  }
+}

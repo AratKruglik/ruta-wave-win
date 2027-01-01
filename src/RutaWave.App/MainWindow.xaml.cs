@@ -7,7 +7,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
+using RutaWave.App.Localization;
 using RutaWave.App.Platform;
 using RutaWave.App.WebView;
 using RutaWave.Auth;
@@ -15,6 +17,7 @@ using RutaWave.InnerTube;
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
 using RutaWave.PlayerEngine;
+using RutaWave.Presentation.Localization;
 using Windows.Graphics;
 using Player = RutaWave.PlayerEngine.PlayerEngine;
 
@@ -38,6 +41,10 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ResourceManager resources = new(Path.Combine(AppContext.BaseDirectory, "RutaWave.pri"));
+        ResourceStrings strings = new(resources, resources.CreateResourceContext());
+        SignInButton.Content = strings.GetString(StringKeys.SignIn);
+        SignOutButton.Content = strings.GetString(StringKeys.SignOut);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RutaWave.ico"));
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
