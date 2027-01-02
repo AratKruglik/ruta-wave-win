@@ -180,6 +180,10 @@
     <value>Check Now</value>
     <comment>Check Now</comment>
   </data>
+  <data name="CheckTheSpellingOrTryANewSearch" xml:space="preserve">
+    <value>Check the spelling or try a new search.</value>
+    <comment>Check the spelling or try a new search.</comment>
+  </data>
   <data name="CheckYourConnectionAndTryAgain" xml:space="preserve">
     <value>Check your connection and try again</value>
     <comment>Check your connection and try again</comment>
@@ -927,6 +931,10 @@
   <data name="NoNewReleasesRightNow" xml:space="preserve">
     <value>No new releases right now</value>
     <comment>No new releases right now</comment>
+  </data>
+  <data name="NoResultsForValue" xml:space="preserve">
+    <value>No results for “{0}”</value>
+    <comment>No results for “%@”</comment>
   </data>
   <data name="NotPlaying" xml:space="preserve">
     <value>Not playing</value>

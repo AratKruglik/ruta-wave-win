@@ -44,6 +44,10 @@
     <Thickness x:Key="EmptyPagePadding">24</Thickness>
     <Thickness x:Key="InlineErrorPadding">0,16,0,16</Thickness>
     <Thickness x:Key="FilterFieldPadding">12,0,0,0</Thickness>
+    <Thickness x:Key="SearchFieldPadding">12,0,12,0</Thickness>
+    <Thickness x:Key="DropdownPadding">0,8,0,8</Thickness>
+    <Thickness x:Key="DropdownRowPadding">12,0,12,0</Thickness>
+    <Thickness x:Key="DropdownDividerMargin">0,4,0,4</Thickness>
 
     <!-- Radii -->
     <x:Double x:Key="RadiusThumb">4</x:Double>
@@ -62,6 +66,10 @@
     <CornerRadius x:Key="CornerRadiusCapsule">999</CornerRadius>
     <!-- Half of PillHeight -->
     <CornerRadius x:Key="CornerRadiusPill">16</CornerRadius>
+
+    <!-- Half of SearchFieldHeight -->
+    <CornerRadius x:Key="CornerRadiusSearchField">18</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusDropdown">0,0,8,8</CornerRadius>
 
     <!-- Half of CardPlayButtonSize, ChipHeight and ProgressHeight -->
     <CornerRadius x:Key="CornerRadiusCardPlay">20</CornerRadius>

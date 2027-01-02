@@ -82,6 +82,8 @@ public static class StringKeys
     public const string CheckForUpdatesEllipsis = "CheckForUpdatesEllipsis";
     /// <summary>Check Now</summary>
     public const string CheckNow = "CheckNow";
+    /// <summary>Check the spelling or try a new search.</summary>
+    public const string CheckTheSpellingOrTryANewSearch = "CheckTheSpellingOrTryANewSearch";
     /// <summary>Check your connection and try again</summary>
     public const string CheckYourConnectionAndTryAgain = "CheckYourConnectionAndTryAgain";
     /// <summary>Clear</summary>
@@ -378,6 +380,8 @@ public static class StringKeys
     public const string NoChartsForThisCountry = "NoChartsForThisCountry";
     /// <summary>No new releases right now</summary>
     public const string NoNewReleasesRightNow = "NoNewReleasesRightNow";
+    /// <summary>No results for “{0}”</summary>
+    public const string NoResultsForValue = "NoResultsForValue";
     /// <summary>Not playing</summary>
     public const string NotPlaying = "NotPlaying";
     /// <summary>Nothing from this artist yet</summary>

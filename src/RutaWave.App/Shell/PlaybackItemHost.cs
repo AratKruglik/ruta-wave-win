@@ -65,6 +65,12 @@ internal sealed class PlaybackItemHost : IItemHost
         }
     }
 
+    public void StartRadio(MusicItem item) => _nowPlaying.StartRadio(item);
+
+    public void Shuffle(MusicItem item) => _nowPlaying.Shuffle(item);
+
+    public bool AllowsAccountAction(FrameworkElement anchor, string reasonKey) => _guestPrompt.Allows(anchor, reasonKey);
+
     public void Activate(MusicItem item)
     {
         if (item.ToRoute() is { } route)
@@ -81,7 +87,7 @@ internal sealed class PlaybackItemHost : IItemHost
 
     public void Rate(FrameworkElement anchor, Track track, Rating rating)
     {
-        if (_guestPrompt.Allows(anchor, rating == Rating.Like ? StringKeys.SignInToLikeSongs : StringKeys.SignInToDislikeSongs))
+        if (AllowsAccountAction(anchor, rating == Rating.Like ? StringKeys.SignInToLikeSongs : StringKeys.SignInToDislikeSongs))
         {
             _nowPlaying.Rate(track.VideoId, RatingOf(track) == rating ? Rating.Indifferent : rating);
         }

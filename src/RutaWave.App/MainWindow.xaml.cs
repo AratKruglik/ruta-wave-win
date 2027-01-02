@@ -26,6 +26,7 @@ using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
+using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using Windows.System;
 using Windows.UI.Core;
@@ -52,6 +53,7 @@ public sealed partial class MainWindow : Window
     private readonly ShellViewModel _shell;
     private readonly ShellView _shellView;
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
+    private readonly InputNonClientPointerSource _nonClient;
     private SessionIdentity _identity;
     private double _rasterizationScale;
     private bool _isPlayerAvailable = true;
@@ -105,6 +107,7 @@ public sealed partial class MainWindow : Window
 
         // Before the shell subscribes: the guest visitor is reset before the shell connects as the new guest.
         _session.PropertyChanged += OnSessionPropertyChanged;
+        SearchLoader searchLoader = SearchLoader.Live(_innerTube, _innerTube);
         _shell = new ShellViewModel(
             _session,
             preferences,
@@ -112,7 +115,10 @@ public sealed partial class MainWindow : Window
                 preferences.NavigationState, _session.State.IsSignedIn, SidebarSections.FromPreference(preferences.StartingPage)),
             new AccountViewModel(_accountClient.AccountSwitcherAsync, _accountClient.AccountMenuAsync),
             new GuestModel(_accountClient.ConnectAsGuestAsync),
-            new BrowseStore(BrowseLoader.Live(_innerTube), preferences));
+            new BrowseStore(
+                BrowseLoader.Live(_innerTube), searchLoader, _toasts, _strings, () => _session.State.IsSignedIn, preferences),
+            new SearchFieldViewModel(
+                searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings));
         _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
@@ -122,6 +128,10 @@ public sealed partial class MainWindow : Window
         RootGrid.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPointerPressed), handledEventsToo: true);
         RootGrid.SizeChanged += OnRootSizeChanged;
         RootGrid.Loaded += OnRootLoaded;
+        Activated += OnActivated;
+        _nonClient = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+        _nonClient.PointerPressed += OnNonClientPointerPressed;
+        _shellView.Search.FocusReleased += OnSearchFocusReleased;
         Closed += OnWindowClosed;
 
         UpdateCoveringPanels();
@@ -179,6 +189,8 @@ public sealed partial class MainWindow : Window
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         Closed -= OnWindowClosed;
+        Activated -= OnActivated;
+        _nonClient.PointerPressed -= OnNonClientPointerPressed;
         _nowPlaying.SavePosition();
         _session.PropertyChanged -= OnSessionPropertyChanged;
         _shell.PropertyChanged -= OnShellChanged;
@@ -203,8 +215,26 @@ public sealed partial class MainWindow : Window
     // Once focus has left it, Tab must not stop on something invisible.
     private void OnInitialFocusLosing(UIElement sender, LosingFocusEventArgs args) => InitialFocus.IsTabStop = false;
 
+    private void OnSearchFocusReleased(object? sender, EventArgs e)
+    {
+        InitialFocus.IsTabStop = true;
+        _ = InitialFocus.Focus(FocusState.Programmatic);
+    }
+
+    private void OnActivated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
+        {
+            _shell.SearchField.Close();
+        }
+    }
+
+    // The empty parts of the title bar move the window and send no XAML input.
+    private void OnNonClientPointerPressed(InputNonClientPointerSource sender, NonClientPointerEventArgs args) => _shell.SearchField.Close();
+
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        _shellView.Search.OnWindowPointerPressed(e.OriginalSource as DependencyObject);
         switch (e.GetCurrentPoint(RootGrid).Properties.PointerUpdateKind)
         {
             case PointerUpdateKind.XButton1Pressed when !_shellView.IsCovered:
@@ -224,6 +254,20 @@ public sealed partial class MainWindow : Window
         {
             _nowPlaying.TogglePlay();
             e.Handled = true;
+        }
+        else if (!_shellView.IsCovered && IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Menu))
+        {
+            switch (e.Key)
+            {
+                case VirtualKey.F:
+                    _shell.Navigation.RequestFind();
+                    e.Handled = true;
+                    break;
+                case VirtualKey.L or VirtualKey.E:
+                    _shell.Navigation.RequestSearchFocus();
+                    e.Handled = true;
+                    break;
+            }
         }
     }
 

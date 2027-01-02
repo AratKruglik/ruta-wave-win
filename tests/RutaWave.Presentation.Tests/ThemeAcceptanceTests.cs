@@ -75,6 +75,7 @@ public sealed partial class ThemeAcceptanceTests
             "Theme/Icons.xaml",
             "Theme/Buttons.xaml",
             "Theme/Lists.xaml",
+            "Theme/TextBoxes.xaml",
         ];
 
         foreach (string expected in expectedDictionaries)

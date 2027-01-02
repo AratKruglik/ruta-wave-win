@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.App.Browse;
+using RutaWave.App.Search;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
@@ -54,8 +55,7 @@ public sealed partial class ShellView : UserControl
         SetLabel(ForwardButton, StringKeys.Forward);
         SetLabel(AvatarButton, StringKeys.Account);
         SignInButton.Content = strings.GetString(StringKeys.SignIn);
-        SearchBox.PlaceholderText = strings.GetString(StringKeys.SearchSongsAlbumsArtists);
-        AutomationProperties.SetName(SearchBox, strings.GetString(StringKeys.Search));
+        SearchBox.Attach(shell, nowPlaying, strings);
         GuestBannerText.Text = strings.GetString(StringKeys.CouldntReachYouTubeMusic);
         GuestBannerRetry.Content = strings.GetString(StringKeys.Retry);
         AddSections();
@@ -97,6 +97,8 @@ public sealed partial class ShellView : UserControl
         }
     }
 
+    public SearchField Search => SearchBox;
+
     private bool IsPlayerBarVisible => PlayerBar.Visibility == Visibility.Visible;
 
     /// <summary>A button at the end of the sidebar, for the debug windows.</summary>
@@ -111,6 +113,7 @@ public sealed partial class ShellView : UserControl
     {
         Toast.Close();
         PlayerBar.Close();
+        SearchBox.Close();
         _items.Close();
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
         _shell.PropertyChanged -= OnShellChanged;
@@ -356,6 +359,11 @@ public sealed partial class ShellView : UserControl
             return new ShelvesPage(shelves, _items, isPushed: route is not null);
         }
 
+        if (route is not null && _shell.Browse.SearchModelFor(route) is { } search)
+        {
+            return new SearchPage(search, _shell.Navigation, _items);
+        }
+
         if (route is null && section.RequiresAccount() && !_shell.IsSignedIn)
         {
             return new MessagePage(
@@ -367,7 +375,7 @@ public sealed partial class ShellView : UserControl
                 _shell.RequestSignIn);
         }
 
-        // Rows 4.8 to 4.11 replace these with the real pages.
+        // Rows 4.9 to 4.11 replace these with the real pages.
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
     }
 
@@ -426,10 +434,24 @@ public sealed partial class ShellView : UserControl
 
     // ---- Title bar ----
 
+    // A button disabled while focused would pass the focus to the search field, which then takes the typing.
     private void UpdateNavigationButtons()
     {
-        BackButton.IsEnabled = _shell.CanGoBack;
-        ForwardButton.IsEnabled = _shell.Navigation.CanGoForward;
+        bool canGoBack = _shell.CanGoBack;
+        bool canGoForward = _shell.Navigation.CanGoForward;
+        BackButton.IsEnabled |= canGoBack;
+        ForwardButton.IsEnabled |= canGoForward;
+        if (!canGoBack && canGoForward && BackButton.FocusState is not FocusState.Unfocused and var back)
+        {
+            _ = ForwardButton.Focus(back);
+        }
+        else if (!canGoForward && canGoBack && ForwardButton.FocusState is not FocusState.Unfocused and var forward)
+        {
+            _ = BackButton.Focus(forward);
+        }
+
+        BackButton.IsEnabled = canGoBack;
+        ForwardButton.IsEnabled = canGoForward;
     }
 
     private void UpdateAccount()

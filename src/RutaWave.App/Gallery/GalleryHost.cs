@@ -65,6 +65,12 @@ internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemH
         SetCurrent(new MusicItem.TrackItem(track));
     }
 
+    public void StartRadio(MusicItem item) => log($"Start radio: {item.CardTitle()}");
+
+    public void Shuffle(MusicItem item) => log($"Shuffle: {item.CardTitle()}");
+
+    public bool AllowsAccountAction(FrameworkElement anchor, string reasonKey) => true;
+
     public void Activate(MusicItem item) => log($"Activate: {item.CardTitle()}");
 
     public void Open(BrowseTarget target) => log($"Open: {target.BrowseId}");

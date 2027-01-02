@@ -135,7 +135,7 @@ internal static class Skeleton
         return lines;
     }
 
-    private static Border Cover(double side, double radius) => new()
+    public static Border Cover(double side, double radius) => new()
     {
         Width = side,
         Height = side,

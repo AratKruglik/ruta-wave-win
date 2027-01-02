@@ -222,6 +222,7 @@ public sealed partial class ThemeMathAndTokensTests
                 "Theme/Icons.xaml",
                 "Theme/Buttons.xaml",
                 "Theme/Lists.xaml",
+                "Theme/TextBoxes.xaml",
             ],
             mergedOrder);
 
@@ -271,6 +272,7 @@ public sealed partial class ThemeMathAndTokensTests
             "Theme/Typography.xaml",
             "Theme/Buttons.xaml",
             "Theme/Lists.xaml",
+            "Theme/TextBoxes.xaml",
             "MainWindow.xaml",
             "ThemeGalleryPage.xaml",
         ];

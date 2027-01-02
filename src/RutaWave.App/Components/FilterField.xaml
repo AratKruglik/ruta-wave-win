@@ -28,38 +28,9 @@
         <TextBox
             x:Name="Box"
             Grid.Column="1"
-            VerticalAlignment="Center"
-            FontFamily="{StaticResource RutaWaveFontFamily}"
-            FontSize="{StaticResource FontSizeBody}"
-            Foreground="{ThemeResource TextPrimaryBrush}"
-            IsSpellCheckEnabled="False"
             KeyDown="OnBoxKeyDown"
-            TextChanged="OnBoxTextChanged">
-            <TextBox.Template>
-                <ControlTemplate TargetType="TextBox">
-                    <Grid Background="{ThemeResource TransparentBrush}">
-                        <TextBlock
-                            x:Name="PlaceholderTextContentPresenter"
-                            VerticalAlignment="Center"
-                            FontFamily="{TemplateBinding FontFamily}"
-                            FontSize="{TemplateBinding FontSize}"
-                            Foreground="{ThemeResource TextSecondaryBrush}"
-                            IsHitTestVisible="False"
-                            Text="{TemplateBinding PlaceholderText}" />
-                        <ScrollViewer
-                            x:Name="ContentElement"
-                            VerticalAlignment="Center"
-                            AutomationProperties.AccessibilityView="Raw"
-                            HorizontalScrollBarVisibility="Hidden"
-                            HorizontalScrollMode="Auto"
-                            IsTabStop="False"
-                            VerticalScrollBarVisibility="Disabled"
-                            VerticalScrollMode="Disabled"
-                            ZoomMode="Disabled" />
-                    </Grid>
-                </ControlTemplate>
-            </TextBox.Template>
-        </TextBox>
+            Style="{StaticResource PlainTextBoxStyle}"
+            TextChanged="OnBoxTextChanged" />
         <ProgressRing
             x:Name="Ring"
             Grid.Column="2"

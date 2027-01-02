@@ -45,7 +45,7 @@ public sealed partial class StringResourcesTests
 
             Assert.DoesNotContain(Catalog().Select(p => p.Key), k => !shipped.Contains(k) && !unused.Contains(k));
             Assert.DoesNotContain(unused, shipped.Contains);
-            Assert.Equal(446, entries.Count);
+            Assert.Equal(448, entries.Count);
         }
     }
 

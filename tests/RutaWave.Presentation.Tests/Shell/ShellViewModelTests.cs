@@ -5,8 +5,11 @@ using RutaWave.Music.SharedKernel;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Account;
+using RutaWave.Presentation.Tests.Localization;
+using RutaWave.Presentation.Tests.Search;
 using Xunit;
 
 namespace RutaWave.Presentation.Tests.Shell;
@@ -37,6 +40,8 @@ public sealed class ShellViewModelTests : IDisposable
         }
 
         AuthSession session = new(_store, _cleaner, new PreferencesChannelStore(_preferences));
+        ToastCenter toasts = new();
+        DictionaryStrings strings = DictionaryStrings.FromResw("en-US");
         ShellViewModel shell = new(
             session,
             _preferences,
@@ -53,7 +58,12 @@ public sealed class ShellViewModelTests : IDisposable
             }),
             new BrowseStore(
                 new BrowseLoader((_, _) => Task.FromException<ChartsPage>(new HttpRequestException()), (_, _) => throw new NotSupportedException()),
-                _preferences));
+                SearchTestLoader.Stub,
+                toasts,
+                strings,
+                () => session.State.IsSignedIn,
+                _preferences),
+            new SearchFieldViewModel(SearchTestLoader.Stub, () => session.State.IsSignedIn, () => session.Channel?.PageId, toasts, strings));
         _created.Add(shell);
         return shell;
     }

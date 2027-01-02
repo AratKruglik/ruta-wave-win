@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -17,6 +18,7 @@ public sealed partial class ShelfView : UserControl
     private ShelfOptions _options = new();
     private IItemHost? _host;
     private Carousel? _carousel;
+    private ObservableCollection<object>? _items;
 
     public ShelfView() => InitializeComponent();
 
@@ -33,6 +35,15 @@ public sealed partial class ShelfView : UserControl
         Body.Children.Add(MakeBody(shelf, host));
     }
 
+    /// <summary>The next part of a grid or a list; the items already there keep their place.</summary>
+    internal void Append(IEnumerable<MusicItem> items)
+    {
+        foreach (MusicItem item in items)
+        {
+            _items!.Add(item);
+        }
+    }
+
     internal void SetPageMargin(double margin)
     {
         _options = _options with { PageMargin = margin };
@@ -44,7 +55,7 @@ public sealed partial class ShelfView : UserControl
     private static List<object> ItemsOf(Shelf shelf) => [.. shelf.Items];
 
     /// <summary>A list as tall as its items; the page around it scrolls, and only the rows near the visible part exist.</summary>
-    private static ItemsRepeater MakeRepeater(List<object> items, VirtualizingLayout layout, Func<object, ItemViewPool, UIElement> show) => new()
+    private static ItemsRepeater MakeRepeater(IEnumerable<object> items, VirtualizingLayout layout, Func<object, ItemViewPool, UIElement> show) => new()
     {
         ItemsSource = items,
         Layout = layout,
@@ -90,9 +101,9 @@ public sealed partial class ShelfView : UserControl
                 List<object> columns = [.. shelf.Items.Chunk((int)AppResources.Get<double>("QuickPickRows")).Select(rows => new ItemColumn(rows))];
                 return MakeCarousel(columns, isArtists ? "ArtistColumnMinWidth" : "RowColumnMinWidth", ShowColumn, ResizeColumn);
             case ShelfLayout.Grid:
-                return MakeGrid(ItemsOf(shelf));
+                return MakeGrid(_items = [.. shelf.Items]);
             default:
-                return MakeRepeater(ItemsOf(shelf), new StackLayout(), ShowRow);
+                return MakeRepeater(_items = [.. shelf.Items], new StackLayout(), ShowRow);
         }
     }
 
@@ -104,7 +115,7 @@ public sealed partial class ShelfView : UserControl
         return _carousel;
     }
 
-    private ItemsRepeater MakeGrid(List<object> items)
+    private ItemsRepeater MakeGrid(ObservableCollection<object> items)
     {
         double minimum = AppResources.Get<double>("CardSize");
         double spacing = AppResources.Get<double>("Space16");
@@ -119,7 +130,7 @@ public sealed partial class ShelfView : UserControl
         repeater.SizeChanged += (_, e) =>
         {
             double fitted = Math.Floor(ShelfGeometry.Fit(e.NewSize.Width, minimum, spacing).ItemWidth);
-            if (fitted == width && repeater.ItemsSource is List<object> { Count: > 0 })
+            if (fitted == width && ReferenceEquals(repeater.ItemsSource, items))
             {
                 return;
             }
@@ -185,6 +196,15 @@ public sealed partial class ShelfView : UserControl
                 ArtistRow artistRow = pool.Take<ArtistRow>();
                 artistRow.Show(artist, isRanked: true, host);
                 return artistRow;
+            case MusicItem.EpisodeItem { Value: var episode } when _options.ShowsEpisodeRows:
+                if (_options.IsPlaceholder)
+                {
+                    return Skeleton.EpisodeRow();
+                }
+
+                EpisodeRow episodeRow = pool.Take<EpisodeRow>();
+                episodeRow.Show(episode, host);
+                return episodeRow;
             default:
                 return ShowCard(data, pool);
         }
