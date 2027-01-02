@@ -458,11 +458,18 @@ public sealed partial class ThemeAcceptanceTests
             keyedResources.Count >= portingMapIconRows,
             $"Icons.xaml defines {keyedResources.Count} keyed resources, expected at least {portingMapIconRows} to cover 01 §4.4.");
 
-        // Every x:String glyph must use a Segoe Fluent Icons PUA code point (U+E700..U+F8FF).
+        // Every x:String is a path or a glyph, and a glyph must use a Segoe Fluent Icons PUA code point (U+E700..U+F8FF).
         foreach (XElement glyphEl in keyedResources.Where(e => e.Name == XamlNs + "String"))
         {
             string value = glyphEl.Value.Trim();
             Assert.True(value.Length >= 1, $"Empty glyph string for '{glyphEl.Attribute(XamlNs + "Key")?.Value}'.");
+            if (glyphEl.Attribute(XamlNs + "Key")!.Value.EndsWith("PathData", StringComparison.Ordinal))
+            {
+                // A drawn icon, not a glyph.
+                Assert.StartsWith("M ", value, StringComparison.Ordinal);
+                continue;
+            }
+
             int codePoint = char.ConvertToUtf32(value, 0);
             Assert.InRange(codePoint, 0xE700, 0xF8FF);
         }

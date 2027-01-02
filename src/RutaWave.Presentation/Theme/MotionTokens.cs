@@ -12,6 +12,8 @@ public static class MotionTokens
     public const double PushSeconds = 0.5;
     public const double ToastSeconds = 3.0;
     public const double ToastActionSeconds = 6.0;
+    /// <summary>One way of a bar in the "playing" mark.</summary>
+    public const double PlayingBarSeconds = 0.4;
 
     public const double DisplayFontSize = 40.0;
     public const double ShelfTitleFontSize = 24.0;

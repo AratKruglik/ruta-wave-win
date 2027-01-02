@@ -131,14 +131,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid
+                    <local:CursorGrid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform>
+                        <local:CursorGrid.RenderTransform>
                             <ScaleTransform x:Name="PressScale" ScaleX="1" ScaleY="1" />
-                        </Grid.RenderTransform>
+                        </local:CursorGrid.RenderTransform>
                         <ContentPresenter
                             x:Name="ContentPresenter"
                             Margin="{TemplateBinding Padding}"
@@ -155,7 +155,7 @@
                             CornerRadius="{TemplateBinding CornerRadius}"
                             IsHitTestVisible="False"
                             Opacity="0" />
-                    </Grid>
+                    </local:CursorGrid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -302,6 +302,24 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Row button: the clickable and focusable surface of a whole row or tile; the content draws its own hover -->
+    <Style x:Key="RowButtonStyle" BasedOn="{StaticResource IconButtonNoneStyle}" TargetType="Button">
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusThumb}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
+    <!-- Tile button: like the lift button, but as wide as its cell -->
+    <Style x:Key="TileButtonStyle" BasedOn="{StaticResource IconButtonLiftStyle}" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource SurfaceFillBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="local:ThemeBehavior.UseHandCursor" Value="True" />
     </Style>
 
     <!-- Link button: AccentLinkBrush text, animated underline on hover, pointing hand cursor -->
@@ -646,6 +664,17 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Chip: 36 high capsule (selected: SurfaceInverse / TextOnInverse) -->
+    <Style x:Key="ChipStyle" BasedOn="{StaticResource CircleIconToggleButtonStyle}" TargetType="ToggleButton">
+        <Setter Property="FontFamily" Value="{StaticResource RutaWaveFontFamily}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeButton}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="{StaticResource PillPadding}" />
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="{StaticResource ChipHeight}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusChip}" />
     </Style>
 
     <!-- Scroll arrow button: 36 circle SurfaceFill, glyph 16, hidden from accessibility tree -->

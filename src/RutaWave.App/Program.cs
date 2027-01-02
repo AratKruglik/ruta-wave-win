@@ -14,11 +14,16 @@ public static class Program
 
 #if DEBUG
         bool openThemeGallery = false;
+        bool openComponentGallery = false;
         foreach (string arg in args)
         {
             if (string.Equals(arg, "--theme-gallery", StringComparison.OrdinalIgnoreCase))
             {
                 openThemeGallery = true;
+            }
+            else if (string.Equals(arg, "--component-gallery", StringComparison.OrdinalIgnoreCase))
+            {
+                openComponentGallery = true;
             }
             else if (string.Equals(arg, "--opaque-glass", StringComparison.OrdinalIgnoreCase))
             {
@@ -33,7 +38,7 @@ public static class Program
             DispatcherQueueSynchronizationContext context = new(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
 #if DEBUG
-            _ = new App(openThemeGallery);
+            _ = new App(openThemeGallery, openComponentGallery);
 #else
             _ = new App();
 #endif

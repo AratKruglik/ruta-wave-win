@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="RutaWave.App.Components.ShelfView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <StackPanel Spacing="{StaticResource Space16}">
+        <Grid x:Name="Header" ColumnSpacing="{StaticResource Space16}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Bottom" Spacing="2">
+                <TextBlock
+                    x:Name="StraplineText"
+                    Foreground="{ThemeResource TextSecondaryBrush}"
+                    Style="{StaticResource ShelfStraplineTextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Name="TitleText"
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource ShelfTitleTextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+                <Border x:Name="TitlePlaceholder" HorizontalAlignment="Left" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Bottom"
+                Orientation="Horizontal"
+                Spacing="{StaticResource Space12}">
+                <Button
+                    x:Name="ShowAllButton"
+                    VerticalAlignment="Bottom"
+                    Click="OnShowAllClick"
+                    Style="{StaticResource PillButtonStyle}" />
+                <Button
+                    x:Name="LeftArrow"
+                    Click="OnLeftClick"
+                    Style="{StaticResource ScrollArrowButtonStyle}"
+                    Visibility="Collapsed">
+                    <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronLeftGlyph}" />
+                </Button>
+                <Button
+                    x:Name="RightArrow"
+                    Click="OnRightClick"
+                    Style="{StaticResource ScrollArrowButtonStyle}"
+                    Visibility="Collapsed">
+                    <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronRightGlyph}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+        <Grid x:Name="Body" />
+    </StackPanel>
+</UserControl>

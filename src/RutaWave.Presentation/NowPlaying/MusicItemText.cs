@@ -1,4 +1,5 @@
 using RutaWave.Music.Catalog;
+using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.Presentation.NowPlaying;
 
@@ -41,8 +42,38 @@ public static class MusicItemText
         _ => null,
     };
 
+    /// <summary>
+    /// The subtitle split into its parts, with the ones that name the item's artist, album or show made links.
+    /// <see langword="null"/> when no part can link, so the caller keeps the plain, wrapping text.
+    /// </summary>
+    public static EquatableList<ItemRef>? SubtitleRefs(this MusicItem item)
+    {
+        if (item.CardSubtitle() is not { } subtitle)
+        {
+            return null;
+        }
+
+        ItemRef[] known = [.. LinkableRefs(item).Where(link => link.BrowseId is not null)];
+        ItemRef[] parts = [.. subtitle.Split(SubtitleSeparator)
+            .Select(part => known.FirstOrDefault(link => link.Name == part) ?? new ItemRef(part, null))];
+        return parts.Any(part => part.BrowseId is not null) ? new EquatableList<ItemRef>(parts) : null;
+    }
+
+    public static bool IsExplicit(this MusicItem item) =>
+        item is MusicItem.TrackItem { Value.IsExplicit: true } or MusicItem.AlbumItem { Value.IsExplicit: true };
+
+    public static bool CanPlay(this MusicItem item) => item is not (MusicItem.ArtistItem or MusicItem.LinkItem);
+
     public static bool IsVideoCard(this MusicItem item) =>
         item is MusicItem.TrackItem { Value.IsVideo: true } or MusicItem.EpisodeItem;
+
+    private static IEnumerable<ItemRef> LinkableRefs(MusicItem item) => item switch
+    {
+        MusicItem.TrackItem { Value: var track } => track.Album is { } album ? track.Artists.Append(album) : track.Artists,
+        MusicItem.AlbumItem { Value: var album } => album.Artists,
+        MusicItem.EpisodeItem { Value.Podcast: { } podcast } => [podcast],
+        _ => [],
+    };
 
     /// <summary>Tells apart two rows of the same song in a playlist.</summary>
     public static string RowKey(this Track track) => track.PlaylistSetVideoId ?? track.VideoId.RawValue;

@@ -128,6 +128,7 @@ public sealed partial class MainWindow : Window
         _shellView.AddDebugEntry(MakeVideoIdBox());
         _shellView.AddDebugEntry("Player debug", OpenPlayerDebug);
         _shellView.AddDebugEntry("Theme gallery", OpenThemeGallery);
+        _shellView.AddDebugEntry("Component gallery", OpenComponentGallery);
 #endif
         // Last: maximising shows the window at once.
         _placement.MaximizeIfSaved();
@@ -454,6 +455,19 @@ public sealed partial class MainWindow : Window
 
     private PlayerDebugWindow? _playerDebugWindow;
     private ThemeGalleryWindow? _themeGalleryWindow;
+    private Gallery.ComponentGalleryWindow? _componentGalleryWindow;
+
+    public void OpenComponentGallery()
+    {
+        if (_componentGalleryWindow is null)
+        {
+            Gallery.ComponentGalleryWindow window = new(_strings);
+            window.Closed += (_, _) => _componentGalleryWindow = null;
+            _componentGalleryWindow = window;
+        }
+
+        _componentGalleryWindow.Activate();
+    }
 
     public void OpenThemeGallery()
     {

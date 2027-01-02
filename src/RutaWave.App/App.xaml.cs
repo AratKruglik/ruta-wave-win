@@ -12,6 +12,7 @@ public partial class App : Application
     private MainWindow? _window;
 #if DEBUG
     private readonly bool _openThemeGallery;
+    private readonly bool _openComponentGallery;
 #endif
 
     public App()
@@ -26,10 +27,11 @@ public partial class App : Application
     }
 
 #if DEBUG
-    public App(bool openThemeGallery)
+    public App(bool openThemeGallery, bool openComponentGallery)
         : this()
     {
         _openThemeGallery = openThemeGallery;
+        _openComponentGallery = openComponentGallery;
     }
 #endif
 
@@ -41,6 +43,11 @@ public partial class App : Application
         if (_openThemeGallery)
         {
             _window.OpenThemeGallery();
+        }
+
+        if (_openComponentGallery)
+        {
+            _window.OpenComponentGallery();
         }
 #endif
     }

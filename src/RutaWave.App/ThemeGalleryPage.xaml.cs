@@ -96,7 +96,19 @@ public sealed partial class ThemeGalleryPage : Page
                 Spacing = 12,
             };
 
-            if (entry.Value is string glyph)
+            if (key.EndsWith("PathData", StringComparison.Ordinal))
+            {
+                PathIcon icon = AppResources.PathIcon(key);
+                icon.Width = icon.Height = 24;
+                row.Children.Add(icon);
+                row.Children.Add(new TextBlock
+                {
+                    Text = $"{key} (drawn vector)",
+                    Style = Application.Current.Resources["BodyTextStyle"] as Style,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+            else if (entry.Value is string glyph)
             {
                 int codePoint = char.ConvertToUtf32(glyph, 0);
                 row.Children.Add(new FontIcon

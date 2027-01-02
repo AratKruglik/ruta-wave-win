@@ -33,6 +33,18 @@
     <Thickness x:Key="ToastPadding">16,12,16,12</Thickness>
     <Thickness x:Key="FocusStrokeThickness">1</Thickness>
 
+    <!-- Cards and rows -->
+    <Thickness x:Key="CardControlMargin">8</Thickness>
+    <Thickness x:Key="RowPadding">8,0,8,0</Thickness>
+    <!-- The gap after a column; spacing would stay around the columns a row does not use -->
+    <Thickness x:Key="RowColumnMargin">0,0,12,0</Thickness>
+    <Thickness x:Key="RowActionsMargin">0,0,8,0</Thickness>
+    <Thickness x:Key="RowActionsPadding">8,0,0,0</Thickness>
+    <Thickness x:Key="EpisodeRowPadding">8</Thickness>
+    <Thickness x:Key="EmptyPagePadding">24</Thickness>
+    <Thickness x:Key="InlineErrorPadding">0,16,0,16</Thickness>
+    <Thickness x:Key="FilterFieldPadding">12,0,0,0</Thickness>
+
     <!-- Radii -->
     <x:Double x:Key="RadiusThumb">4</x:Double>
     <x:Double x:Key="RadiusCard">8</x:Double>
@@ -50,6 +62,11 @@
     <CornerRadius x:Key="CornerRadiusCapsule">999</CornerRadius>
     <!-- Half of PillHeight -->
     <CornerRadius x:Key="CornerRadiusPill">16</CornerRadius>
+
+    <!-- Half of CardPlayButtonSize, ChipHeight and ProgressHeight -->
+    <CornerRadius x:Key="CornerRadiusCardPlay">20</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusChip">18</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusProgress">1.5</CornerRadius>
 
     <!-- Bars -->
     <x:Double x:Key="TitleBarHeight">48</x:Double>
@@ -127,6 +144,9 @@
     <x:Double x:Key="QuickPickRows">4</x:Double>
     <x:Double x:Key="RowColumnMinWidth">440</x:Double>
     <x:Double x:Key="ArtistColumnMinWidth">280</x:Double>
+
+    <!-- Filter field -->
+    <x:Double x:Key="FilterFieldWidth">200</x:Double>
 
     <!-- Breakpoints -->
     <x:Double x:Key="WidePageWidth">1100</x:Double>

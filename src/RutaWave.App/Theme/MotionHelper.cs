@@ -12,6 +12,9 @@ namespace RutaWave.App.Theme;
 /// </summary>
 public static class MotionHelper
 {
+    private static readonly DependencyProperty FadeStoryboardProperty =
+        DependencyProperty.RegisterAttached("FadeStoryboard", typeof(Storyboard), typeof(MotionHelper), new PropertyMetadata(null));
+
     private static readonly UISettings? UiSettings = CreateUiSettings();
     private static bool _animationsEnabled = ReadAnimationsEnabled();
 
@@ -58,6 +61,35 @@ public static class MotionHelper
             Duration = new Duration(TimeSpan.FromSeconds(durationSeconds)),
             EasingFunction = easing,
         };
+    }
+
+    /// <summary>Fades an element, or sets its opacity at once when animations are off or nobody sees it.</summary>
+    public static void Fade(UIElement element, double opacity, double durationSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (element is FrameworkElement { IsLoaded: true }
+            && CreateEaseOutDoubleAnimation(opacity, durationSeconds) is { } animation)
+        {
+            Storyboard storyboard = new();
+            Storyboard.SetTarget(animation, element);
+            Storyboard.SetTargetProperty(animation, "Opacity");
+            storyboard.Children.Add(animation);
+            storyboard.Begin();
+            element.SetValue(FadeStoryboardProperty, storyboard);
+        }
+        else
+        {
+            SetOpacity(element, opacity);
+        }
+    }
+
+    /// <summary>A finished animation still holds its value over a local one until it is stopped.</summary>
+    public static void SetOpacity(UIElement element, double opacity)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        (element.GetValue(FadeStoryboardProperty) as Storyboard)?.Stop();
+        element.ClearValue(FadeStoryboardProperty);
+        element.Opacity = opacity;
     }
 
     private static UISettings? CreateUiSettings()

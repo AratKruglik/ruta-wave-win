@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="RutaWave.App.Components.PlaybackOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Components"
+    AutomationProperties.AccessibilityView="Raw"
+    IsTabStop="False">
+    <Grid>
+        <Border
+            x:Name="Cover"
+            Background="{ThemeResource ThemeBaseBrush}"
+            CornerRadius="{StaticResource CornerRadiusThumb}"
+            Visibility="Collapsed" />
+        <Border Background="{ThemeResource ScrimBrush}" CornerRadius="{StaticResource CornerRadiusThumb}" />
+        <!-- A mouse-only shortcut: the row itself plays from the keyboard. -->
+        <Button
+            x:Name="PlayButton"
+            HorizontalContentAlignment="Center"
+            VerticalContentAlignment="Center"
+            AutomationProperties.AccessibilityView="Raw"
+            Click="OnPlayClick"
+            IsTabStop="False"
+            Style="{StaticResource RowButtonStyle}">
+            <FontIcon FontSize="{StaticResource IconRowSize}" Foreground="{ThemeResource TextPrimaryBrush}" Glyph="{StaticResource IconPlayGlyph}" />
+        </Button>
+        <ProgressRing
+            x:Name="Ring"
+            Width="{StaticResource IconBarSize}"
+            Height="{StaticResource IconBarSize}"
+            MinWidth="0"
+            MinHeight="0"
+            Foreground="{ThemeResource TextPrimaryBrush}"
+            IsActive="False"
+            IsHitTestVisible="False" />
+        <local:NowPlayingGlyph x:Name="Glyph" />
+    </Grid>
+</UserControl>

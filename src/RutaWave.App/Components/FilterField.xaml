@@ -1,0 +1,86 @@
+<UserControl
+    x:Class="RutaWave.App.Components.FilterField"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Width="{StaticResource FilterFieldWidth}"
+    Height="{StaticResource PillHeight}"
+    IsTabStop="False">
+    <Grid
+        x:Name="Root"
+        Padding="{StaticResource FilterFieldPadding}"
+        Background="{ThemeResource SurfaceFillBrush}"
+        BorderBrush="{ThemeResource ButtonOutlineBrush}"
+        BorderThickness="{ThemeResource ButtonOutlineThickness}"
+        ColumnSpacing="{StaticResource Space8}"
+        CornerRadius="{StaticResource CornerRadiusPill}"
+        PointerPressed="OnBackgroundPressed">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <FontIcon
+            AutomationProperties.AccessibilityView="Raw"
+            FontSize="{StaticResource IconRowSize}"
+            Foreground="{ThemeResource TextTertiaryBrush}"
+            Glyph="{StaticResource IconFilterGlyph}" />
+        <!-- The capsule around it is the field, so the box itself draws only its text. -->
+        <TextBox
+            x:Name="Box"
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            FontFamily="{StaticResource RutaWaveFontFamily}"
+            FontSize="{StaticResource FontSizeBody}"
+            Foreground="{ThemeResource TextPrimaryBrush}"
+            IsSpellCheckEnabled="False"
+            KeyDown="OnBoxKeyDown"
+            TextChanged="OnBoxTextChanged">
+            <TextBox.Template>
+                <ControlTemplate TargetType="TextBox">
+                    <Grid Background="{ThemeResource TransparentBrush}">
+                        <TextBlock
+                            x:Name="PlaceholderTextContentPresenter"
+                            VerticalAlignment="Center"
+                            FontFamily="{TemplateBinding FontFamily}"
+                            FontSize="{TemplateBinding FontSize}"
+                            Foreground="{ThemeResource TextSecondaryBrush}"
+                            IsHitTestVisible="False"
+                            Text="{TemplateBinding PlaceholderText}" />
+                        <ScrollViewer
+                            x:Name="ContentElement"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
+                            HorizontalScrollBarVisibility="Hidden"
+                            HorizontalScrollMode="Auto"
+                            IsTabStop="False"
+                            VerticalScrollBarVisibility="Disabled"
+                            VerticalScrollMode="Disabled"
+                            ZoomMode="Disabled" />
+                    </Grid>
+                </ControlTemplate>
+            </TextBox.Template>
+        </TextBox>
+        <ProgressRing
+            x:Name="Ring"
+            Grid.Column="2"
+            Width="{StaticResource IconRowSize}"
+            Height="{StaticResource IconRowSize}"
+            MinWidth="0"
+            MinHeight="0"
+            Margin="{StaticResource RowColumnMargin}"
+            Foreground="{ThemeResource TextSecondaryBrush}"
+            IsActive="False"
+            Visibility="Collapsed" />
+        <Button
+            x:Name="ClearButton"
+            Grid.Column="2"
+            Click="OnClearClick"
+            Style="{StaticResource IconButtonCircleStyle}"
+            Visibility="Collapsed">
+            <FontIcon
+                FontSize="{StaticResource IconTrendSize}"
+                Foreground="{ThemeResource TextTertiaryBrush}"
+                Glyph="{StaticResource IconCancelGlyph}" />
+        </Button>
+    </Grid>
+</UserControl>

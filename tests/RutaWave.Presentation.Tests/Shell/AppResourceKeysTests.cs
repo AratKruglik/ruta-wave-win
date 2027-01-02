@@ -9,7 +9,7 @@ namespace RutaWave.Presentation.Tests.Shell;
 /// <summary>A key misspelt in code fails only when the view opens, on Windows; this finds it on any OS.</summary>
 public sealed partial class AppResourceKeysTests
 {
-    private static readonly string[] ViewFolders = ["Shell", "NowPlaying"];
+    private static readonly string[] ViewFolders = ["Shell", "NowPlaying", "Components"];
 
     [Fact]
     public void EveryKeyReadInCodeIsInTheThemeDictionaries()
@@ -48,7 +48,7 @@ public sealed partial class AppResourceKeysTests
         }
     }
 
-    [GeneratedRegex("\"(?:Space|Icon|Avatar|SearchField|PagePush|TitleBar|PlayerBar|Account|Hit|Progress|Artwork|Video|Volume|Compact)\\w+\"|\"\\w+(?:Style|Brush)\"")]
+    [GeneratedRegex("\"(?:Space|Icon|Avatar|SearchField|PagePush|TitleBar|PlayerBar|Account|Hit|Progress|Artwork|Video|Volume|Compact|Card|CornerRadius|Radius|Row|Chip|Rank|Explicit|MoodGenre|Explore|Paused|Unavailable|QuickPick|Filter|ArtistColumn|Empty|Inline|Episode)\\w+\"|\"\\w+(?:Style|Brush)\"")]
     private static partial Regex ThemeKey();
 
     private static string AppDirectory([CallerFilePath] string path = "") =>

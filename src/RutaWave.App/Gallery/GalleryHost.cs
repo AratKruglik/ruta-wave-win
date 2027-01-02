@@ -1,0 +1,92 @@
+#if DEBUG
+using Microsoft.UI.Xaml;
+using RutaWave.App.Components;
+using RutaWave.Music.Catalog;
+using RutaWave.Presentation.Localization;
+using RutaWave.Presentation.NowPlaying;
+
+namespace RutaWave.App.Gallery;
+
+/// <summary>Keeps playback, ratings and the selection in memory and writes each command in a line, so every hook can be checked.</summary>
+internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemHost
+{
+    private readonly Dictionary<string, Rating> _ratings = [];
+    private readonly HashSet<string> _selected = [];
+    private MusicItem? _current;
+    private MusicItem? _pending;
+
+    public event EventHandler? Changed;
+
+    public IStrings Strings => strings;
+
+    public bool IsSignedIn => true;
+
+    public bool IsPaused { get; private set; }
+
+    public void SetPaused(bool isPaused)
+    {
+        IsPaused = isPaused;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetPending(MusicItem? item)
+    {
+        _pending = item;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetCurrent(MusicItem? item)
+    {
+        _current = item;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetRating(Track track, Rating rating) => _ratings[track.VideoId.RawValue] = rating;
+
+    public void Select(Track track) => _selected.Add(track.VideoId.RawValue);
+
+    public bool IsPlaying(MusicItem item) => item == _current;
+
+    public bool IsPending(MusicItem item) => item == _pending;
+
+    public Rating? RatingOf(Track track) => _ratings.TryGetValue(track.VideoId.RawValue, out Rating rating) ? rating : track.Rating;
+
+    public bool? IsSelected(Track track) => _selected.Contains(track.VideoId.RawValue);
+
+    public void Play(MusicItem item)
+    {
+        log($"Play: {item.CardTitle()}");
+        SetCurrent(item);
+    }
+
+    public void StartRadio(Track track)
+    {
+        log($"Start radio: {track.Title}");
+        SetCurrent(new MusicItem.TrackItem(track));
+    }
+
+    public void Activate(MusicItem item) => log($"Activate: {item.CardTitle()}");
+
+    public void Open(BrowseTarget target) => log($"Open: {target.BrowseId}");
+
+    public void Rate(FrameworkElement anchor, Track track, Rating rating)
+    {
+        log($"Rate {rating}: {track.Title}");
+        _ratings[track.VideoId.RawValue] = RatingOf(track) == rating ? Rating.Indifferent : rating;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ToggleSelection(Track track)
+    {
+        log($"Select: {track.Title}");
+        if (!_selected.Remove(track.VideoId.RawValue))
+        {
+            _selected.Add(track.VideoId.RawValue);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ShowMenu(FrameworkElement anchor, MusicItem item) => log($"Menu: {item.CardTitle()}");
+}
+#endif

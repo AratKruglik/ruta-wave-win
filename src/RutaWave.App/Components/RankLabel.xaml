@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="RutaWave.App.Components.RankLabel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Components"
+    Width="{StaticResource RankColumnWidth}"
+    AutomationProperties.AccessibilityView="Raw"
+    IsHitTestVisible="False"
+    IsTabStop="False">
+    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space4}">
+        <TextBlock
+            x:Name="NumberText"
+            AutomationProperties.AccessibilityView="Raw"
+            Foreground="{ThemeResource TextSecondaryBrush}"
+            Style="{StaticResource TitleTextStyle}"
+            Typography.NumeralAlignment="Tabular" />
+        <local:NowPlayingGlyph x:Name="Glyph" IsPaused="True" Visibility="Collapsed" />
+        <Viewbox
+            x:Name="TrendBox"
+            Width="{StaticResource IconTrendSize}"
+            Height="{StaticResource IconTrendSize}"
+            VerticalAlignment="Center" />
+    </StackPanel>
+</UserControl>
