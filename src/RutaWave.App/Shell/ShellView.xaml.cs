@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.App.Browse;
 using RutaWave.App.Entity;
+using RutaWave.App.Library;
 using RutaWave.App.Search;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
@@ -13,6 +13,7 @@ using RutaWave.Auth;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Entity;
+using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -33,11 +34,10 @@ public sealed partial class ShellView : UserControl
     private readonly Flyout _accountFlyout;
     private readonly PlaybackItemHost _items;
     private readonly PageContext _pages;
-    private readonly Dictionary<SidebarSection, ListViewItem> _rows = [];
     private readonly Dictionary<SidebarSection, (Frame Frame, SectionPages<RoutePage> Pages)> _sections = [];
     private readonly Dictionary<SidebarSection, int> _scrollToTopSeen = [];
     private SidebarSection? _shownSection;
-    private SidebarSection? _selectedByList;
+    private bool _isNewPlaylistPresented;
 
     /// <param name="showDialog">Shows a dialog of a page once no other one is open.</param>
     /// <param name="share">Opens the Windows share dialog with a title and an address.</param>
@@ -70,7 +70,8 @@ public sealed partial class ShellView : UserControl
         SearchBox.Attach(shell, nowPlaying, strings);
         GuestBannerText.Text = strings.GetString(StringKeys.CouldntReachYouTubeMusic);
         GuestBannerRetry.Content = strings.GetString(StringKeys.Retry);
-        AddSections();
+        FillGoMenu();
+        Sidebar.Attach(shell, strings, GuestPrompt, showDialog);
         Toast.Attach(toasts, strings);
         PlayerBar.Attach(nowPlaying, shell.Navigation, preferences, GuestPrompt, strings);
 
@@ -124,6 +125,7 @@ public sealed partial class ShellView : UserControl
     public void Close()
     {
         Toast.Close();
+        Sidebar.Close();
         PlayerBar.Close();
         SearchBox.Close();
         _items.Close();
@@ -140,7 +142,7 @@ public sealed partial class ShellView : UserControl
     {
         switch (e.PropertyName)
         {
-            case nameof(ShellViewModel.IsSidebarVisible) or nameof(ShellViewModel.IsNarrow) or nameof(ShellViewModel.IsSidebarReachable):
+            case nameof(ShellViewModel.IsSidebarVisible) or nameof(ShellViewModel.IsNarrow):
                 UpdateSidebar();
                 break;
             case nameof(ShellViewModel.CanGoBack):
@@ -176,10 +178,13 @@ public sealed partial class ShellView : UserControl
                 ShowCurrentPage();
                 break;
             case nameof(NavigationModel.IsShowingSearch):
-                SyncSelectedRow();
+                Sidebar.SyncSelection();
                 break;
             case nameof(NavigationModel.CanGoForward):
                 UpdateNavigationButtons();
+                break;
+            case nameof(NavigationModel.NewPlaylistRequests):
+                _ = ShowNewPlaylistAsync();
                 break;
             case nameof(NavigationModel.ScrollToTopRequests):
                 ScrollToTopIfRequested();
@@ -213,28 +218,11 @@ public sealed partial class ShellView : UserControl
 
     // ---- Sidebar ----
 
-    private void AddSections()
+    private void FillGoMenu()
     {
         foreach (SidebarSection section in SidebarSections.All)
         {
             string title = _strings.GetString(section.TitleKey());
-            StackPanel content = new()
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = AppResources.Get<double>("Space12"),
-            };
-            content.Children.Add(MakeIcon(section));
-            content.Children.Add(new TextBlock
-            {
-                Text = title,
-                Style = AppResources.Style("NavTextStyle"),
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            ListViewItem row = new() { Content = content, Style = AppResources.Style("SidebarListViewItemStyle") };
-            AutomationProperties.SetName(row, title);
-            _rows[section] = row;
-            SectionList.Items.Add(row);
-
             MenuFlyoutItem item = new() { Text = title, Icon = MakeIcon(section) };
             item.Click += (_, _) => _shell.Navigation.Select(section);
             GoMenu.Items.Add(item);
@@ -249,63 +237,30 @@ public sealed partial class ShellView : UserControl
         Split.IsPaneOpen = _shell.IsSidebarVisible;
         GoButton.Visibility = VisibleIf(!_shell.IsSidebarVisible);
         SearchBox.Width = AppResources.Get<double>(_shell.IsNarrow ? "SearchFieldCompactWidth" : "SearchFieldIdealWidth");
-        foreach (ListViewItem row in _rows.Values)
-        {
-            row.IsTabStop = _shell.IsSidebarReachable;
-            AutomationProperties.SetAccessibilityView(row, _shell.IsSidebarReachable ? AccessibilityView.Content : AccessibilityView.Raw);
-        }
     }
 
-    /// <summary>A search page, or one opened from it, belongs to no row.</summary>
-    private ListViewItem? ExpectedRow => _shell.Navigation.IsShowingSearch ? null : _rows[_shell.Navigation.Selection];
-
-    private void SyncSelectedRow()
+    /// <summary>A guest is asked to sign in at the button, or at the title bar's own while the sidebar is hidden.</summary>
+    private async Task ShowNewPlaylistAsync()
     {
-        if (!ReferenceEquals(SectionList.SelectedItem, ExpectedRow))
-        {
-            SectionList.SelectedItem = ExpectedRow;
-        }
-    }
-
-    // The arrow keys move the selection and so open the section, as on macOS.
-    private void OnSectionSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ReferenceEquals(SectionList.SelectedItem, ExpectedRow))
+        bool isAllowed = _shell.IsSidebarVisible
+            ? Sidebar.AllowsNewPlaylist()
+            : GuestPrompt.Allows(SignInButton, StringKeys.SignInToCreatePlaylists);
+        if (!isAllowed || _isNewPlaylistPresented)
         {
             return;
         }
 
-        if (SectionOf(SectionList.SelectedItem) is { } section)
+        _isNewPlaylistPresented = true;
+        try
         {
-            _selectedByList = section;
-            _ = DispatcherQueue.TryEnqueue(() => _selectedByList = null);
-            _shell.Navigation.Select(section);
+            PlaylistEditorViewModel editor = PlaylistEditorViewModel.ForNew(
+                new NewPlaylistDraft(VideoIds: [.. _shell.Navigation.PendingPlaylistVideoIds]), _shell.CreatePlaylistAsync, _strings);
+            _ = await _pages.ShowDialog(() => PlaylistDialog.Make(editor, _strings));
         }
-
-        SyncSelectedRow();
-    }
-
-    // Selecting the active section again pops it to its root, so a click already handled as a selection must not count twice.
-    private void OnSectionClick(object sender, ItemClickEventArgs e)
-    {
-        if (SectionOf(e.ClickedItem) is { } section && _selectedByList != section)
+        finally
         {
-            _shell.Navigation.Select(section);
+            _isNewPlaylistPresented = false;
         }
-    }
-
-    /// <param name="item">A row, or its content: a click reports the latter.</param>
-    private SidebarSection? SectionOf(object? item)
-    {
-        foreach ((SidebarSection section, ListViewItem row) in _rows)
-        {
-            if (item is not null && (ReferenceEquals(row, item) || ReferenceEquals(row.Content, item)))
-            {
-                return section;
-            }
-        }
-
-        return null;
     }
 
     // ---- Pages ----
@@ -339,7 +294,7 @@ public sealed partial class ShellView : UserControl
 
         GoIcon.Glyph = section.Glyph();
         ApplyLayout();
-        SyncSelectedRow();
+        Sidebar.SyncSelection();
     }
 
     private static TransitionCollection? MakeTransitions(PageTransition transition)
@@ -393,7 +348,17 @@ public sealed partial class ShellView : UserControl
                 _shell.RequestSignIn);
         }
 
-        // Rows 4.10 to 4.14 replace these with the real pages.
+        if (route is Route.History)
+        {
+            return new HistoryPage(_shell.Browse.History, _pages);
+        }
+
+        if (route is null && section == SidebarSection.Library)
+        {
+            return new LibraryPage(_shell.Browse.Library, _pages);
+        }
+
+        // Podcasts are row 4.14.
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
     }
 

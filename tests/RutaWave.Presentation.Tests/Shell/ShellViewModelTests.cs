@@ -4,11 +4,13 @@ using RutaWave.Music.Catalog;
 using RutaWave.Music.SharedKernel;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
+using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Account;
 using RutaWave.Presentation.Tests.Entity;
+using RutaWave.Presentation.Tests.Library;
 using RutaWave.Presentation.Tests.Localization;
 using RutaWave.Presentation.Tests.Search;
 using Xunit;
@@ -29,6 +31,8 @@ public sealed class ShellViewModelTests : IDisposable
     private AccountSwitcher _switcher = new([Personal, Brand], IsComplete: true);
     private Func<Task<AccountInfo>> _fetch = () => Task.FromResult(Info);
     private Func<Task> _connect = () => Task.CompletedTask;
+    private readonly ToastCenter _toasts = new();
+    private SidebarLoader _sidebar = SidebarViewModelTests.Stub;
     private int _connects;
 
     public void Dispose() => _created.ForEach(shell => shell.Dispose());
@@ -41,7 +45,7 @@ public sealed class ShellViewModelTests : IDisposable
         }
 
         AuthSession session = new(_store, _cleaner, new PreferencesChannelStore(_preferences));
-        ToastCenter toasts = new();
+        ToastCenter toasts = _toasts;
         DictionaryStrings strings = DictionaryStrings.FromResw("en-US");
         ShellViewModel shell = new(
             session,
@@ -61,11 +65,16 @@ public sealed class ShellViewModelTests : IDisposable
                 new BrowseLoader((_, _) => Task.FromException<ChartsPage>(new HttpRequestException()), (_, _) => throw new NotSupportedException()),
                 SearchTestLoader.Stub,
                 EntityPages.Stub,
+                LibraryTestLoader.Stub,
                 toasts,
                 strings,
                 () => session.State.IsSignedIn,
+                () => session.Channel?.PageId,
                 _preferences),
-            new SearchFieldViewModel(SearchTestLoader.Stub, () => session.State.IsSignedIn, () => session.Channel?.PageId, toasts, strings));
+            new SidebarViewModel(_sidebar, () => session.State.IsSignedIn, toasts, strings),
+            new SearchFieldViewModel(SearchTestLoader.Stub, () => session.State.IsSignedIn, () => session.Channel?.PageId, toasts, strings),
+            toasts,
+            strings);
         _created.Add(shell);
         return shell;
     }
@@ -461,5 +470,140 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.NotSame(guestHome, shell.Browse.Home);
         Assert.Same(shell.Browse.Home, shown);
         Assert.False(guestHome.IsReady);
+    }
+
+    // ---- Playlists ----
+
+    private static string[] SidebarIds(ShellViewModel shell) =>
+        [.. Assert.IsType<SidebarState.Loaded>(shell.Sidebar.State).Playlists.Select(playlist => playlist.BrowseId)];
+
+    private static SidebarLoader Listing(Func<string[]> ids) => SidebarViewModelTests.Stub with
+    {
+        Playlists = _ => Task.FromResult<EquatableList<Playlist>>([.. ids().Select(id => new Playlist(id, id))]),
+    };
+
+    private static Playlist Saved(string browseId) => new(browseId, browseId);
+
+    [Fact]
+    public async Task TheSidebarLoadsForEachIdentity()
+    {
+        int loads = 0;
+        _sidebar = Listing(() => [$"VL{++loads}"]);
+        ShellViewModel shell = Make();
+        await shell.Loading;
+        Assert.Empty(SidebarIds(shell));
+        SignIn(shell);
+        await shell.Loading;
+        Assert.Equal([Route.LikedMusicBrowseId, "VL1"], SidebarIds(shell));
+        shell.SelectIdentity(Brand);
+        await shell.Loading;
+        Assert.Equal([Route.LikedMusicBrowseId, "VL2"], SidebarIds(shell));
+        await shell.SignOutAsync();
+        await shell.Loading;
+        Assert.Empty(SidebarIds(shell));
+    }
+
+    [Fact]
+    public async Task TheSidebarCanBeRetried()
+    {
+        bool fails = true;
+        _sidebar = SidebarViewModelTests.Stub with
+        {
+            Playlists = _ => fails ? throw new HttpRequestException() : Task.FromResult<EquatableList<Playlist>>([]),
+        };
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        Assert.IsType<SidebarState.Failed>(shell.Sidebar.State);
+        fails = false;
+        shell.RetrySidebar();
+        await shell.Loading;
+        Assert.Equal([Route.LikedMusicBrowseId], SidebarIds(shell));
+    }
+
+    [Fact]
+    public async Task APlaylistSavedOnItsPageShowsInTheSidebarAtOnce()
+    {
+        int loads = 0;
+        _sidebar = Listing(() => ++loads == 1 ? [] : ["VL9"]);
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        await shell.Browse.SetSavedAsync(new MusicItem.PlaylistItem(Saved("VL9")), isSaved: true);
+        await shell.Loading;
+        Assert.Equal([Route.LikedMusicBrowseId, "VL9"], SidebarIds(shell));
+        Assert.Equal(2, loads);
+    }
+
+    [Fact]
+    public async Task ACreatedPlaylistOpensAndReloadsTheLibrary()
+    {
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        LibraryLoadKey before = shell.Browse.Library.LoadKey;
+        Assert.True(await shell.CreatePlaylistAsync(new NewPlaylistDraft("Mix")));
+        Assert.Equal([new Route.Playlist("VLNEW")], shell.Navigation.PathFor(SidebarSection.Home));
+        Assert.Equal("VLNEW", shell.SelectedPlaylistId);
+        Assert.NotEqual(before, shell.Browse.Library.LoadKey);
+        Assert.Contains("VLNEW", SidebarIds(shell));
+    }
+
+    [Theory]
+    [InlineData(RemoteFailure.Transient, true, "The playlist may have been created")]
+    [InlineData(RemoteFailure.Failed, false, "Couldn't create the playlist")]
+    [InlineData(RemoteFailure.SessionEnded, false, null)]
+    public async Task ACreateThatDidNotAnswerWellSaysSo(RemoteFailure failure, bool closes, string? message)
+    {
+        int loads = 0;
+        _sidebar = Listing(() =>
+        {
+            loads++;
+            return [];
+        }) with { Create = _ => throw new RemoteFailureException(failure) };
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        Assert.Equal(closes, await shell.CreatePlaylistAsync(new NewPlaylistDraft("Mix")));
+        await shell.Loading;
+        Assert.Equal(message, _toasts.Message);
+        Assert.Equal(closes ? 2 : 1, loads);
+        Assert.Empty(shell.Navigation.PathFor(SidebarSection.Home));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARemovedPlaylistReloadsTheLibraryOnlyOnSuccess(bool succeeds)
+    {
+        List<string> sent = [];
+        Task Send(string call)
+        {
+            sent.Add(call);
+            return succeeds ? Task.CompletedTask : throw new HttpRequestException();
+        }
+
+        _sidebar = Listing(() => ["VL1", "VL2"]) with { Delete = id => Send("delete " + id), RemoveFromLibrary = id => Send("remove " + id) };
+        ShellViewModel shell = Make(signedIn: true);
+        await shell.Loading;
+        LibraryLoadKey before = shell.Browse.Library.LoadKey;
+        await shell.RemovePlaylistAsync("VL1", deletes: true);
+        await shell.RemovePlaylistAsync("VL2", deletes: false);
+        Assert.Equal(["delete VL1", "remove VL2"], sent);
+        Assert.Equal(succeeds, before != shell.Browse.Library.LoadKey);
+        Assert.Equal(succeeds ? [Route.LikedMusicBrowseId] : [Route.LikedMusicBrowseId, "VL1", "VL2"], SidebarIds(shell));
+    }
+
+    /// <summary>The arrow keys walk through the playlists without stacking a page for each; the macOS <c>ShellView.openPlaylist</c>.</summary>
+    [Fact]
+    public void AKeyReplacesTheOpenPlaylistAndAClickStacksIt()
+    {
+        ShellViewModel shell = Make(signedIn: true);
+        Assert.Null(shell.SelectedPlaylistId);
+        shell.OpenPlaylist("VL1", isFromKeyboard: true);
+        shell.OpenPlaylist("VL2", isFromKeyboard: true);
+        Assert.Equal([new Route.Playlist("VL2")], shell.Navigation.PathFor(SidebarSection.Home));
+        shell.OpenPlaylist("VL3", isFromKeyboard: false);
+        Assert.Equal([new Route.Playlist("VL2"), new Route.Playlist("VL3")], shell.Navigation.PathFor(SidebarSection.Home));
+        shell.Navigation.IsPlayerPagePresented = true;
+        shell.OpenPlaylist("VL3", isFromKeyboard: false);
+        Assert.False(shell.Navigation.IsPlayerPagePresented);
+        Assert.Equal(2, shell.Navigation.PathFor(SidebarSection.Home).Count);
     }
 }

@@ -7,6 +7,7 @@ using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Entity;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Shell;
+using RutaWave.Presentation.Tests.Library;
 using RutaWave.Presentation.Tests.Search;
 using Xunit;
 using static RutaWave.Presentation.Tests.Entity.EntityPages;
@@ -815,8 +816,10 @@ public sealed partial class EntityViewModelTests : IDisposable
         new BrowseLoader((_, _) => throw Failure(), (_, _) => throw Failure()),
         SearchTestLoader.Stub,
         loader,
+        LibraryTestLoader.Stub,
         _toasts,
         Strings,
         () => true,
+        () => null,
         new Preferences(new InMemorySettingsStore()));
 }

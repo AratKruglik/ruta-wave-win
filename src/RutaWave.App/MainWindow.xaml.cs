@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
 using RutaWave.App.Components;
@@ -14,6 +15,7 @@ using RutaWave.App.Localization;
 using RutaWave.App.NowPlaying;
 using RutaWave.App.Platform;
 using RutaWave.App.Shell;
+using RutaWave.App.Theme;
 using RutaWave.App.WebView;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
@@ -25,6 +27,7 @@ using RutaWave.PlayerEngine;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Entity;
+using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -61,6 +64,7 @@ public sealed partial class MainWindow : Window
     private bool _isPlayerAvailable = true;
     private bool _isSignInDialogOpen;
     private bool _isLostChannelDialogOpen;
+    private ContentDialog? _pageDialog;
 
     public MainWindow()
     {
@@ -121,13 +125,18 @@ public sealed partial class MainWindow : Window
                 BrowseLoader.Live(_innerTube),
                 searchLoader,
                 EntityLoader.Live(_innerTube, _innerTube),
+                LibraryLoader.Live(_innerTube, _innerTube),
                 _toasts,
                 _strings,
                 () => _session.State.IsSignedIn,
+                () => _session.Channel?.PageId,
                 preferences,
                 _nowPlaying.Library),
+            new SidebarViewModel(SidebarLoader.Live(_innerTube, _innerTube, _innerTube), () => _session.State.IsSignedIn, _toasts, _strings),
             new SearchFieldViewModel(
-                searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings));
+                searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings),
+            _toasts,
+            _strings);
         _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings, ShowPageDialogAsync, Share);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
@@ -272,6 +281,14 @@ public sealed partial class MainWindow : Window
                     _shell.Navigation.RequestFind();
                     e.Handled = true;
                     break;
+                case VirtualKey.N when !e.KeyStatus.WasKeyDown:
+                    _shell.Navigation.RequestNewPlaylist();
+                    e.Handled = true;
+                    break;
+                case VirtualKey.J when _nowPlaying.Song is not null:
+                    _shell.Navigation.ShowCurrentTrack(_nowPlaying.SourceToReveal);
+                    e.Handled = true;
+                    break;
                 case VirtualKey.L or VirtualKey.E:
                     _shell.Navigation.RequestSearchFocus();
                     e.Handled = true;
@@ -398,6 +415,11 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsStoreUnavailable):
                 UpdateCoveringPanels();
                 break;
+            case nameof(ShellViewModel.ContentGeneration):
+                // It asks about something of the previous identity.
+                _pageDialog?.Hide();
+                _pageDialog = null;
+                break;
         }
     }
 
@@ -482,6 +504,7 @@ public sealed partial class MainWindow : Window
     {
         ContentDialog dialog = make();
         dialog.XamlRoot = RootGrid.XamlRoot;
+        _pageDialog = dialog;
         return dialog;
     });
 
@@ -493,12 +516,34 @@ public sealed partial class MainWindow : Window
         await _dialogGate.WaitAsync();
         try
         {
-            return await make().ShowAsync();
+            ContentDialog dialog = make();
+            dialog.Resources.MergedDictionaries.Add(AccentButtonText());
+            return await dialog.ShowAsync();
         }
         finally
         {
             _ = _dialogGate.Release();
         }
+    }
+
+    // WinUI writes black on the accent button of a dark theme. The button of a dialog looks the colour up in the dialog
+    // and ignores the one of the application. A contrast theme keeps WinUI's own colours, hence its empty dictionary.
+    private static ResourceDictionary AccentButtonText()
+    {
+        Brush text = AppResources.Get<Brush>("TextOnAccentFillColorPrimaryBrush");
+        return new ResourceDictionary
+        {
+            ThemeDictionaries =
+            {
+                ["Default"] = new ResourceDictionary
+                {
+                    ["AccentButtonForeground"] = text,
+                    ["AccentButtonForegroundPointerOver"] = text,
+                    ["AccentButtonForegroundPressed"] = text,
+                },
+                ["HighContrast"] = new ResourceDictionary(),
+            },
+        };
     }
 
 #if DEBUG

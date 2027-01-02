@@ -52,6 +52,7 @@ public sealed partial class EntityViewModel
                 StringKeys.EditPlaylistDetails,
                 EditStep(original.EditsFrom(draft), edits, isUndo: true));
             Retry();
+            _onLibraryChange(new LibraryChange.PlaylistDetails());
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -256,9 +257,17 @@ public sealed partial class EntityViewModel
             return null;
         }
 
-        _ = SendAsync(edits, isUndo ? StringKeys.CouldntUndo : StringKeys.CouldntRedo);
+        _ = ResendDetailsAsync(edits, isUndo ? StringKeys.CouldntUndo : StringKeys.CouldntRedo);
         return EditStep(inverse, edits, !isUndo);
     });
+
+    private async Task ResendDetailsAsync(IReadOnlyList<PlaylistEdit> edits, string failureKey)
+    {
+        if (await SendAsync(edits, failureKey))
+        {
+            _onLibraryChange(new LibraryChange.PlaylistDetails());
+        }
+    }
 
     private async Task<bool> SendAsync(IReadOnlyList<PlaylistEdit> edits, string failureKey)
     {

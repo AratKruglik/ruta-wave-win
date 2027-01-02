@@ -33,6 +33,7 @@ public sealed class InnerTubeException : Exception, IClassifiedFailure
         InnerTubeErrorKind.SessionEnded => RemoteFailure.SessionEnded,
         InnerTubeErrorKind.HttpStatus when StatusCode == 429 => RemoteFailure.RateLimited,
         InnerTubeErrorKind.UnexpectedResponse => RemoteFailure.UnreadableResponse,
+        InnerTubeErrorKind.IdentityChanged => RemoteFailure.IdentityChanged,
         InnerTubeErrorKind.Network => RemoteFailure.Transient,
         InnerTubeErrorKind.HttpStatus when StatusCode >= 500 => RemoteFailure.Transient,
         _ => RemoteFailure.Failed,

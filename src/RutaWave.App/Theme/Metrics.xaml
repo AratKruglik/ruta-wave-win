@@ -34,6 +34,8 @@
     <Thickness x:Key="FocusStrokeThickness">1</Thickness>
 
     <!-- Cards and rows -->
+    <Thickness x:Key="SidebarHeadingMargin">12,16,12,8</Thickness>
+    <Thickness x:Key="SidebarItemMargin">12,0,12,8</Thickness>
     <Thickness x:Key="CardControlMargin">8</Thickness>
     <Thickness x:Key="RowPadding">8,0,8,0</Thickness>
     <!-- The gap after a column; spacing would stay around the columns a row does not use -->
@@ -155,6 +157,9 @@
 
     <!-- Filter field -->
     <x:Double x:Key="FilterFieldWidth">200</x:Double>
+    <x:Double x:Key="SegmentMinWidth">104</x:Double>
+    <x:Double x:Key="PlaylistDialogWidth">420</x:Double>
+    <x:Double x:Key="DialogLineHeight">20</x:Double>
 
     <!-- Breakpoints -->
     <x:Double x:Key="WidePageWidth">1100</x:Double>

@@ -186,7 +186,7 @@ public sealed partial class TrackRow : ItemControl
         Actions!.Visibility = VisibleIf(isShown);
         if (isShown)
         {
-            Actions.Show(track, host);
+            Actions.Show(track, host, _options.ShowMenu);
         }
     }
 

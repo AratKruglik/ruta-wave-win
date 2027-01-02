@@ -13,11 +13,14 @@ public sealed partial class TrackRowActions : UserControl
 {
     private Track? _track;
     private IItemHost? _host;
+    private Action<FrameworkElement>? _showMenu;
 
     public TrackRowActions() => InitializeComponent();
 
-    internal void Show(Track track, IItemHost host)
+    /// <param name="showMenu">Replaces the host's menu of the track.</param>
+    internal void Show(Track track, IItemHost host, Action<FrameworkElement>? showMenu)
     {
+        _showMenu = showMenu;
         if (!ReferenceEquals(_host, host))
         {
             _host = host;
@@ -50,7 +53,7 @@ public sealed partial class TrackRowActions : UserControl
         if (_track is { } track && _host is { } host)
         {
             host.Rate(button, track, rating);
-            Show(track, host);
+            Show(track, host, _showMenu);
         }
     }
 
@@ -59,7 +62,7 @@ public sealed partial class TrackRowActions : UserControl
         if (_track is { } track && _host is { } host)
         {
             host.ToggleSelection(track);
-            Show(track, host);
+            Show(track, host, _showMenu);
         }
     }
 
@@ -69,7 +72,11 @@ public sealed partial class TrackRowActions : UserControl
 
     private void OnMenuClick(object sender, RoutedEventArgs e)
     {
-        if (_track is { } track)
+        if (_showMenu is not null)
+        {
+            _showMenu(MenuButton);
+        }
+        else if (_track is { } track)
         {
             _host?.ShowMenu(MenuButton, new MusicItem.TrackItem(track));
         }
