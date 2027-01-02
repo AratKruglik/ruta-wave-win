@@ -765,6 +765,8 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
     internal void Commit(SongInfo newSong)
     {
+        // YouTube leaves the list out of the address it reports to a guest. Until the next load the page plays the list it was given.
+        newSong = newSong with { PlaylistId = newSong.PlaylistId ?? Target?.PlaylistId };
         Song = newSong;
         Elapsed = 0;
         _committedAtTimestamp = _timeProvider.GetTimestamp();

@@ -33,6 +33,29 @@ public class RecoveryTests
         Assert.Equal(PlaylistId.Create("PL1"), engine.Target?.PlaylistId);
     }
 
+    // YouTube leaves the list out of the address it reports to a guest.
+    [Fact]
+    public void ASongReportedWithoutAListKeepsTheLoadedOne()
+    {
+        var (engine, _, _) = MakeEngine();
+        engine.Target = (VideoId.Create("abc"), PlaylistId.Create("OLAK1"));
+        engine.Commit(MakeSong("abc") with { PlaylistId = null });
+        Assert.Equal(PlaylistId.Create("OLAK1"), engine.Song?.PlaylistId);
+        engine.Commit(MakeSong("next") with { PlaylistId = null });
+        Assert.Equal(PlaylistId.Create("OLAK1"), engine.Song?.PlaylistId);
+        Assert.Equal((VideoId.Create("next"), PlaylistId.Create("OLAK1")), engine.Target);
+    }
+
+    [Fact]
+    public void ATrackLoadedWithoutAListHasNone()
+    {
+        var (engine, _, _) = MakeEngine();
+        engine.Commit(MakeSong("old"));
+        engine.Target = (VideoId.Create("abc"), null);
+        engine.Commit(MakeSong("abc") with { PlaylistId = null });
+        Assert.Null(engine.Song?.PlaylistId);
+    }
+
     [Fact]
     public void ReloadsAreCappedAndUseTheTarget()
     {
