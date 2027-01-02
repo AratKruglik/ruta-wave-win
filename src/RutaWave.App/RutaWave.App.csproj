@@ -45,7 +45,6 @@
   <ItemGroup>
     <Content Include="..\..\assets\icon\RutaWave.ico" Link="Assets\RutaWave.ico" CopyToOutputDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
-    <InternalsVisibleTo Include="RutaWave.App.Tests" />
     <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />

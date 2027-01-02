@@ -11,7 +11,7 @@ namespace RutaWave.App.Platform;
 /// process when a message reaches it in the middle of a layout. Such a wait is not ours to avoid: C#/WinRT takes a lock
 /// whenever an event handler is added, and the finalizer may hold it. WPF's context waits the same way.
 /// </summary>
-internal sealed partial class UiSynchronizationContext : DispatcherQueueSynchronizationContext
+public sealed partial class UiSynchronizationContext : DispatcherQueueSynchronizationContext
 {
     private readonly DispatcherQueue _queue;
 
