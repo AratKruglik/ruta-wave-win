@@ -328,8 +328,8 @@ no acceptable glyph gets a small vector path in the same dictionary.
 | `text.badge.plus` | AddTo | Add to playlist |
 | `minus.circle` | Remove on a circle | remove from queue / playlist |
 | `arrowtriangle.up.fill` / `.down.fill` | CaretSolidUp / CaretSolidDown | chart trend |
-| `bookmark` / `bookmark.fill` | Bookmarks; the filled twin is a drawn path | save to library |
-| `dot.radiowaves.left.and.right` | NetworkTower / Streaming | radio |
+| `bookmark` / `bookmark.fill` | two drawn paths (Bookmarks is a list with a ribbon) | save to library |
+| `dot.radiowaves.left.and.right` | drawn path | radio |
 | `person.badge.plus` | AddFriend | subscribe |
 | `music.note.list` | MusicInfo | Explore tile: New releases |
 | `chart.line.uptrend.xyaxis` | AreaChart | Explore tile: Charts |

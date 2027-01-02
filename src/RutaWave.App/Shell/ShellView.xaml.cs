@@ -5,12 +5,14 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.App.Browse;
+using RutaWave.App.Entity;
 using RutaWave.App.Search;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
+using RutaWave.Presentation.Entity;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -30,14 +32,23 @@ public sealed partial class ShellView : UserControl
     private readonly AccountPanel _accountPanel;
     private readonly Flyout _accountFlyout;
     private readonly PlaybackItemHost _items;
+    private readonly PageContext _pages;
     private readonly Dictionary<SidebarSection, ListViewItem> _rows = [];
     private readonly Dictionary<SidebarSection, (Frame Frame, SectionPages<RoutePage> Pages)> _sections = [];
     private readonly Dictionary<SidebarSection, int> _scrollToTopSeen = [];
     private SidebarSection? _shownSection;
     private SidebarSection? _selectedByList;
 
+    /// <param name="showDialog">Shows a dialog of a page once no other one is open.</param>
+    /// <param name="share">Opens the Windows share dialog with a title and an address.</param>
     public ShellView(
-        ShellViewModel shell, NowPlayingViewModel nowPlaying, ToastCenter toasts, Preferences preferences, IStrings strings)
+        ShellViewModel shell,
+        NowPlayingViewModel nowPlaying,
+        ToastCenter toasts,
+        Preferences preferences,
+        IStrings strings,
+        Func<Func<ContentDialog>, Task<ContentDialogResult>> showDialog,
+        Action<string, Uri> share)
     {
         InitializeComponent();
         _shell = shell;
@@ -45,6 +56,7 @@ public sealed partial class ShellView : UserControl
         _strings = strings;
         GuestPrompt = new GuestPrompt(shell, strings);
         _items = new PlaybackItemHost(nowPlaying, shell.Navigation, GuestPrompt, strings);
+        _pages = new PageContext(_items, nowPlaying, shell.Navigation, toasts, showDialog, share);
         _accountPanel = new AccountPanel(shell, strings);
         _accountFlyout = MakeAccountFlyout(_accountPanel);
         _accountFlyout.Closed += (_, _) => _shell.IsAccountPresented = false;
@@ -364,6 +376,12 @@ public sealed partial class ShellView : UserControl
             return new SearchPage(search, _shell.Navigation, _items);
         }
 
+        // Podcast shows are row 4.14.
+        if (route is not null && route is not Route.Podcast && _shell.Browse.EntityModelFor(route) is { } entity)
+        {
+            return new EntityScreen(entity, route, _pages);
+        }
+
         if (route is null && section.RequiresAccount() && !_shell.IsSignedIn)
         {
             return new MessagePage(
@@ -375,7 +393,7 @@ public sealed partial class ShellView : UserControl
                 _shell.RequestSignIn);
         }
 
-        // Rows 4.9 to 4.11 replace these with the real pages.
+        // Rows 4.10 to 4.14 replace these with the real pages.
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
     }
 

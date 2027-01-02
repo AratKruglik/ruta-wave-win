@@ -24,6 +24,8 @@ public sealed partial class ItemLinks : InlinePanel
     /// <summary>The links match the line they sit in.</summary>
     public string TextStyleKey { get; set; } = "CaptionTextStyle";
 
+    public string TextBrushKey { get; set; } = "TextSecondaryBrush";
+
     internal void Show(EquatableList<ItemRef> refs, string separator, Action<BrowseTarget> open)
     {
         _open = open;
@@ -56,7 +58,7 @@ public sealed partial class ItemLinks : InlinePanel
             Content = MakeText(name),
             Style = AppResources.Style("LinkButtonStyle"),
             // The underline takes it.
-            Foreground = AppResources.Get<Brush>("TextSecondaryBrush"),
+            Foreground = AppResources.Get<Brush>(TextBrushKey),
             AllowFocusOnInteraction = false,
         };
         AutomationProperties.SetName(link, name);
@@ -68,7 +70,7 @@ public sealed partial class ItemLinks : InlinePanel
     {
         Text = text,
         Style = AppResources.Style(TextStyleKey),
-        Foreground = AppResources.Get<Brush>("TextSecondaryBrush"),
+        Foreground = AppResources.Get<Brush>(TextBrushKey),
         TextTrimming = TextTrimming.CharacterEllipsis,
         IsHitTestVisible = false,
     };

@@ -8,6 +8,7 @@ using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Account;
+using RutaWave.Presentation.Tests.Entity;
 using RutaWave.Presentation.Tests.Localization;
 using RutaWave.Presentation.Tests.Search;
 using Xunit;
@@ -59,6 +60,7 @@ public sealed class ShellViewModelTests : IDisposable
             new BrowseStore(
                 new BrowseLoader((_, _) => Task.FromException<ChartsPage>(new HttpRequestException()), (_, _) => throw new NotSupportedException()),
                 SearchTestLoader.Stub,
+                EntityPages.Stub,
                 toasts,
                 strings,
                 () => session.State.IsSignedIn,

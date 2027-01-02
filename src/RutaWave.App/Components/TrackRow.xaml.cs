@@ -1,22 +1,40 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using RutaWave.App.Theme;
 using RutaWave.Music.Catalog;
 using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.NowPlaying;
+using Windows.System;
+using Windows.UI.ViewManagement;
 
 namespace RutaWave.App.Components;
 
 /// <summary>A track in a list. Selection by click, the context menu and dragging are row 4.11.</summary>
 public sealed partial class TrackRow : ItemControl
 {
+    private const string LeavesSpaceTag = "LeavesSpace";
+
+    private static readonly UISettings UiSettings = new();
+
     private Track? _track;
     private MusicItem? _item;
     private TrackRowOptions _options = new(TrackRowDensity.Compact);
 
-    public TrackRow() => InitializeComponent();
+    private bool _isPointerPressed;
+    private long? _lastPointerClick;
+
+    public TrackRow()
+    {
+        InitializeComponent();
+        // The button marks the press as handled.
+        RowButton.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => _isPointerPressed = true), handledEventsToo: true);
+    }
+
+    /// <summary>A row that plays on a double click does nothing on Space, which then plays or pauses as elsewhere.</summary>
+    internal static bool LeavesSpace(object? focused) => focused is Button { Tag: LeavesSpaceTag };
 
     internal void Show(Track track, TrackRowOptions options, IItemHost host)
     {
@@ -24,6 +42,8 @@ public sealed partial class TrackRow : ItemControl
         _track = track;
         _item = new MusicItem.TrackItem(track);
         _options = options;
+        _lastPointerClick = null;
+        RowButton.Tag = options.PlaysOnDoubleClick ? LeavesSpaceTag : null;
 
         bool isNumbered = options.Density == TrackRowDensity.Numbered;
         double thumb = AppResources.Get<double>(isNumbered ? "RowThumbCompactSize" : "RowThumbSize");
@@ -71,7 +91,7 @@ public sealed partial class TrackRow : ItemControl
             return;
         }
 
-        bool isCurrent = host.IsPlaying(item);
+        bool isCurrent = IsCurrent(track, item, host);
         bool isPending = host.IsPending(item);
         bool isLiked = host.IsSignedIn && host.RatingOf(track) == Rating.Like;
         bool isSelected = host.IsSelected(track) == true;
@@ -93,13 +113,15 @@ public sealed partial class TrackRow : ItemControl
     {
         Fade(HoverFill, IsHovering);
         ToolTipService.SetToolTip(RowButton, TitleText.IsTextTrimmed ? TitleText.Text : null);
-        if (_item is { } item && Host is { } host)
+        if (_track is { } track && _item is { } item && Host is { } host)
         {
-            UpdateOverlay(host.IsPlaying(item), host.IsPending(item), host.IsPaused);
+            UpdateOverlay(IsCurrent(track, item, host), host.IsPending(item), host.IsPaused);
         }
 
         UpdateActions();
     }
+
+    private bool IsCurrent(Track track, MusicItem item, IItemHost host) => _options.IsCurrent?.Invoke(track) ?? host.IsPlaying(item);
 
     private void ShowArtists(Track track, IItemHost host)
     {
@@ -184,5 +206,30 @@ public sealed partial class TrackRow : ItemControl
         }
     }
 
-    private void OnRowClick(object sender, RoutedEventArgs e) => Play();
+    private void OnRowClick(object sender, RoutedEventArgs e)
+    {
+        bool isPointer = _isPointerPressed;
+        _isPointerPressed = false;
+        if (!_options.PlaysOnDoubleClick || !isPointer)
+        {
+            Play();
+            return;
+        }
+
+        long now = Environment.TickCount64;
+        bool isDouble = now - _lastPointerClick <= UiSettings.DoubleClickTime;
+        _lastPointerClick = isDouble ? null : now;
+        _ = RowButton.Focus(FocusState.Pointer);
+        if (isDouble)
+        {
+            Play();
+        }
+    }
+
+    private void OnRowPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        // A press that ended outside the row never became a click.
+        _isPointerPressed = false;
+        e.Handled = _options.PlaysOnDoubleClick && e.Key == VirtualKey.Space;
+    }
 }

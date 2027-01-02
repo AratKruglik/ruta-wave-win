@@ -19,6 +19,7 @@
             x:Name="RowButton"
             AllowFocusOnInteraction="False"
             Click="OnRowClick"
+            PreviewKeyDown="OnRowPreviewKeyDown"
             Style="{StaticResource RowButtonStyle}" />
         <!-- No column spacing: it would stay around the columns a row does not use. -->
         <Grid Padding="{StaticResource RowPadding}">

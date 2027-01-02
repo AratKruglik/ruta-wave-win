@@ -69,6 +69,11 @@
                 <GradientStop Offset="0" Color="#FF383838" />
                 <GradientStop Offset="1" Color="#00313131" />
             </LinearGradientBrush>
+            <!-- Behind an artist's name, over the bottom of the photo -->
+            <LinearGradientBrush x:Key="HeroFadeBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#00313131" />
+                <GradientStop Offset="1" Color="{StaticResource ThemeBaseColor}" />
+            </LinearGradientBrush>
             <!-- Over the top of the content, under the title bar's controls -->
             <LinearGradientBrush x:Key="TopScrimBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="{StaticResource ThemeBaseColor}" />
@@ -199,6 +204,7 @@
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="HeaderGradientBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="HeroFadeBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="TopScrimBrush" Color="{ThemeResource SystemColorWindowColor}" />
 
             <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />

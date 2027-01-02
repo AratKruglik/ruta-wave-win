@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
+using RutaWave.App.Components;
 using RutaWave.App.Localization;
 using RutaWave.App.NowPlaying;
 using RutaWave.App.Platform;
@@ -23,6 +24,7 @@ using RutaWave.Music.SharedKernel;
 using RutaWave.PlayerEngine;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
+using RutaWave.Presentation.Entity;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -116,10 +118,17 @@ public sealed partial class MainWindow : Window
             new AccountViewModel(_accountClient.AccountSwitcherAsync, _accountClient.AccountMenuAsync),
             new GuestModel(_accountClient.ConnectAsGuestAsync),
             new BrowseStore(
-                BrowseLoader.Live(_innerTube), searchLoader, _toasts, _strings, () => _session.State.IsSignedIn, preferences),
+                BrowseLoader.Live(_innerTube),
+                searchLoader,
+                EntityLoader.Live(_innerTube, _innerTube),
+                _toasts,
+                _strings,
+                () => _session.State.IsSignedIn,
+                preferences,
+                _nowPlaying.Library),
             new SearchFieldViewModel(
                 searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings));
-        _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings);
+        _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings, ShowPageDialogAsync, Share);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
 
@@ -281,6 +290,7 @@ public sealed partial class MainWindow : Window
     private bool IsNothingFocused() =>
         FocusManager.GetFocusedElement(RootGrid.XamlRoot) is not Control focused
         || ReferenceEquals(focused, InitialFocus)
+        || TrackRow.LeavesSpace(focused)
         || focused is ScrollViewer or Page or Frame or ListViewItem or ListViewBase or ProgressLine;
 
     // ---- Session and player ----
@@ -468,13 +478,22 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private Task<ContentDialogResult> ShowPageDialogAsync(Func<ContentDialog> make) => ShowDialogAsync(() =>
+    {
+        ContentDialog dialog = make();
+        dialog.XamlRoot = RootGrid.XamlRoot;
+        return dialog;
+    });
+
+    private void Share(string title, Uri url) => ShareDialog.Show(WinRT.Interop.WindowNative.GetWindowHandle(this), title, url);
+
     // WinUI shows one dialog at a time and throws for a second one, so they wait for each other.
-    private async Task ShowDialogAsync(Func<ContentDialog> make)
+    private async Task<ContentDialogResult> ShowDialogAsync(Func<ContentDialog> make)
     {
         await _dialogGate.WaitAsync();
         try
         {
-            _ = await make().ShowAsync();
+            return await make().ShowAsync();
         }
         finally
         {
