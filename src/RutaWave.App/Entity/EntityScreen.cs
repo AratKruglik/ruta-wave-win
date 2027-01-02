@@ -23,7 +23,7 @@ using Windows.Foundation;
 namespace RutaWave.App.Entity;
 
 /// <summary>
-/// The page of an album, an artist or a playlist (macOS <c>EntityScreen</c>). The rows of the user's own playlist can be removed and
+/// The page of an album, an artist, a playlist or a podcast (macOS <c>EntityScreen</c>). The rows of the user's own playlist can be removed and
 /// dragged to another place.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI page; leaving the window releases the field.")]
@@ -254,7 +254,9 @@ internal sealed partial class EntityScreen : RoutePage
         }
 
         double left = _scroller.ScrollableHeight - _scroller.VerticalOffset;
-        if (content.Paging == BrowsePaging.Idle && left <= PrefetchRows * RowHeight)
+        // Episode rows differ in height.
+        double row = _model.IsPodcast && _rows.Count > 0 ? _repeater.ActualHeight / _rows.Count : RowHeight;
+        if (content.Paging == BrowsePaging.Idle && left <= PrefetchRows * row)
         {
             _model.LoadMore();
         }
@@ -269,7 +271,7 @@ internal sealed partial class EntityScreen : RoutePage
     /// <summary>Ctrl+F goes to this page's field only while it shows one.</summary>
     private void UpdateFilterOwner()
     {
-        if (_isFollowing && _shownContent is not null && !IsArtist)
+        if (_isFollowing && _shownContent is not null && !IsArtist && !_model.IsPodcast)
         {
             _context.Navigation.SetFilter(_owner);
         }
@@ -317,6 +319,11 @@ internal sealed partial class EntityScreen : RoutePage
             return false;
         }
 
+        if (content.Page is EntityPage.Podcast)
+        {
+            return ScrollToEpisode(_context.NowPlaying.RowToReveal(content.Episodes));
+        }
+
         int index = content.Page switch
         {
             EntityPage.Album { Value.Tracks: var tracks } =>
@@ -333,6 +340,25 @@ internal sealed partial class EntityScreen : RoutePage
         double top = _repeater.TransformToVisual((UIElement)_scroller.Content).TransformPoint(new Point(0, 0)).Y + (index * RowHeight);
         _ = _scroller.ChangeView(
             null, Math.Max(top - ((_scroller.ViewportHeight - RowHeight) / 2), 0), null, !MotionHelper.AreAnimationsEnabled);
+        return true;
+    }
+
+    /// <summary>Episode rows differ in height, so the row is made first and then asked to come into view.</summary>
+    private bool ScrollToEpisode(int? index)
+    {
+        if (index is not { } row)
+        {
+            return false;
+        }
+
+        _scroller.UpdateLayout();
+        UIElement view = _repeater.GetOrCreateElement(row);
+        view.UpdateLayout();
+        view.StartBringIntoView(new BringIntoViewOptions
+        {
+            VerticalAlignmentRatio = 0.5,
+            AnimationDesired = MotionHelper.AreAnimationsEnabled,
+        });
         return true;
     }
 
@@ -361,7 +387,8 @@ internal sealed partial class EntityScreen : RoutePage
                 ShowInstead(
                     new LoadErrorView(
                         Strings.GetString(KeyFor(
-                            StringKeys.CouldntLoadThisAlbum, StringKeys.CouldntLoadThisArtist, StringKeys.CouldntLoadThisPlaylist)),
+                            StringKeys.CouldntLoadThisAlbum, StringKeys.CouldntLoadThisArtist, StringKeys.CouldntLoadThisPlaylist,
+                            StringKeys.CouldntLoadThisPodcast)),
                         Strings,
                         isOnline: true,
                         _model.Retry),
@@ -370,10 +397,11 @@ internal sealed partial class EntityScreen : RoutePage
         }
     }
 
-    private string KeyFor(string album, string artist, string playlist) => _model.Kind switch
+    private string KeyFor(string album, string artist, string playlist, string podcast) => _model.Kind switch
     {
         EntityKind.Album => album,
         EntityKind.Artist => artist,
+        EntityKind.Podcast => podcast,
         _ => playlist,
     };
 
@@ -423,7 +451,9 @@ internal sealed partial class EntityScreen : RoutePage
         StackPanel rows = new();
         for (int i = 0; i < (IsArtist ? ArtistSkeletonRows : SkeletonRows); i++)
         {
-            rows.Children.Add(Skeleton.TrackRow(IsAlbum ? TrackRowDensity.Numbered : TrackRowDensity.Detailed));
+            rows.Children.Add(
+                _model.IsPodcast ? Skeleton.EpisodeRow()
+                : Skeleton.TrackRow(IsAlbum ? TrackRowDensity.Numbered : TrackRowDensity.Detailed));
         }
 
         if (IsArtist)
@@ -453,7 +483,8 @@ internal sealed partial class EntityScreen : RoutePage
         StackPanel stack = PageMessages.Stack("Space12");
         stack.Children.Add(PageMessages.Text(
             Strings.GetString(KeyFor(
-                StringKeys.ThisAlbumIsntAvailable, StringKeys.ThisArtistIsntAvailable, StringKeys.ThisPlaylistIsntAvailable)),
+                StringKeys.ThisAlbumIsntAvailable, StringKeys.ThisArtistIsntAvailable, StringKeys.ThisPlaylistIsntAvailable,
+                StringKeys.ThisPodcastIsntAvailable)),
             "TitleTextStyle",
             "TextPrimaryBrush",
             AutomationHeadingLevel.Level1));
@@ -504,6 +535,9 @@ internal sealed partial class EntityScreen : RoutePage
                 break;
             case EntityPage.Playlist { Value: var playlist }:
                 ShowPlaylist(playlist, content);
+                break;
+            case EntityPage.Podcast { Value: var podcast }:
+                ShowPodcast(podcast, content);
                 break;
             case EntityPage.Artist { Value: var artist }:
                 ShowArtist(artist, content, isNew: old?.Page != content.Page);
@@ -563,6 +597,15 @@ internal sealed partial class EntityScreen : RoutePage
             shelf => _model.CanAddSuggestions ? new SuggestionsView(shelf, _context.Items, _scope, _model.Add) : MakeShelf(shelf));
     }
 
+    private void ShowPodcast(PodcastPage podcast, EntityContent content)
+    {
+        AddListParts();
+        _header.Show(podcast.Header, content.IsSaved, isFiltered: false, IsHeaderWide);
+        _rows.Show([.. content.Episodes]);
+        _footer.Show(content.Paging);
+        ShowNote(content.Episodes.Count == 0 && content.Paging == BrowsePaging.Done ? MakeNote(StringKeys.ThisPodcastHasNoEpisodes) : null);
+    }
+
     private void ShowArtist(ArtistPage artist, EntityContent content, bool isNew)
     {
         if (!isNew)
@@ -607,8 +650,15 @@ internal sealed partial class EntityScreen : RoutePage
 
     private string? PlaylistId => _model.Kind is EntityKind.Playlist { BrowseId: var browseId } ? browseId : null;
 
-    private TrackRow ShowRow(object data, ItemViewPool pool)
+    private UIElement ShowRow(object data, ItemViewPool pool)
     {
+        if (data is Episode episode)
+        {
+            EpisodeRow episodeRow = pool.Take<EpisodeRow>();
+            episodeRow.Show(episode, _context.Items);
+            return episodeRow;
+        }
+
         (string key, Track song, int? number) = (TrackEntry)data;
         bool canEdit = !IsAlbum && _model.CanEdit;
         TrackRow row = pool.Take<TrackRow>();

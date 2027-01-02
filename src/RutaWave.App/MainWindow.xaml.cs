@@ -99,6 +99,14 @@ public sealed partial class MainWindow : Window
                 _ => Rating.Indifferent,
             }),
         };
+        _player.UsePodcastParticipantAsArtist = preferences.UsePodcastParticipantAsArtist;
+        preferences.Changed += (_, key) =>
+        {
+            if (key == Preferences.Keys.UsePodcastParticipantAsArtist)
+            {
+                _player.UsePodcastParticipantAsArtist = preferences.UsePodcastParticipantAsArtist;
+            }
+        };
         _identity = _session.Identity;
         _nowPlaying = new NowPlayingViewModel(
             _player,
@@ -333,6 +341,10 @@ public sealed partial class MainWindow : Window
                     break;
                 case VirtualKey.L or VirtualKey.E:
                     _shell.Navigation.RequestSearchFocus();
+                    e.Handled = true;
+                    break;
+                case >= VirtualKey.Number1 and <= VirtualKey.Number4:
+                    _shell.Navigation.Select(SidebarSections.All.Single(section => section.ShortcutDigit() == (char)e.Key));
                     e.Handled = true;
                     break;
             }

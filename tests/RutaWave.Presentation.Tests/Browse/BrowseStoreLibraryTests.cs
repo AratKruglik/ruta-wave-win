@@ -222,4 +222,33 @@ public sealed class BrowseStoreLibraryTests : IDisposable
         store.PlaylistRemoved("VLPL1", isDeleted: true);
         Assert.Empty(Assert.IsType<LibraryState.Loaded>(store.Library.State).Content.Items);
     }
+
+    [Fact]
+    public void AChangeInTheLibraryReloadsThePodcasts()
+    {
+        BrowseStore store = Store();
+        int key = store.Podcasts.LoadKey;
+        SetSaved(store, new MusicItem.PlaylistItem(Playlist), true);
+        Assert.NotEqual(key, store.Podcasts.LoadKey);
+    }
+
+    [Fact]
+    public void AnAccountSwitchStartsThePodcastsAgain()
+    {
+        int loads = 0;
+        BrowseStore store = Store(library: LibraryTestLoader.Stub with
+        {
+            EpisodesForLater = _ =>
+            {
+                loads++;
+                return Task.FromResult(new Page<Episode>([], null));
+            },
+        });
+        PodcastsViewModel old = store.Podcasts;
+        store.Reset();
+        Assert.NotSame(old, store.Podcasts);
+        _ = old.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+        _context.Drain();
+        Assert.Equal(0, loads);
+    }
 }

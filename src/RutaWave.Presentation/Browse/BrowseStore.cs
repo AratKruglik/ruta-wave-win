@@ -59,6 +59,7 @@ public sealed class BrowseStore
         Explore = MakeModel(new BrowseSource.Target(BrowseTarget.Explore));
         Library = MakeLibrary();
         History = MakeHistory();
+        Podcasts = new PodcastsViewModel(_libraryLoader);
     }
 
     /// <summary>The user's playlists changed elsewhere than in the sidebar.</summary>
@@ -71,6 +72,8 @@ public sealed class BrowseStore
     public LibraryViewModel Library { get; private set; }
 
     public HistoryViewModel History { get; private set; }
+
+    public PodcastsViewModel Podcasts { get; private set; }
 
     public bool IsReady { get; private set; } = true;
 
@@ -116,8 +119,12 @@ public sealed class BrowseStore
         LibraryChanged();
     }
 
-    /// <summary>Reloads the Library section on screen after a playlist or album was saved, removed, created or deleted.</summary>
-    public void LibraryChanged() => Library.Invalidate();
+    /// <summary>Reloads the Library section and the podcasts on screen after something was saved, removed, created or deleted.</summary>
+    public void LibraryChanged()
+    {
+        Library.Invalidate();
+        Podcasts.Invalidate();
+    }
 
     /// <summary>Saves or removes the item of an album or playlist card, then keeps the sidebar, Library and open pages in step.</summary>
     public async Task SetSavedAsync(MusicItem item, bool isSaved)
@@ -217,6 +224,7 @@ public sealed class BrowseStore
 
         Library.CancelInFlight();
         History.CancelInFlight();
+        Podcasts.CancelInFlight();
         _routeModels.Clear();
         _searchModels.Clear();
         _entityModels.Clear();
@@ -227,6 +235,7 @@ public sealed class BrowseStore
         Explore = MakeModel(new BrowseSource.Target(BrowseTarget.Explore));
         Library = MakeLibrary();
         History = MakeHistory();
+        Podcasts = new PodcastsViewModel(_libraryLoader);
     }
 
     private void Apply(LibraryChange change)

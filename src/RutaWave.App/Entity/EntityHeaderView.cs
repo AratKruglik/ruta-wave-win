@@ -17,7 +17,7 @@ using Windows.System;
 
 namespace RutaWave.App.Entity;
 
-/// <summary>The header of an album or a playlist: cover, names, description and the actions (macOS <c>EntityHeader</c>).</summary>
+/// <summary>The header of an album, a playlist or a podcast: cover, names, description and the actions (macOS <c>EntityHeader</c>).</summary>
 internal sealed partial class EntityHeaderView : UserControl
 {
     private readonly EntityViewModel _model;
@@ -59,7 +59,10 @@ internal sealed partial class EntityHeaderView : UserControl
         _ => null,
     };
 
-    private bool IsCurrentPage => PageItem is { } item && NowPlaying.IsPlaying(item);
+    /// <summary>A show has no list that plays, so it is current while one of its listed episodes plays.</summary>
+    private bool IsCurrentPage => _model is { IsPodcast: true, State: EntityState.Loaded { Content.Episodes: var episodes } }
+        ? episodes.Any(episode => NowPlaying.IsPlaying(new MusicItem.EpisodeItem(episode)))
+        : PageItem is { } item && NowPlaying.IsPlaying(item);
 
     /// <summary>The header before the answer.</summary>
     public static Grid Placeholder(bool isWide)
@@ -165,7 +168,7 @@ internal sealed partial class EntityHeaderView : UserControl
 
     private void UpdatePlayback()
     {
-        if (_play is null || _shuffle is null)
+        if (_play is null)
         {
             return;
         }
@@ -173,8 +176,16 @@ internal sealed partial class EntityHeaderView : UserControl
         bool isCurrent = IsCurrentPage;
         bool showsPause = isCurrent && !NowPlaying.ShowsPlay;
         ((FontIcon)_play.Content).Glyph = AppResources.Get<string>(showsPause ? "IconPauseGlyph" : "IconPlayGlyph");
-        AutomationProperties.SetName(_play, Strings.GetString(showsPause ? StringKeys.Pause : StringKeys.Play));
-        ToolTipService.SetToolTip(_play, Strings.GetString(showsPause ? StringKeys.Pause : StringKeys.PlayOptionClickToShuffle));
+        AutomationProperties.SetName(
+            _play, Strings.GetString(showsPause ? StringKeys.Pause : _model.IsPodcast ? StringKeys.PlayLatest : StringKeys.Play));
+        ToolTipService.SetToolTip(
+            _play,
+            Strings.GetString(
+                showsPause ? StringKeys.Pause : _model.IsPodcast ? StringKeys.PlayLatest : StringKeys.PlayOptionClickToShuffle));
+        if (_shuffle is null)
+        {
+            return;
+        }
 
         // Mirrors the bar while this page plays.
         bool isShuffled = isCurrent && NowPlaying.IsShuffled;
@@ -246,7 +257,9 @@ internal sealed partial class EntityHeaderView : UserControl
         double side = CoverSide(_isWide);
         _cover!.Show(
             header.ThumbnailUrl, side, side, AppResources.Get<double>("RadiusCover"),
-            placeholderKey: _model.IsLikedMusic ? "IconHeartFillPathData" : "IconMusicNotePathData");
+            placeholderKey: _model.IsPodcast ? "IconMicrophonePathData"
+                : _model.IsLikedMusic ? "IconHeartFillPathData"
+                : "IconMusicNotePathData");
     }
 
     private static InlinePanel MakeTitle(PageHeader header)
@@ -285,24 +298,37 @@ internal sealed partial class EntityHeaderView : UserControl
             AllowFocusOnInteraction = false,
         };
         _play.Click += (_, _) => Play();
-        _shuffle = new ActionPill(Shuffle);
         _save = new ActionPill(Save);
-        List<FrameworkElement> buttons = [_play, _shuffle, _save];
+        List<FrameworkElement> buttons = [_play];
+        if (!_model.IsPodcast)
+        {
+            _shuffle = new ActionPill(Shuffle);
+            buttons.Add(_shuffle);
+        }
+
+        buttons.Add(_save);
         if (_model.ShareUrl is { } url)
         {
             buttons.Add(PageActions.CopyLinkButton(url, _context));
         }
 
-        buttons.Add(PageActions.MoreButton(
-            _context,
-            () => PageItem,
-            () => new MenuRequest(new ItemPlace.EntityHeader(_model.CanEdit, _isFiltered), OnMenuAction)));
-        return new ActionRow(buttons, _filter, wraps: true) { Margin = new Thickness(0, AppResources.Get<double>("Space8"), 0, 0) };
+        if (!_model.IsPodcast)
+        {
+            buttons.Add(PageActions.MoreButton(
+                _context,
+                () => PageItem,
+                () => new MenuRequest(new ItemPlace.EntityHeader(_model.CanEdit, _isFiltered), OnMenuAction)));
+        }
+
+        return new ActionRow(buttons, _model.IsPodcast ? null : _filter, wraps: true)
+        {
+            Margin = new Thickness(0, AppResources.Get<double>("Space8"), 0, 0),
+        };
     }
 
     private void Play()
     {
-        bool shuffles = ModifierKeys.IsDown(VirtualKey.Menu);
+        bool shuffles = !_model.IsPodcast && ModifierKeys.IsDown(VirtualKey.Menu);
         if (IsCurrentPage && !shuffles)
         {
             NowPlaying.TogglePlay();
@@ -327,7 +353,8 @@ internal sealed partial class EntityHeaderView : UserControl
 
     private void Save()
     {
-        if (_context.Items.AllowsAccountAction(_save!, StringKeys.SignInToSaveToYourLibrary))
+        string reason = _model.IsPodcast ? StringKeys.SignInToSavePodcasts : StringKeys.SignInToSaveToYourLibrary;
+        if (_context.Items.AllowsAccountAction(_save!, reason))
         {
             _model.ToggleSaved();
         }
