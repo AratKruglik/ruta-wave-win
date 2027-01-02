@@ -7,14 +7,17 @@ using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using RutaWave.App.Components;
 using RutaWave.App.Shell;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace RutaWave.App.NowPlaying;
 
@@ -29,6 +32,7 @@ public sealed partial class PlayerBarView : UserControl
     private NowPlayingViewModel _nowPlaying = null!;
     private NavigationModel _navigation = null!;
     private Preferences _preferences = null!;
+    private PlaybackItemHost _items = null!;
     private GuestPrompt _guestPrompt = null!;
     private IStrings _strings = null!;
     private PlayerBarContent? _content;
@@ -50,8 +54,14 @@ public sealed partial class PlayerBarView : UserControl
     }
 
     internal void Attach(
-        NowPlayingViewModel nowPlaying, NavigationModel navigation, Preferences preferences, GuestPrompt guestPrompt, IStrings strings)
+        NowPlayingViewModel nowPlaying,
+        NavigationModel navigation,
+        Preferences preferences,
+        PlaybackItemHost items,
+        GuestPrompt guestPrompt,
+        IStrings strings)
     {
+        _items = items;
         _nowPlaying = nowPlaying;
         _navigation = navigation;
         _preferences = preferences;
@@ -188,16 +198,16 @@ public sealed partial class PlayerBarView : UserControl
         RepeatMode mode = _nowPlaying.RepeatMode;
         RepeatButton.IsChecked = mode != RepeatMode.Off;
         RepeatIcon.Glyph = AppResources.Get<string>(mode == RepeatMode.One ? "IconRepeatOneGlyph" : "IconRepeatAllGlyph");
-        AutomationProperties.SetItemStatus(RepeatButton, RepeatValue);
+        AutomationProperties.SetItemStatus(RepeatButton, _strings.GetString(RepeatValueKey));
         ShuffleButton.IsChecked = _nowPlaying.IsShuffled;
     }
 
-    private string RepeatValue => _strings.GetString(_nowPlaying.RepeatMode switch
+    private string RepeatValueKey => _nowPlaying.RepeatMode switch
     {
         RepeatMode.All => StringKeys.All,
         RepeatMode.One => StringKeys.One,
         _ => StringKeys.Off,
-    });
+    };
 
     private void UpdateContent()
     {
@@ -294,40 +304,58 @@ public sealed partial class PlayerBarView : UserControl
 
     private bool CanCancelHeldStart => _nowPlaying.IsStartHeld && _preferences.ResumeAfterCall;
 
-    private void OnMoreMenuOpening(object? sender, object e)
+    private MusicItem.TrackItem? CurrentItem => _nowPlaying.Song is { } song && !_nowPlaying.IsAd
+        ? new MusicItem.TrackItem(new Track(
+            song.VideoId,
+            song.Title,
+            PlaylistId: song.PlaylistId,
+            Artists: _nowPlaying.CurrentDetails?.Artists ?? [],
+            Album: _nowPlaying.CurrentDetails?.Album,
+            IsVideo: _nowPlaying.CurrentDetails?.IsVideo ?? false))
+        : null;
+
+    private void OnMoreClick(object sender, RoutedEventArgs e) => _items.ShowPlayerBarMenu(
+        MoreButton,
+        CurrentItem,
+        new PlayerBarMenuState(_nowPlaying.PendingItem is not null, _isCompact, CanCancelHeldStart, RepeatValueKey, _nowPlaying.IsShuffled),
+        OnMenuAction);
+
+    private void OnMenuAction(ItemAction action)
     {
-        // The item's own actions are row 4.11.
-        MoreMenu.Items.Clear();
-        if (_nowPlaying.PendingItem is null)
+        switch (action)
         {
-            AddMenuItem(StringKeys.OpenPlayerPage, () => _navigation.IsPlayerPagePresented = true);
-            if (_isCompact)
-            {
-                MoreMenu.Items.Add(new MenuFlyoutSeparator());
-                AddMenuItem(StringKeys.Repeat, _nowPlaying.CycleRepeat).KeyboardAcceleratorTextOverride = RepeatValue;
-                ToggleMenuFlyoutItem shuffle = new() { Text = _strings.GetString(StringKeys.Shuffle), IsChecked = _nowPlaying.IsShuffled };
-                shuffle.Click += (_, _) => _nowPlaying.ToggleShuffle();
-                MoreMenu.Items.Add(shuffle);
-            }
-        }
-
-        if (CanCancelHeldStart)
-        {
-            if (MoreMenu.Items.Count > 0)
-            {
-                MoreMenu.Items.Add(new MenuFlyoutSeparator());
-            }
-
-            AddMenuItem(StringKeys.DontPlayAfterTheCall, () => _nowPlaying.Perform(new PlayerCommand.Pause()));
+            case ItemAction.OpenPlayerPage:
+                _navigation.IsPlayerPagePresented = true;
+                break;
+            case ItemAction.Repeat:
+                _nowPlaying.CycleRepeat();
+                break;
+            case ItemAction.ToggleShuffle:
+                _nowPlaying.ToggleShuffle();
+                break;
+            case ItemAction.CancelHeldStart:
+                _nowPlaying.Perform(new PlayerCommand.Pause());
+                break;
         }
     }
 
-    private MenuFlyoutItem AddMenuItem(string key, Action run)
+    // ---- Songs dropped on the bar play next ----
+
+    private void OnDragOver(object sender, DragEventArgs e)
     {
-        MenuFlyoutItem item = new() { Text = _strings.GetString(key) };
-        item.Click += (_, _) => run();
-        MoreMenu.Items.Add(item);
-        return item;
+        if (ItemDrag.Hovering(e) is not null && _nowPlaying.CanEditQueue)
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = _strings.GetString(StringKeys.PlayNext);
+        }
+    }
+
+    private async void OnDrop(object sender, DragEventArgs e)
+    {
+        if (await ItemDrag.ReadAsync(e) is { } drag)
+        {
+            _ = _nowPlaying.Enqueue([drag], playNext: true);
+        }
     }
 
     // ---- Input ----

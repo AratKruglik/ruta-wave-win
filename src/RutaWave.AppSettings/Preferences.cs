@@ -40,6 +40,7 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         public const string StartingPage = "startingPage";
         public const string AlwaysOnTop = "alwaysOnTop";
         public const string ShowDislikeButton = "showDislikeButton";
+        public const string SelectionTipDismissed = "selectionTipDismissed";
         public const string KaraokeEnabled = "karaokeEnabled";
         public const string UsePodcastParticipantAsArtist = "usePodcastParticipantAsArtist";
         public const string ShowMenuBarExtra = "showMenuBarExtra";
@@ -296,6 +297,13 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
     {
         get => GetBool(Keys.ShowDislikeButton, defaultValue: true);
         set => SetBool(Keys.ShowDislikeButton, value);
+    }
+
+    /// <summary>The hint about selecting and dragging several tracks was closed.</summary>
+    public bool SelectionTipDismissed
+    {
+        get => GetBool(Keys.SelectionTipDismissed, defaultValue: false);
+        set => SetBool(Keys.SelectionTipDismissed, value);
     }
 
     /// <summary>Highlights the sung word in timed lyrics. Experimental, so off until switched on in Settings.</summary>

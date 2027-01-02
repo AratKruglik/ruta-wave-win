@@ -142,7 +142,7 @@ public class RecoveryTests
         engine.Commit(MakeSong());
         Assert.Null(engine.Handle(new BridgeMessage.Song(MakeSong(), null)));
         engine.ResumeAt = 42;
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         _ = engine.Handle(new BridgeMessage.Song(MakeSong(), null));
         Assert.True(await enumerator.MoveNextAsync());
@@ -300,7 +300,7 @@ public class RecoveryTests
             new(VideoId.Create("ghi"), "T3", "A3", null, 100, IsCurrent: false),
         ]), 0));
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
 
         int navsBefore = factory.Last.Navigations.Count;

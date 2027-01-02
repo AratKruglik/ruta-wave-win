@@ -9,18 +9,24 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RutaWave.App.Components;
 using RutaWave.App.Theme;
+using RutaWave.Music.Catalog;
+using RutaWave.Music.Library;
+using RutaWave.Music.SharedKernel;
 using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Shell;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.System;
 
 namespace RutaWave.App.Shell;
 
 /// <summary>
 /// The sections and the user's playlists (macOS <c>SidebarView</c>). The arrow keys walk through both as through one list.
-/// The context menu and dropping songs on a playlist are row 4.11.
+/// Songs dropped on a playlist are added to it, on Liked music they are liked.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Close cancels the lookup.")]
 public sealed partial class SidebarView : UserControl
@@ -36,13 +42,20 @@ public sealed partial class SidebarView : UserControl
     private readonly ObservableCollection<object> _playlists = [];
 
     private Dictionary<string, SidebarPlaylistRow> _rows = [];
+    /// <summary>The containers that already have the menu and take drops: the list uses them again for other playlists.</summary>
+    private readonly HashSet<ListViewItem> _prepared = [];
+
+    private ListViewItem? _dropTarget;
     private ShellViewModel _shell = null!;
+    private NowPlayingViewModel _nowPlaying = null!;
+    private IItemHost _items = null!;
     private IStrings _strings = null!;
     private GuestPrompt _guestPrompt = null!;
     private Func<Func<ContentDialog>, Task<ContentDialogResult>> _showDialog = null!;
     private LibraryViewModel? _library;
     private CancellationTokenSource? _prefetch;
     private string? _prefetched;
+    private CancellationTokenSource? _hover;
 
     /// <summary>A section or a browse id that the list has just opened itself.</summary>
     private object? _openedByList;
@@ -61,9 +74,16 @@ public sealed partial class SidebarView : UserControl
     private object? ExpectedPlaylist => _shell.SelectedPlaylistId is { } browseId && _rows.ContainsKey(browseId) ? browseId : null;
 
     internal void Attach(
-        ShellViewModel shell, IStrings strings, GuestPrompt guestPrompt, Func<Func<ContentDialog>, Task<ContentDialogResult>> showDialog)
+        ShellViewModel shell,
+        NowPlayingViewModel nowPlaying,
+        IItemHost items,
+        IStrings strings,
+        GuestPrompt guestPrompt,
+        Func<Func<ContentDialog>, Task<ContentDialogResult>> showDialog)
     {
         _shell = shell;
+        _nowPlaying = nowPlaying;
+        _items = items;
         _strings = strings;
         _guestPrompt = guestPrompt;
         _showDialog = showDialog;
@@ -89,6 +109,7 @@ public sealed partial class SidebarView : UserControl
     public void Close()
     {
         _prefetch?.Cancel();
+        _hover?.Cancel();
         _shell.PropertyChanged -= OnShellChanged;
         _shell.Sidebar.PropertyChanged -= OnModelChanged;
         _library?.PropertyChanged -= OnLibraryChanged;
@@ -295,7 +316,7 @@ public sealed partial class SidebarView : UserControl
         if (e.Key == VirtualKey.Delete && ExpectedPlaylist is string browseId && browseId != Route.LikedMusicBrowseId)
         {
             e.Handled = true;
-            _ = RemoveAsync(browseId, _rows[browseId].Title);
+            _ = RemoveAsync(browseId, _rows[browseId].Title, asksAlways: true);
         }
     }
 
@@ -344,6 +365,130 @@ public sealed partial class SidebarView : UserControl
             AutomationProperties.SetName(container, row.Subtitle is null ? row.Title : $"{row.Title}, {row.Subtitle}");
             ToolTipService.SetToolTip(container, row.Title);
             SetReachable(container);
+            if (_prepared.Add(container))
+            {
+                Prepare(container);
+            }
+        }
+    }
+
+    // ---- The menu and drops ----
+
+    private void Prepare(ListViewItem container)
+    {
+        ItemMenuFlyout.OnContextRequested(container, position =>
+        {
+            if (RowOf(container) is { } row)
+            {
+                string browseId = row.Playlist.BrowseId;
+                _items.ShowMenu(container, new MusicItem.PlaylistItem(row.Playlist), new MenuRequest(
+                    new ItemPlace.SidebarPlaylist(_shell.Sidebar.OwnershipOf(browseId)), action => OnMenuAction(action, row), position));
+            }
+        });
+        // By the time the menu opens the owner is usually known.
+        container.PointerEntered += (_, _) =>
+        {
+            StopHover();
+            if (RowOf(container) is { } row)
+            {
+                _hover = new CancellationTokenSource();
+                _ = PrefetchOwnershipAsync(row.Playlist.BrowseId, _hover.Token);
+            }
+        };
+        container.PointerExited += (_, _) => StopHover();
+    }
+
+    /// <summary>The list takes the drop for its rows: it turns <see cref="UIElement.AllowDrop"/> of a container off again.</summary>
+    private void OnPlaylistDragOver(object sender, DragEventArgs e)
+    {
+        ListViewItem? target = ContainerUnder(e);
+        if (target is not null && RowOf(target) is { } row && ItemDrag.Hovering(e) is { } drag
+            && _shell.Sidebar.SongsToDrop(drag, row.Playlist.BrowseId).Count > 0)
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = row.Title;
+        }
+        else
+        {
+            target = null;
+        }
+
+        ShowDropTarget(target);
+    }
+
+    private void OnPlaylistDragLeave(object sender, DragEventArgs e) => ShowDropTarget(null);
+
+    private async void OnPlaylistDrop(object sender, DragEventArgs e)
+    {
+        ShowDropTarget(null);
+        // Read first: the list may use the container for another playlist meanwhile.
+        if (ContainerUnder(e) is { } target && RowOf(target) is { Playlist.BrowseId: var browseId }
+            && await ItemDrag.ReadAsync(e) is { } drag)
+        {
+            Add(_shell.Sidebar.SongsToDrop(drag, browseId), browseId);
+        }
+    }
+
+    private ListViewItem? ContainerUnder(DragEventArgs e) => _prepared.FirstOrDefault(container =>
+        container.IsLoaded && new Rect(0, 0, container.ActualWidth, container.ActualHeight).Contains(e.GetPosition(container)));
+
+    private void ShowDropTarget(ListViewItem? target)
+    {
+        if (ReferenceEquals(_dropTarget, target))
+        {
+            return;
+        }
+
+        if (_dropTarget is { } last)
+        {
+            _ = VisualStateManager.GoToState(last, last.IsSelected ? "Selected" : "Normal", useTransitions: true);
+        }
+
+        _dropTarget = target;
+        if (target is not null)
+        {
+            _ = VisualStateManager.GoToState(target, target.IsSelected ? "PointerOverSelected" : "PointerOver", useTransitions: true);
+        }
+    }
+
+    private SidebarPlaylistRow? RowOf(ListViewItem container) =>
+        PlaylistList.ItemFromContainer(container) is string browseId ? _rows.GetValueOrDefault(browseId) : null;
+
+    private void StopHover()
+    {
+        _hover?.Cancel();
+        _hover?.Dispose();
+        _hover = null;
+    }
+
+    private void Add(IReadOnlyList<VideoId> songs, string browseId)
+    {
+        if (songs.Count == 0)
+        {
+            return;
+        }
+
+        if (browseId == Route.LikedMusicBrowseId)
+        {
+            _nowPlaying.RateAll(Rating.Like, _ => Task.FromResult(new RateAllList([.. songs])));
+        }
+        else
+        {
+            _ = _shell.Sidebar.AddAsync(songs, browseId);
+        }
+    }
+
+    private void OnMenuAction(ItemAction action, SidebarPlaylistRow row)
+    {
+        string browseId = row.Playlist.BrowseId;
+        switch (action)
+        {
+            case ItemAction.DeletePlaylist or ItemAction.RemoveOrDeletePlaylist:
+                _ = RemoveAsync(browseId, row.Title, asksAlways: false);
+                break;
+            case ItemAction.RemovePlaylist:
+                _ = _shell.RemovePlaylistAsync(browseId, deletes: false);
+                break;
         }
     }
 
@@ -421,7 +566,8 @@ public sealed partial class SidebarView : UserControl
         }
     }
 
-    private async Task RemoveAsync(string browseId, string title)
+    /// <param name="asksAlways">Removing someone else's playlist, which can be saved again, is confirmed too.</param>
+    private async Task RemoveAsync(string browseId, string title, bool asksAlways)
     {
         if (_isRemoving)
         {
@@ -434,6 +580,12 @@ public sealed partial class SidebarView : UserControl
             int generation = _shell.ContentGeneration;
             if (await _shell.Sidebar.ResolveRemovalAsync(browseId) is not { } deletes || generation != _shell.ContentGeneration)
             {
+                return;
+            }
+
+            if (!deletes && !asksAlways)
+            {
+                await _shell.RemovePlaylistAsync(browseId, deletes: false);
                 return;
             }
 

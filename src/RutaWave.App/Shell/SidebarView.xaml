@@ -7,6 +7,10 @@
     <ListView
         x:Name="PlaylistList"
         ContainerContentChanging="OnPlaylistContainerChanging"
+        AllowDrop="True"
+        DragLeave="OnPlaylistDragLeave"
+        DragOver="OnPlaylistDragOver"
+        Drop="OnPlaylistDrop"
         IsItemClickEnabled="True"
         ItemClick="OnPlaylistClick"
         ItemContainerStyle="{StaticResource SidebarListViewItemStyle}"

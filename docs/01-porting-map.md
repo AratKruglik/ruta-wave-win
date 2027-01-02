@@ -323,10 +323,12 @@ no acceptable glyph gets a small vector path in the same dictionary.
 | `music.mic` | Microphone (with a note path if needed) | Lyrics |
 | `waveform` | three animated bars (drawn, §3.4) | now playing |
 | `square` / `checkmark.square.fill` | Checkbox / CheckboxComposite | row checkbox |
-| `text.line.first.and.arrowtriangle.forward` | drawn path | Play next |
-| `text.line.last.and.arrowtriangle.forward` | drawn path | Add to queue |
-| `text.badge.plus` | AddTo | Add to playlist |
-| `minus.circle` | Remove on a circle | remove from queue / playlist |
+| `text.line.first.and.arrowtriangle.forward` | Next | Play next |
+| `text.line.last.and.arrowtriangle.forward` | BulletedList | Add to queue |
+| `text.badge.plus` | Add | Add to playlist |
+| `minus.circle` | Remove | remove from queue / playlist / history |
+| `square.and.arrow.up` | Share | Share |
+| `pencil` | Edit | Edit playlist |
 | `arrowtriangle.up.fill` / `.down.fill` | CaretSolidUp / CaretSolidDown | chart trend |
 | `bookmark` / `bookmark.fill` | two drawn paths (Bookmarks is a list with a ribbon) | save to library |
 | `dot.radiowaves.left.and.right` | drawn path | radio |
@@ -799,6 +801,11 @@ One builder for every ⋯ button and every right-click
 | Episode | Play, Copy link, Share |
 | Link tile | Open |
 
+A playlist in the sidebar: Play, Shuffle, Play next, Add to queue, Copy link,
+Share, then "Delete playlist…" (own), "Remove from library" (someone else's) or
+"Remove from library or delete…" (owner not known yet); none of the three for
+Liked music.
+
 Queue-changing items are disabled while the queue is locked (ad, player not
 ready). Account-only actions stay visible for guests and open the sign-in
 flyout.
@@ -810,7 +817,8 @@ macOS: `App/Components/TrackDrag.swift`.
 - Payload: video ids, or a playlist id, plus the source playlist and row ids
   for rows of an own playlist; max 500 rows; ids validated on drop.
 - A private in-app data format, plus the `music.youtube.com` link as a web
-  link and as text for other apps.
+  link and as text for other apps. Any app can read every format of a drag, so
+  the private one carries a random token and the payload stays in the process.
 - Sources: track rows (a selected row drags the whole selection), cards.
   Episodes do not drag.
 - Targets: sidebar playlist (add / like), player bar (play next), Up next

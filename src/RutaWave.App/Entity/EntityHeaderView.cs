@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -15,7 +14,6 @@ using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.NowPlaying;
 using Windows.System;
-using Windows.UI.Core;
 
 namespace RutaWave.App.Entity;
 
@@ -295,15 +293,16 @@ internal sealed partial class EntityHeaderView : UserControl
             buttons.Add(PageActions.CopyLinkButton(url, _context));
         }
 
-        Button? more = null;
-        more = PageActions.MoreButton(_context, menu => FillMenu(menu, more!));
-        buttons.Add(more);
+        buttons.Add(PageActions.MoreButton(
+            _context,
+            () => PageItem,
+            () => new MenuRequest(new ItemPlace.EntityHeader(_model.CanEdit, _isFiltered), OnMenuAction)));
         return new ActionRow(buttons, _filter, wraps: true) { Margin = new Thickness(0, AppResources.Get<double>("Space8"), 0, 0) };
     }
 
     private void Play()
     {
-        bool shuffles = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down);
+        bool shuffles = ModifierKeys.IsDown(VirtualKey.Menu);
         if (IsCurrentPage && !shuffles)
         {
             NowPlaying.TogglePlay();
@@ -336,42 +335,19 @@ internal sealed partial class EntityHeaderView : UserControl
 
     // ---- The ⋯ menu ----
 
-    private void FillMenu(MenuFlyout menu, Button anchor)
+    private void OnMenuAction(ItemAction action)
     {
-        if (PageItem is not { } item)
+        switch (action)
         {
-            return;
-        }
-
-        bool canQueue = NowPlaying.CanEditQueue;
-        menu.AddItem(Strings.GetString(StringKeys.PlayNext), () => NowPlaying.Enqueue(item, playNext: true), canQueue);
-        menu.AddItem(Strings.GetString(StringKeys.AddToQueue), () => NowPlaying.Enqueue(item, playNext: false), canQueue);
-        if (!_isFiltered)
-        {
-            menu.AddItem(Strings.GetString(StringKeys.LikeAll), () =>
-            {
-                if (_context.Items.AllowsAccountAction(anchor, StringKeys.SignInToLikeSongs))
-                {
-                    RateAll(Rating.Like);
-                }
-            });
-            menu.AddItem(Strings.GetString(StringKeys.DislikeAll), () =>
-            {
-                if (_context.Items.AllowsAccountAction(anchor, StringKeys.SignInToDislikeSongs))
-                {
-                    _ = ConfirmDislikeAsync();
-                }
-            });
-        }
-
-        if (_model.CanEdit)
-        {
-            menu.AddItem(Strings.GetString(StringKeys.EditPlaylistEllipsis), () => _ = EditAsync());
-        }
-
-        if (_model.ShareUrl is { } url)
-        {
-            menu.AddItem(Strings.GetString(StringKeys.Share), () => _context.Share(_header!.Title, url));
+            case ItemAction.LikeAll:
+                RateAll(Rating.Like);
+                break;
+            case ItemAction.DislikeAll:
+                _ = ConfirmDislikeAsync();
+                break;
+            case ItemAction.Edit:
+                _ = EditAsync();
+                break;
         }
     }
 

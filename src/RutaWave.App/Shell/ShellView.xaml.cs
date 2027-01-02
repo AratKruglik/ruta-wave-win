@@ -55,8 +55,8 @@ public sealed partial class ShellView : UserControl
         _nowPlaying = nowPlaying;
         _strings = strings;
         GuestPrompt = new GuestPrompt(shell, strings);
-        _items = new PlaybackItemHost(nowPlaying, shell.Navigation, GuestPrompt, strings);
-        _pages = new PageContext(_items, nowPlaying, shell.Navigation, toasts, showDialog, share);
+        _items = new PlaybackItemHost(nowPlaying, shell, GuestPrompt, toasts, share, strings);
+        _pages = new PageContext(_items, nowPlaying, shell.Navigation, toasts, showDialog, share, preferences);
         _accountPanel = new AccountPanel(shell, strings);
         _accountFlyout = MakeAccountFlyout(_accountPanel);
         _accountFlyout.Closed += (_, _) => _shell.IsAccountPresented = false;
@@ -71,9 +71,9 @@ public sealed partial class ShellView : UserControl
         GuestBannerText.Text = strings.GetString(StringKeys.CouldntReachYouTubeMusic);
         GuestBannerRetry.Content = strings.GetString(StringKeys.Retry);
         FillGoMenu();
-        Sidebar.Attach(shell, strings, GuestPrompt, showDialog);
+        Sidebar.Attach(shell, nowPlaying, _items, strings, GuestPrompt, showDialog);
         Toast.Attach(toasts, strings);
-        PlayerBar.Attach(nowPlaying, shell.Navigation, preferences, GuestPrompt, strings);
+        PlayerBar.Attach(nowPlaying, shell.Navigation, preferences, _items, GuestPrompt, strings);
 
         nowPlaying.PropertyChanged += OnNowPlayingChanged;
         shell.PropertyChanged += OnShellChanged;

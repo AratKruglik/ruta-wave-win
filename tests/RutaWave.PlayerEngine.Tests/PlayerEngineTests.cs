@@ -68,7 +68,7 @@ public class PlayerEngineTests
     public async Task ABufferingEdgeIsAnEventAndARepeatIsNot()
     {
         var (engine, _) = MakeEngine();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         _ = engine.Handle(new BridgeMessage.Buffering(true));
         _ = engine.Handle(new BridgeMessage.Buffering(true));
@@ -85,7 +85,7 @@ public class PlayerEngineTests
     public async Task StopEmitsStopped()
     {
         var (engine, _) = MakeEngine();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         engine.Stop();
         Assert.True(await enumerator.MoveNextAsync());
@@ -134,7 +134,7 @@ public class PlayerEngineTests
     {
         var (engine, _) = MakeEngine();
         _ = engine.Handle(new BridgeMessage.Ad(true));
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         engine.NavigationCommitted();
         Assert.False(engine.IsAd);
@@ -154,7 +154,7 @@ public class PlayerEngineTests
     public async Task SongMessageCommitsAfterArtworkResolves()
     {
         var (engine, _) = MakeEngine();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         _ = engine.Handle(new BridgeMessage.Song(MakeSong("xyz"), null));
         Assert.True(await enumerator.MoveNextAsync());
@@ -167,7 +167,7 @@ public class PlayerEngineTests
     public async Task SongCommitsWithTheOriginalArtworkWhenTheReachabilityCheckThrows()
     {
         PlayerEngine engine = new(new FakePlayerWebViewFactory(), _ => throw new HttpRequestException());
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         Uri original = new("https://lh3.googleusercontent.com/a?sqp=1");
         SongInfo song = MakeSong("xyz") with { ArtworkUrl = new Uri("https://lh3.googleusercontent.com/a") };
@@ -182,7 +182,7 @@ public class PlayerEngineTests
     {
         var (engine, _) = MakeEngine();
         engine.Dispose();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         Assert.False(await enumerator.MoveNextAsync());
     }
@@ -191,7 +191,7 @@ public class PlayerEngineTests
     public async Task EventsFanOutToAllConsumers()
     {
         var (engine, _) = MakeEngine();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var first = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         await using var second = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         _ = engine.Handle(new BridgeMessage.Ready());
@@ -252,7 +252,7 @@ public class PlayerEngineTests
             return Task.CompletedTask;
         };
         engine.Commit(MakeSong());
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         engine.Send(new PlayerCommand.SetLike(LikeStatus.Like));
         Assert.True(await enumerator.MoveNextAsync());
@@ -273,7 +273,7 @@ public class PlayerEngineTests
             return Task.CompletedTask;
         };
         engine.Commit(MakeSong("abc"));
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         engine.Send(new PlayerCommand.SetLike(LikeStatus.Dislike));
         Assert.True(await enumerator.MoveNextAsync());

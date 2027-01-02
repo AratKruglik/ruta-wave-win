@@ -127,11 +127,11 @@ internal sealed partial class ComponentGalleryPage : UserControl
 
     private void AddRows(StackPanel page)
     {
+        SelectionScope scope = new();
         List<Track> songs = [.. GalleryFixtures.Songs.Select(song => song with { Rank = null })];
         _host.SetCurrent(new MusicItem.TrackItem(songs[1]));
         _host.SetPending(new MusicItem.TrackItem(songs[2]));
         _host.SetRating(songs[3], Rating.Like);
-        _host.Select(songs[4]);
         songs[5] = songs[5] with { IsAvailable = false };
         songs[6] = songs[6] with { Title = GalleryFixtures.LongName + " " + GalleryFixtures.LongName };
 
@@ -174,13 +174,19 @@ internal sealed partial class ComponentGalleryPage : UserControl
         {
             page.Children.Add(Heading(title));
             StackPanel rows = new();
-            foreach (Track track in tracks)
+            Dictionary<string, TrackRow> byKey = [];
+            TrackListControls controls = new(_host, scope, byKey.GetValueOrDefault);
+            controls.Selection.Show(tracks);
+            controls.Listen(rows, isPage: false);
+            foreach ((string key, Track track) in controls.Selection.Keys.Zip(tracks))
             {
-                TrackRow row = new();
-                row.Show(track, new TrackRowOptions(density), _host);
+                TrackRow row = byKey[key] = new TrackRow();
+                row.Show(track, new TrackRowOptions(density, List: controls.Selection, Key: key), _host);
                 rows.Children.Add(row);
             }
 
+            controls.Selection.Toggle(controls.Selection.Keys[^3]);
+            page.Children.Add(controls.Bar);
             page.Children.Add(rows);
         }
     }
@@ -233,10 +239,11 @@ internal sealed partial class ComponentGalleryPage : UserControl
     private void AddShelves(StackPanel page, IReadOnlyList<Shelf> shelves, bool isPlaceholder = false)
     {
         page.Spacing = 48;
+        SelectionScope scope = new();
         foreach (Shelf shelf in shelves)
         {
             ShelfView view = new();
-            view.Show(shelf, _host, new ShelfOptions(PageMargin, IsPlaceholder: isPlaceholder));
+            view.Show(shelf, _host, new ShelfOptions(PageMargin, IsPlaceholder: isPlaceholder, Scope: scope));
             page.Children.Add(view);
         }
     }

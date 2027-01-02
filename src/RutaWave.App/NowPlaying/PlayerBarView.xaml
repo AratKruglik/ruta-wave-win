@@ -5,6 +5,9 @@
     xmlns:local="using:RutaWave.App.NowPlaying"
     xmlns:theme="using:RutaWave.App.Theme"
     Height="{StaticResource PlayerBarHeight}"
+    AllowDrop="True"
+    DragOver="OnDragOver"
+    Drop="OnDrop"
     IsTabStop="False"
     SizeChanged="OnSizeChanged">
     <Grid>
@@ -121,11 +124,8 @@
                     <local:StatusButton x:Name="DislikeButton" Click="OnDislikeClick" Style="{StaticResource BarIconButtonStyle}">
                         <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconDislikeGlyph}" />
                     </local:StatusButton>
-                    <Button x:Name="MoreButton" Style="{StaticResource BarIconButtonStyle}">
+                    <Button x:Name="MoreButton" Click="OnMoreClick" Style="{StaticResource BarIconButtonStyle}">
                         <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconMoreGlyph}" />
-                        <Button.Flyout>
-                            <MenuFlyout x:Name="MoreMenu" Opening="OnMoreMenuOpening" Placement="Top" />
-                        </Button.Flyout>
                     </Button>
                 </StackPanel>
             </Grid>

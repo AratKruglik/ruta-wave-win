@@ -84,6 +84,9 @@ internal sealed partial class Carousel : UserControl
     }
 
     /// <param name="direction">-1 for left, 1 for right.</param>
+    /// <summary>The view of an item, made when it is not near the visible part.</summary>
+    public UIElement? ViewAt(int index) => _repeater.ItemsSource is null ? null : _repeater.GetOrCreateElement(index);
+
     public void Page(int direction) =>
         Scroll(ShelfGeometry.PageOffset(_scroller.HorizontalOffset, direction, _visibleCount, Step, _scroller.ScrollableWidth));
 

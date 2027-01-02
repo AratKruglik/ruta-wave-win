@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using RutaWave.Presentation.Components;
 using Xunit;
 
 namespace RutaWave.Presentation.Tests.Shell;
@@ -15,14 +16,21 @@ public sealed partial class AppResourceKeysTests
     public void EveryKeyReadInCodeIsInTheThemeDictionaries()
     {
         string app = AppDirectory();
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        HashSet<string> defined = [.. Directory.GetFiles(Path.Combine(app, "Theme"), "*.xaml")
-            .SelectMany(file => XDocument.Load(file).Descendants().Attributes(x + "Key")).Select(key => key.Value)];
+        HashSet<string> defined = ThemeKeys();
         string[] read = [.. ViewFolders.SelectMany(folder => Directory.GetFiles(Path.Combine(app, folder), "*.cs"))
             .SelectMany(file => ThemeKey().Matches(File.ReadAllText(file))).Select(match => match.Value.Trim('"')).Distinct()];
 
         Assert.NotEmpty(read);
         Assert.DoesNotContain(read, key => !defined.Contains(key));
+    }
+
+    [Fact]
+    public void EveryMenuIconIsInTheThemeDictionaries()
+    {
+        HashSet<string> defined = ThemeKeys();
+        string[] icons = [.. Enum.GetValues<ItemAction>().Select(action => new ItemMenuEntry(action).IconKey).OfType<string>()];
+        Assert.NotEmpty(icons);
+        Assert.DoesNotContain(icons, key => !defined.Contains(key));
     }
 
     /// <summary>WinUI shrinks a radius that is too large on each axis alone, which turns a wide button into an ellipse.</summary>
@@ -50,6 +58,13 @@ public sealed partial class AppResourceKeysTests
 
     [GeneratedRegex("\"(?:Space|Icon|Avatar|Search|Dropdown|Entity|PagePush|TitleBar|PlayerBar|Account|Hit|Progress|Artwork|Video|Volume|Compact|Card|CornerRadius|Radius|Row|Chip|Rank|Explicit|MoodGenre|Explore|Paused|Unavailable|QuickPick|Filter|ArtistColumn|Empty|Inline|Header|Wide|Pill|Episode)\\w+\"|\"\\w+(?:Style|Brush)\"")]
     private static partial Regex ThemeKey();
+
+    private static HashSet<string> ThemeKeys()
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        return [.. Directory.GetFiles(Path.Combine(AppDirectory(), "Theme"), "*.xaml")
+            .SelectMany(file => XDocument.Load(file).Descendants().Attributes(x + "Key")).Select(key => key.Value)];
+    }
 
     private static string AppDirectory([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "..", "src", "RutaWave.App"));

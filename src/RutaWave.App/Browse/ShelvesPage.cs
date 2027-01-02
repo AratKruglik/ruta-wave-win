@@ -11,6 +11,7 @@ using RutaWave.App.Shell;
 using RutaWave.App.Theme;
 using RutaWave.Music.Catalog;
 using RutaWave.Presentation.Browse;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 
 namespace RutaWave.App.Browse;
@@ -28,6 +29,7 @@ internal sealed partial class ShelvesPage : RoutePage
     private readonly StackPanel _header;
     private readonly PagingFooter _footer;
     private readonly List<ShelfView> _shelves = [];
+    private readonly SelectionScope _scope = new();
     private BrowseState? _shown;
     private BrowseContent? _shownContent;
     private ComboBox? _country;
@@ -51,6 +53,7 @@ internal sealed partial class ShelvesPage : RoutePage
         _header = new StackPanel { Spacing = AppResources.Get<double>("Space16") };
         _footer = new PagingFooter(Strings, _model.RetryMore);
         _page = MakeStack();
+        TrackListControls.KeepClear(_page, () => (_layout.TopClearance, _layout.BottomClearance));
         _scroller = new ScrollViewer
         {
             HorizontalScrollMode = ScrollMode.Disabled,
@@ -367,7 +370,7 @@ internal sealed partial class ShelvesPage : RoutePage
     private ShelfView MakeShelf(Shelf shelf, bool isPlaceholder)
     {
         ShelfView view = new();
-        view.Show(shelf, _host, new ShelfOptions(PageMargin, IsPlaceholder: isPlaceholder));
+        view.Show(shelf, _host, new ShelfOptions(PageMargin, IsPlaceholder: isPlaceholder, Scope: _scope));
         return view;
     }
 }

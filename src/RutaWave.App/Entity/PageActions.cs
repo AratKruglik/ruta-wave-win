@@ -1,9 +1,11 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using RutaWave.App.Components;
+using RutaWave.App.Platform;
 using RutaWave.App.Theme;
+using RutaWave.Music.Catalog;
 using RutaWave.Presentation.Localization;
-using Windows.ApplicationModel.DataTransfer;
 
 namespace RutaWave.App.Entity;
 
@@ -24,34 +26,23 @@ internal static class PageActions
     {
         IStrings strings = context.Items.Strings;
         Button button = CircleButton("IconLinkGlyph", strings.GetString(StringKeys.CopyLink));
-        button.Click += (_, _) =>
-        {
-            DataPackage data = new();
-            data.SetText(url.AbsoluteUri);
-            Clipboard.SetContent(data);
-            context.Toasts.Show(strings.GetString(StringKeys.LinkCopied));
-        };
+        button.Click += (_, _) => LinkClipboard.Copy(url, context.Toasts, strings);
         return button;
     }
 
-    /// <param name="fill">Adds the items each time the menu opens.</param>
-    public static Button MoreButton(PageContext context, Action<MenuFlyout> fill)
+    /// <param name="item">The album, playlist or artist of the page when the menu opens.</param>
+    /// <param name="request">What the page adds to the menu.</param>
+    public static Button MoreButton(PageContext context, Func<MusicItem?> item, Func<MenuRequest> request)
     {
         Button button = CircleButton("IconMoreGlyph", context.Items.Strings.GetString(StringKeys.MoreActions));
         button.Click += (_, _) =>
         {
-            MenuFlyout menu = new();
-            fill(menu);
-            menu.ShowAt(button);
+            if (item() is { } shown)
+            {
+                context.Items.ShowMenu(button, shown, request());
+            }
         };
         return button;
-    }
-
-    public static void AddItem(this MenuFlyout menu, string title, Action onClick, bool isEnabled = true)
-    {
-        MenuFlyoutItem item = new() { Text = title, IsEnabled = isEnabled };
-        item.Click += (_, _) => onClick();
-        menu.Items.Add(item);
     }
 
     public static Visibility VisibleIf(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;

@@ -19,7 +19,7 @@ using RutaWave.Presentation.Navigation;
 
 namespace RutaWave.App.Library;
 
-/// <summary>The played songs by day (macOS <c>HistoryScreen</c>). Selection and the rest of the row menu are row 4.11.</summary>
+/// <summary>The played songs by day (macOS <c>HistoryScreen</c>).</summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI page; leaving the window releases the field.")]
 internal sealed partial class HistoryPage : RoutePage
 {
@@ -32,6 +32,8 @@ internal sealed partial class HistoryPage : RoutePage
     private readonly ScrollViewer _scroller;
     private readonly ItemsRepeater _repeater;
     private readonly RepeaterItems _rows;
+    private readonly TrackListControls _tracks;
+    private List<HistoryEntry> _entries = [];
     private StackPanel? _page;
     private HistoryState? _shown;
     private CancellationTokenSource? _load;
@@ -55,7 +57,19 @@ internal sealed partial class HistoryPage : RoutePage
             HorizontalScrollMode = ScrollMode.Disabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        Content = _scroller;
+        _tracks = new TrackListControls(context.Items, new SelectionScope(), RowOf)
+        {
+            RemoveKey = StringKeys.RemoveFromHistory,
+            CanRemove = () => SelectedEntries().Any(entry => entry.FeedbackToken is not null),
+        };
+        _tracks.SetRemove(_ => _model.Remove(SelectedEntries()));
+        _tracks.Listen(this, isPage: true);
+        TrackListControls.KeepClear(
+            _repeater, () => (_layout.TopClearance + AppResources.Get<double>("SelectionBarOuterHeight"), _layout.BottomClearance));
+        Grid page = new();
+        page.Children.Add(_scroller);
+        page.Children.Add(_tracks.Bar);
+        Content = page;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -140,7 +154,7 @@ internal sealed partial class HistoryPage : RoutePage
     {
         VideoId? wanted = _context.NowPlaying.TrackToReveal;
         int index = _isFollowing && _shown is HistoryState.Loaded
-            ? Enumerable.Range(0, _rows.Count).FirstOrDefault(i => _rows[i] is HistoryEntry { Song.VideoId: var id } && id == wanted, -1)
+            ? Enumerable.Range(0, _rows.Count).FirstOrDefault(i => _rows[i] is HistoryRow { Entry.Song.VideoId: var id } && id == wanted, -1)
             : -1;
         if (index < 0)
         {
@@ -169,6 +183,11 @@ internal sealed partial class HistoryPage : RoutePage
 
         bool wasLoaded = _shown is HistoryState.Loaded;
         _shown = state;
+        if (state is not HistoryState.Loaded)
+        {
+            _tracks.Selection.Clear();
+        }
+
         switch (state)
         {
             case HistoryState.Loaded { Days: var days }:
@@ -196,13 +215,16 @@ internal sealed partial class HistoryPage : RoutePage
         }
     }
 
-    private static List<object> RowsOf(EquatableList<HistoryDay> days)
+    private List<object> RowsOf(EquatableList<HistoryDay> days)
     {
+        _entries = [.. days.SelectMany(day => day.Entries)];
+        _tracks.Selection.Show([.. _entries.Select(entry => entry.Song)], HistoryEntries.SelectionKeys(_entries));
         List<object> rows = [];
+        int row = 0;
         foreach (HistoryDay day in days)
         {
             rows.Add(new DayHeading(day.Title, IsFirst: rows.Count == 0));
-            rows.AddRange(day.Entries);
+            rows.AddRange(day.Entries.Select(entry => new HistoryRow(_tracks.Selection.Keys[row++], entry)));
         }
 
         return rows;
@@ -231,6 +253,7 @@ internal sealed partial class HistoryPage : RoutePage
     private void ApplyPadding()
     {
         double margin = PageMargin;
+        _tracks.Bar.Margin = new Thickness(margin, _layout.TopClearance, margin, 0);
         Thickness padding = new(margin, _layout.TopClearance + margin, margin, _layout.BottomClearance + margin);
         if (_page is not null)
         {
@@ -263,14 +286,22 @@ internal sealed partial class HistoryPage : RoutePage
             return ShowHeading(heading, pool.Take<TextBlock>());
         }
 
-        HistoryEntry entry = (HistoryEntry)data;
+        (string key, HistoryEntry entry) = (HistoryRow)data;
         TrackRow row = pool.Take<TrackRow>();
         row.Show(
             entry.Song,
             new TrackRowOptions(
                 TrackRowDensity.Detailed,
-                PlaysOnDoubleClick: true,
-                ShowMenu: entry.FeedbackToken is null ? null : anchor => ShowMenu(anchor, entry)),
+                List: _tracks.Selection,
+                Key: key,
+                Place: entry.FeedbackToken is null ? null : new ItemPlace.HistoryRow(),
+                OnAction: action =>
+                {
+                    if (action == ItemAction.RemoveFromHistory)
+                    {
+                        _model.Remove([entry]);
+                    }
+                }),
             _context.Items);
         return row;
     }
@@ -287,12 +318,15 @@ internal sealed partial class HistoryPage : RoutePage
         return block;
     }
 
-    private void ShowMenu(FrameworkElement anchor, HistoryEntry entry)
+    private List<HistoryEntry> SelectedEntries() => [.. _entries.Where((_, i) => _tracks.Selection.IsSelected(_tracks.Selection.Keys[i]))];
+
+    private TrackRow? RowOf(string key)
     {
-        MenuFlyout menu = new();
-        menu.AddItem(Strings.GetString(StringKeys.RemoveFromHistory), () => _model.Remove([entry]));
-        menu.ShowAt(anchor);
+        int index = Enumerable.Range(0, _rows.Count).FirstOrDefault(i => _rows[i] is HistoryRow row && row.Key == key, -1);
+        return index < 0 ? null : _repeater.GetOrCreateElement(index) as TrackRow;
     }
+
+    private sealed record HistoryRow(string Key, HistoryEntry Entry);
 
     private sealed record DayHeading(string Title, bool IsFirst);
 }

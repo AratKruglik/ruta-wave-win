@@ -7,6 +7,7 @@ using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
+using Windows.Foundation;
 
 namespace RutaWave.App.Components;
 
@@ -15,7 +16,12 @@ public sealed partial class MusicCard : ItemControl
 {
     private MusicItem? _item;
 
-    public MusicCard() => InitializeComponent();
+    public MusicCard()
+    {
+        InitializeComponent();
+        ItemMenuFlyout.OnContextRequested(this, position => ShowMenu(position is null ? CoverButton : this, position));
+        ItemDrag.SetSource(this, () => _item is { } item ? TrackDrag.Of(item) : null);
+    }
 
     internal void Show(MusicItem item, double width, IItemHost host)
     {
@@ -94,6 +100,10 @@ public sealed partial class MusicCard : ItemControl
         Fade(PlayButton, ShowsControls);
         Fade(MenuButton, ShowsControls);
         ToolTipService.SetToolTip(TextButton, TitleText.IsTextTrimmed ? TitleText.Text : null);
+        if (ShowsControls && _item is { } item)
+        {
+            Host?.Prepare(item);
+        }
     }
 
     private void SetLabel(Button button, string key)
@@ -119,11 +129,15 @@ public sealed partial class MusicCard : ItemControl
         }
     }
 
-    private void OnMenuClick(object sender, RoutedEventArgs e)
+    private void OnMenuClick(object sender, RoutedEventArgs e) => ShowMenu(MenuButton, position: null);
+
+    private void ShowMenu(FrameworkElement anchor, Point? position)
     {
-        if (_item is not null)
+        if (_item is { } item)
         {
-            Host?.ShowMenu(MenuButton, _item);
+            // The button of the menu may be gone when the menu closes, and the focus comes back to the card.
+            _ = CoverButton.Focus(FocusState.Programmatic);
+            Host?.ShowMenu(anchor, item, new MenuRequest(Position: position));
         }
     }
 }

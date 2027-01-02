@@ -212,6 +212,10 @@
     <value>Натисніть, щоб побачити, що нового, і встановити.</value>
     <comment>Click to see what's new and install it.</comment>
   </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+    <comment>Close</comment>
+  </data>
   <data name="ClosePlayerPage" xml:space="preserve">
     <value>Закрити сторінку програвача</value>
     <comment>Close player page</comment>

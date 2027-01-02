@@ -12,7 +12,17 @@ public sealed partial class ArtistRow : ItemControl
 {
     private Artist? _artist;
 
-    public ArtistRow() => InitializeComponent();
+    public ArtistRow()
+    {
+        InitializeComponent();
+        ItemMenuFlyout.OnContextRequested(this, position =>
+        {
+            if (_artist is { } artist)
+            {
+                Host?.ShowMenu(position is null ? RowButton : this, new MusicItem.ArtistItem(artist), new MenuRequest(Position: position));
+            }
+        });
+    }
 
     internal void Show(Artist artist, bool isRanked, IItemHost host)
     {

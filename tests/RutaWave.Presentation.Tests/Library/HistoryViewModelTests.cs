@@ -2,6 +2,7 @@ using RutaWave.Music.Catalog;
 using RutaWave.Music.Library;
 using RutaWave.Music.SharedKernel;
 using RutaWave.Music.Tests.Library;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Entity;
@@ -438,4 +439,24 @@ public sealed class HistoryViewModelTests : IDisposable
         _toasts.Undo();
         Assert.Equal(2, changes);
     }
+
+    [Fact]
+    public void ARefreshNeverMovesTheSelectionToAnotherPlayOfTheSameSong()
+    {
+        HistoryEntry old = Entry("a", token: "yesterday");
+        TrackSelection selection = new();
+        selection.SelectOnly(HistoryEntries.SelectionKeys([old])[0]);
+
+        HistoryEntry[] kept = [Entry("a", token: "today"), old];
+        IReadOnlyList<string> keys = HistoryEntries.SelectionKeys(kept);
+        selection.Retain(keys);
+        Assert.Equal([old], kept.Where((_, i) => selection.Contains(keys[i])));
+
+        selection.Retain(HistoryEntries.SelectionKeys([Entry("a", token: "new1"), Entry("a", token: "new2")]));
+        Assert.True(selection.IsEmpty);
+    }
+
+    [Fact]
+    public void RepeatedRowsWithoutATokenKeepUniqueKeys() =>
+        Assert.Equal(["a", "a#2"], HistoryEntries.SelectionKeys([Entry("a", token: null), Entry("a", token: null)]));
 }

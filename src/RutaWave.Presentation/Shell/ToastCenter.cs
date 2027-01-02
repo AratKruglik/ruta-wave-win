@@ -92,6 +92,13 @@ public sealed class ToastCenter : ObservableObject
         return commit?.Invoke() ?? Task.CompletedTask;
     }
 
+    /// <summary><see cref="CommitNowAsync"/>, but a silent server cannot hold the app open longer than <paramref name="limit"/>.</summary>
+    public Task CommitBeforeExitAsync(TimeSpan limit)
+    {
+        Task commit = CommitNowAsync();
+        return commit.IsCompleted ? commit : Task.WhenAny(commit, Task.Delay(limit, _timeProvider));
+    }
+
     /// <summary>Pointer or keyboard focus on the toast pauses dismissal; releasing restarts the full duration.</summary>
     public void SetHeld(bool held)
     {

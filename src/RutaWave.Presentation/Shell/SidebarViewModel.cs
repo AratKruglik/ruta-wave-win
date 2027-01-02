@@ -5,6 +5,7 @@ using RutaWave.Music.SharedKernel;
 using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.NowPlaying;
 
 namespace RutaWave.Presentation.Shell;
 
@@ -198,6 +199,28 @@ public sealed class SidebarViewModel(SidebarLoader loader, Func<bool> isSignedIn
     /// <summary>True only once the list has loaded and holds the playlist.</summary>
     public bool Lists(string browseId) =>
         State is SidebarState.Loaded { Playlists: var playlists } && playlists.Any(playlist => playlist.BrowseId == browseId);
+
+    /// <summary>The playlists of the add-to-playlist flyout whose title holds <paramref name="query"/>.</summary>
+    public IReadOnlyList<Playlist> PlaylistsToAddTo(string query)
+    {
+        string needle = query.Trim();
+        return State is SidebarState.Loaded { Playlists: var playlists }
+            ?
+            [
+                .. playlists.Where(playlist => playlist.BrowseId != Route.LikedMusicBrowseId && OwnershipOf(playlist.BrowseId) != false
+                    && playlist.Title.Contains(needle, StringComparison.CurrentCultureIgnoreCase)),
+            ]
+            : [];
+    }
+
+    /// <summary>The songs a playlist takes from a drop; none when it is known to be someone else's. Liked music likes them.</summary>
+    public IReadOnlyList<VideoId> SongsToDrop(TrackDrag drag, string browseId)
+    {
+        ArgumentNullException.ThrowIfNull(drag);
+        return browseId != Route.LikedMusicBrowseId && OwnershipOf(browseId) == false
+            ? []
+            : [.. drag.VideoIds.Select(id => VideoId.TryCreate(id, out VideoId videoId) ? videoId : (VideoId?)null).OfType<VideoId>()];
+    }
 
     /// <summary>
     /// Returns why the lookup failed, so the caller can tell whether to say anything. A call made while the same lookup is in

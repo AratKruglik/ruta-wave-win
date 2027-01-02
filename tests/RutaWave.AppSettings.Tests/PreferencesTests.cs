@@ -191,6 +191,7 @@ public sealed class PreferencesTests
         Assert.Null(preferences.StartingPage);
         Assert.False(preferences.AlwaysOnTop);
         Assert.True(preferences.ShowDislikeButton);
+        Assert.False(preferences.SelectionTipDismissed);
         Assert.False(preferences.KaraokeEnabled);
         Assert.False(preferences.UsePodcastParticipantAsArtist);
     }
@@ -273,6 +274,7 @@ public sealed class PreferencesTests
         preferences.ResumeOnStart = false;
         preferences.AlwaysOnTop = true;
         preferences.ShowDislikeButton = false;
+        preferences.SelectionTipDismissed = true;
         preferences.KaraokeEnabled = true;
         preferences.UsePodcastParticipantAsArtist = true;
         Assert.True(preferences.KaraokeEnabled);
@@ -280,6 +282,7 @@ public sealed class PreferencesTests
         Assert.False(preferences.ResumeOnStart);
         Assert.True(preferences.AlwaysOnTop);
         Assert.False(preferences.ShowDislikeButton);
+        Assert.True(preferences.SelectionTipDismissed);
     }
 
     [Fact]
