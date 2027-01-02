@@ -761,6 +761,10 @@ macOS: `App/PlayerPage/*`.
 - Lyrics: plain (selectable, 18, bottom fade), timed (current line 20
   semibold, others secondary, click a line to seek, auto-scroll), karaoke
   (per-word fill, click a word to seek, "Estimated timing" caption).
+  Each line is a button, and Narrator hears the current one as selected. The
+  words are hidden from it. The whole list is one tab stop: Tab comes to the
+  current line, the arrows move from there. Mouse clicks leave the focus alone,
+  so Space still pauses.
 - Related: shelves 32 apart in panel form; any navigation out closes the page.
 - Show current track (Ctrl+J): scroll the visible list to the playing row,
   else open the playback source and scroll there, else open Up next.

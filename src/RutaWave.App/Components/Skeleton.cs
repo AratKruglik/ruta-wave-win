@@ -16,6 +16,7 @@ internal static class Skeleton
 {
     private const double LineHeight = 12;
     private const double TitleBlockHeight = 24;
+    private const double LyricsLineHeight = 18;
 
     /// <summary>The gap under a cover, a title and two lines of subtitle.</summary>
     public const double CardTextHeight = 62;
@@ -116,6 +117,17 @@ internal static class Skeleton
         }
 
         return Quiet(row);
+    }
+
+    public static FrameworkElement Lyrics()
+    {
+        StackPanel lines = new() { Spacing = Size("Space16"), VerticalAlignment = VerticalAlignment.Top };
+        for (int i = 0; i < 6; i++)
+        {
+            lines.Children.Add(Block(i % 2 == 0 ? 230 : 180, LyricsLineHeight));
+        }
+
+        return Quiet(lines);
     }
 
     public static FrameworkElement Line(double width, HorizontalAlignment side = HorizontalAlignment.Left) => Block(width, LineHeight, side);

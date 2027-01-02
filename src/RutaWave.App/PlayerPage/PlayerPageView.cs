@@ -35,7 +35,8 @@ internal sealed partial class PlayerPageView : UserControl
     private readonly FontIcon _artworkGlyph;
     private readonly SegmentedPicker _tabs;
     private readonly UpNextView _upNext;
-    private readonly PanelMessage _comingSoon;
+    private readonly LyricsView _lyrics;
+    private readonly RelatedView _related;
     private readonly TranslateTransform _slide = new();
     private Storyboard? _sliding;
     private bool _isPresented;
@@ -73,14 +74,14 @@ internal sealed partial class PlayerPageView : UserControl
 
         _tabs = new SegmentedPicker(_strings.GetString(StringKeys.PlayerPageTabs), index => _model.SelectTab(Tabs[index]));
         _upNext = new UpNextView(model.UpNext, navigation, items);
-        // Lyrics and Related are row 4.13.
-        _comingSoon = new PanelMessage(_strings.GetString(StringKeys.ComingSoon));
+        _lyrics = new LyricsView(model.Lyrics, _strings);
+        _related = new RelatedView(model.Related, items);
         TrackListControls.Listen(this, () => navigation.PlayerPageTab == PlayerPageTab.UpNext ? _upNext.Tracks : null, isPage: true);
 
         Grid panel = new() { RowSpacing = AppResources.Get<double>("Space16") };
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition());
-        Grid content = new() { Children = { _upNext, _comingSoon } };
+        Grid content = new() { Children = { _upNext, _lyrics, _related } };
         Grid.SetRow(content, 1);
         panel.Children.Add(_tabs);
         panel.Children.Add(content);
@@ -115,6 +116,8 @@ internal sealed partial class PlayerPageView : UserControl
         _navigation.PropertyChanged -= OnNavigationChanged;
         _sliding?.Stop();
         _upNext.Close();
+        _lyrics.Close();
+        _related.Close();
         _model.Dispose();
     }
 
@@ -137,7 +140,7 @@ internal sealed partial class PlayerPageView : UserControl
         {
             _slide.Y = height;
             Visibility = Visibility.Visible;
-            _model.UpNext.IsPageVisible = true;
+            _model.IsVisible = true;
             ShowArtwork();
             // The rows are built before the slide begins, not during it.
             UpdateLayout();
@@ -184,7 +187,7 @@ internal sealed partial class PlayerPageView : UserControl
         _slide.Y = y;
         if (!_isPresented)
         {
-            _model.UpNext.IsPageVisible = false;
+            _model.IsVisible = false;
             Visibility = Visibility.Collapsed;
         }
     }
@@ -219,10 +222,12 @@ internal sealed partial class PlayerPageView : UserControl
     {
         _tabs.Show(
             [.. Tabs.Select(TitleOf)], Array.IndexOf(Tabs, _navigation.PlayerPageTab), index => _model.IsEnabled(Tabs[index]));
-        bool isUpNext = _navigation.PlayerPageTab == PlayerPageTab.UpNext;
-        _upNext.Visibility = isUpNext ? Visibility.Visible : Visibility.Collapsed;
-        _comingSoon.Visibility = isUpNext ? Visibility.Collapsed : Visibility.Visible;
+        _upNext.Visibility = VisibleOn(PlayerPageTab.UpNext);
+        _lyrics.Visibility = VisibleOn(PlayerPageTab.Lyrics);
+        _related.Visibility = VisibleOn(PlayerPageTab.Related);
     }
+
+    private Visibility VisibleOn(PlayerPageTab tab) => _navigation.PlayerPageTab == tab ? Visibility.Visible : Visibility.Collapsed;
 
     private string TitleOf(PlayerPageTab tab) => _strings.GetString(tab switch
     {
