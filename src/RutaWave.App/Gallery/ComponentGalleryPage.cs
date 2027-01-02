@@ -55,6 +55,8 @@ internal sealed partial class ComponentGalleryPage : UserControl
         root.Children.Add(bar);
         root.Children.Add(_scroller);
         Content = root;
+        Loaded += (_, _) => Application.Current.UnhandledException += OnUnhandledException;
+        Unloaded += (_, _) => Application.Current.UnhandledException -= OnUnhandledException;
         _ = ShowAsync(Sections[0]);
     }
 
@@ -73,11 +75,22 @@ internal sealed partial class ComponentGalleryPage : UserControl
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // A broken component must not hide the others.
-            TextBox error = new() { Text = ex.ToString(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap };
-            AutomationProperties.SetAutomationId(error, "GalleryError");
-            _scroller.Content = error;
+            ShowError(ex);
         }
+    }
+
+    /// <summary>A broken component must not take the other sections down.</summary>
+    private void ShowError(Exception ex)
+    {
+        TextBox error = new() { AcceptsReturn = true, IsReadOnly = true, Text = ex.ToString(), TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetAutomationId(error, "GalleryError");
+        _scroller.Content = error;
+    }
+
+    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        ShowError(e.Exception);
     }
 
     private async Task BuildAsync(string section)
