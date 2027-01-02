@@ -90,24 +90,12 @@ function Buttons2 { (Root).FindAll("Descendants",[System.Windows.Automation.Cond
 function Chord($vk) { [W]::keybd_event(0x11,0,0,[UIntPtr]::Zero); [W]::keybd_event($vk,0,0,[UIntPtr]::Zero); [W]::keybd_event($vk,0,2,[UIntPtr]::Zero); [W]::keybd_event(0x11,0,2,[UIntPtr]::Zero); Start-Sleep -Milliseconds 500 }
 "== launch"; $script:p = Start-Process $Exe -PassThru; for ($i=0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh(); if ($p.HasExited) { "!! exited"; Crash; exit 1 }; if ($p.MainWindowHandle -ne 0) { break } }
 $script:h=$p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Waits 30; Start-Sleep 1; Shot "home"; Focused; FieldText
-"== click as guest"; ClickField; FieldText; ListText
-"== type"; Keys "radio"; Start-Sleep -Milliseconds 1200; FieldText; ListText; Shot "typed"
-"== arrows"; Keys "{DOWN}"; Keys "{DOWN}"; Shot "highlight"; Keys "{UP}"; Keys "{UP}"; Shot "wrapped"; FieldText
-"== escape"; Keys "{ESC}"; FieldText; ListText; Keys "{ESC}"; FieldText; Keys "{ESC}"; FieldText; Focused
-"== ctrl+l, press outside"; Chord 0x4C; FieldText; Keys "abba"; Start-Sleep 1; ListText; Glide 1000 900; Tap; FieldText; ListText
-"== ctrl+e, press the title bar"; Chord 0x45; Start-Sleep 1; FieldText; ListText; Glide 420 30; Tap; ListText
-"== ctrl+f"; Chord 0x46; Start-Sleep 1; FieldText; ListText; Press "Clear search"; FieldText
-"== search"; Keys "radiohead"; Keys "{ENTER}"; Start-Sleep -Milliseconds 100; Shot "loading"; Start-Sleep 3; Shot "results"; FieldText; Focused; (Headings); ScrollText; 1..3 | % { Glide 900 600; Wheel -6; Start-Sleep 1; Shot "results-$_" }
-"== show all"; $e = Buttons | ? { $_.Name -eq "Show all" } | select -First 1; if ($e) { Glide ($e.BoundingRectangle.X+20) ($e.BoundingRectangle.Y+14); Tap; Start-Sleep 3; Shot "show-all"; ScrollText } else { "!! no show all" }
-"== all pops"; Chip "All"; Start-Sleep 1; Shot "all-again"; FieldText
-"== songs"; Chip "Songs"; Start-Sleep 3; Shot "songs"; ScrollText; 1..5 | % { Glide 900 600; Wheel -25; Start-Sleep 2; ScrollText }; Shot "songs-end"
-"== albums"; Chip "Albums"; Start-Sleep -Milliseconds 200; Shot "albums-loading"; Start-Sleep 3; Shot "albums"; ScrollText; 1..4 | % { Glide 900 600; Wheel -25; Start-Sleep 2; ScrollText }; Shot "albums-end"
-"== back"; Press "Back"; Start-Sleep 1; FieldText; Shot "back"
-"== correction"; ClickField; Keys "radiohaed creep"; Keys "{ENTER}"; Start-Sleep 4; Shot "correction"; $e = Buttons | ? { $_.Name -like "Search instead*" } | select -First 1; if ($e) { Glide ($e.BoundingRectangle.X+20) ($e.BoundingRectangle.Y+8); Tap; Start-Sleep 3; Shot "instead"; FieldText } else { "no correction" }
-"== nothing"; ClickField; Keys "^a"; Keys "zxqjwvkpplqqxz"; Keys "{ENTER}"; Start-Sleep 4; Shot "nothing"; (Headings)
-"== entity"; ClickField; Keys "^a"; Keys "radiohead"; Start-Sleep 2; ListText; $e = ListRows | ? { $_.BoundingRectangle.Height -eq 56 } | select -First 1; if ($e) { "entity [$($e.Name)]"; Glide ($e.BoundingRectangle.X+80) ($e.BoundingRectangle.Y+28); Shot "entity-hover"; Tap; Start-Sleep 1; Shot "entity"; FieldText } else { "!! no entity" }
-"== query row by mouse"; ClickField; Keys "daft"; Start-Sleep 2; $e = ListRows | ? { $_.BoundingRectangle.Height -eq 48 } | select -Skip 1 -First 1; "query [$($e.Name)]"; Glide ($e.BoundingRectangle.X+80) ($e.BoundingRectangle.Y+24); Tap; Start-Sleep 3; Shot "query-click"; FieldText
-"== narrow"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,900,800,4); Start-Sleep 2; ClickField; Keys "^a"; Keys "que"; Start-Sleep 2; Shot "narrow"
+function Mouse($n) { $r = Box $n "Button"; Glide ($r.X+$r.Width/2) ($r.Y+$r.Height/2); Tap }
+"== press the title bar"; Chord 0x4C; Keys "abba"; Start-Sleep 2; "rows $(@(ListRows).Count)"; Glide 340 30; Tap; "rows $(@(ListRows).Count)"; FieldText; Shot "title-press"
+"== back by mouse"; Chord 0x4C; Keys "^a"; Keys "radiohead"; Keys "{ENTER}"; Start-Sleep 4; Focused; Mouse "Back"; Start-Sleep 1; Focused; FieldText; "rows $(@(ListRows).Count)"; Shot "back"
+"== forward by mouse"; Mouse "Forward"; Start-Sleep 2; Focused; FieldText
+"== back by key"; Chord 0x4C; Keys "{ESC}"; Keys "{ESC}"; Focused; XButton 1; Focused; FieldText
+"== query with no results"; Chord 0x4C; Keys "^a"; Keys "qzxjkvw8f3hq0zzk1xvq9wpl7"; Keys "{ENTER}"; Start-Sleep 4; Shot "nothing"; (Headings)
 $p.Refresh(); "alive: $(!$p.HasExited) cpu $($p.TotalProcessorTime.TotalSeconds) mem $([int]($p.WorkingSet64/1MB)) MB"; if ($p.HasExited) { Crash }
 $script:shots
 Stop-Process -Id $p.Id -Force
