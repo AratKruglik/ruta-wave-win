@@ -303,7 +303,15 @@ internal sealed partial class ShelvesPage : RoutePage
             }
 
             _country.SelectionChanged += OnCountryChanged;
-            _header.Children.Add(_country);
+            StackPanel picker = new() { Orientation = Orientation.Horizontal, Spacing = AppResources.Get<double>("Space8") };
+            picker.Children.Add(new TextBlock
+            {
+                Text = Strings.GetString(StringKeys.Country),
+                Style = AppResources.Style("ButtonTextStyle"),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            picker.Children.Add(_country);
+            _header.Children.Add(picker);
         }
 
         if (content.Chips.Count > 0)
