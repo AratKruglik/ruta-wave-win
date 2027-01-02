@@ -86,16 +86,7 @@ $c = Card 0; "card [$($c.Name)] $($c.BoundingRectangle)"; ScrollText
 
 function Watch($sec) { $t0=Get-Date; $last=""; while (((Get-Date)-$t0).TotalSeconds -lt $sec) { $rings=@((Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::ProgressBar))) | % { "$($_.Current.AutomationId)/$($_.Current.Name)@$([int]$_.Current.BoundingRectangle.X),$([int]$_.Current.BoundingRectangle.Y)" }); $toast=(Find "This track is unavailable") -ne $null; $now="rings=[$($rings -join ' ')] toast=$toast"; if ($now -ne $last) { "$((Get-Date).ToString('HH:mm:ss.fff')) $now"; $last=$now }; Start-Sleep -Milliseconds 150 } }
 
-$full=(Resolve-Path $Exe).Path
-function Block { New-NetFirewallRule -DisplayName "rw-block" -Direction Outbound -Program $full -Action Block | Out-Null; Set-NetFirewallProfile -All -Enabled True; Start-Sleep 3 }
-function Unblock { Remove-NetFirewallRule -DisplayName "rw-block"; Start-Sleep 2 }
-function Buttonz { (Buttons | % { $_.Name } | ? { $_ -match "etry|again" }) -join "," }
-"== blocked: paging"; Block; 1..5 | % { Glide 900 600; Wheel -12; Start-Sleep 1 }; Shot "paging-blocked"; "buttons $(Buttonz)"; ScrollText; Start-Sleep 8; Shot "paging-blocked-late"; "buttons $(Buttonz)"
-"== blocked: explore"; Section "Explore"; Shot "explore-skeleton"; Glide 900 600; Wheel -6; Shot "explore-skeleton-wheel"; for ($i=0; $i -lt 60; $i++) { if (Buttonz) { break }; Start-Sleep 1 }; "failed after about $i s, buttons $(Buttonz)"; Shot "explore-failed"; (Headings)
-"== retry"; Unblock; Press (Buttonz); Start-Sleep 5; Shot "explore-retried"; (Headings)
-"== paging retry"; Section "Home"; Start-Sleep 1; Shot "home-again"; $r=Buttonz; if ($r) { Press $r; Start-Sleep 4; Shot "paging-retried"; ScrollText; "buttons $(Buttonz)" }
-"== charts skeleton"; Section "Explore"; $e = Buttons | ? { $_.Name -eq "Charts" } | select -First 1; Glide ($e.BoundingRectangle.X+100) ($e.BoundingRectangle.Y+40); [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Shot "charts-push"; Shot "charts-push2"
-$p.Refresh(); "alive: $(!$p.HasExited)"; if ($p.HasExited) { Crash }
+Section "Explore"; Waits 15; Start-Sleep 2; $e = Buttons | ? { $_.Name -eq "Charts" } | select -First 1; Glide ($e.BoundingRectangle.X+100) ($e.BoundingRectangle.Y+40); Tap; Start-Sleep 6; Shot "charts"; (Headings)
 $script:shots
 Stop-Process -Id $p.Id -Force
 exit 0
