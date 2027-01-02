@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="RutaWave.App.NowPlaying.VolumeControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.NowPlaying"
+    IsTabStop="False">
+    <!-- A transparent background takes the wheel between the controls too. -->
+    <Grid x:Name="Root" Background="{ThemeResource TransparentBrush}" ColumnSpacing="{StaticResource Space4}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <!-- No width of its own: in a narrow bar the slider lies over the controls to the left of the speaker. -->
+        <Canvas x:Name="SliderHost" VerticalAlignment="Center">
+            <Border
+                x:Name="SliderPanel"
+                Height="{StaticResource PillHeight}"
+                CornerRadius="{StaticResource CornerRadiusPill}"
+                SizeChanged="OnSliderPanelSizeChanged">
+                <Slider
+                    x:Name="LevelSlider"
+                    Width="{StaticResource VolumeSliderWidth}"
+                    VerticalAlignment="Center"
+                    IsThumbToolTipEnabled="False"
+                    LargeChange="10"
+                    Maximum="100"
+                    Minimum="0"
+                    SmallChange="5"
+                    StepFrequency="1"
+                    ValueChanged="OnSliderValueChanged" />
+            </Border>
+        </Canvas>
+        <local:StatusButton x:Name="MuteButton" Grid.Column="1" Click="OnMuteClick" Style="{StaticResource BarIconButtonStyle}">
+            <Grid>
+                <FontIcon x:Name="SilentIcon" FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconMuteGlyph}" />
+                <Viewbox x:Name="LowIcon" Width="{StaticResource IconBarSize}" Visibility="Collapsed">
+                    <IconSourceElement IconSource="{StaticResource IconVolume1Source}" />
+                </Viewbox>
+                <Viewbox x:Name="MediumIcon" Width="{StaticResource IconBarSize}" Visibility="Collapsed">
+                    <IconSourceElement IconSource="{StaticResource IconVolume2Source}" />
+                </Viewbox>
+                <Viewbox x:Name="HighIcon" Width="{StaticResource IconBarSize}" Visibility="Collapsed">
+                    <IconSourceElement IconSource="{StaticResource IconVolume3Source}" />
+                </Viewbox>
+            </Grid>
+        </local:StatusButton>
+    </Grid>
+</UserControl>

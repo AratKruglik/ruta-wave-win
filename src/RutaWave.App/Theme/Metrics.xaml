@@ -22,6 +22,15 @@
     <Thickness x:Key="DividerThickness">0,1,0,0</Thickness>
     <Thickness x:Key="ErrorTextBottomMargin">0,0,0,8</Thickness>
     <Thickness x:Key="ZeroThickness">0</Thickness>
+    <Thickness x:Key="PlayerBarPadding">16,0,16,0</Thickness>
+    <!-- As wide as the corners, which the progress line leaves out -->
+    <Thickness x:Key="PlayerBarProgressMargin">20,0,20,0</Thickness>
+    <Thickness x:Key="PlayerBarWideControlsMargin">8,0,0,0</Thickness>
+    <Thickness x:Key="PlayerBarMargin">8,0,8,0</Thickness>
+    <Thickness x:Key="BottomOverlayMargin">0,0,0,8</Thickness>
+    <Thickness x:Key="ProgressTipPadding">8,4,8,4</Thickness>
+    <Thickness x:Key="VolumeCapsulePadding">8,0,8,0</Thickness>
+    <Thickness x:Key="ToastPadding">16,12,16,12</Thickness>
     <Thickness x:Key="FocusStrokeThickness">1</Thickness>
 
     <!-- Radii -->
@@ -51,6 +60,7 @@
     <x:Double x:Key="PlayerBarHeight">64</x:Double>
     <x:Double x:Key="PlayerBarBottomClearance">72</x:Double>
     <x:Double x:Key="FloatingInset">8</x:Double>
+    <x:Double x:Key="ProgressHitHeight">16</x:Double>
     <x:Double x:Key="ProgressHeight">3</x:Double>
     <x:Double x:Key="ProgressHoverHeight">5</x:Double>
     <x:Double x:Key="ProgressKnobSize">12</x:Double>

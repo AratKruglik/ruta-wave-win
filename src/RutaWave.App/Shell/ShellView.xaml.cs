@@ -5,10 +5,12 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.App.Theme;
+using RutaWave.AppSettings;
 using RutaWave.Auth;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Shell;
 
 namespace RutaWave.App.Shell;
@@ -20,6 +22,7 @@ namespace RutaWave.App.Shell;
 public sealed partial class ShellView : UserControl
 {
     private readonly ShellViewModel _shell;
+    private readonly NowPlayingViewModel _nowPlaying;
     private readonly IStrings _strings;
     private readonly AccountPanel _accountPanel;
     private readonly Flyout _accountFlyout;
@@ -29,10 +32,12 @@ public sealed partial class ShellView : UserControl
     private SidebarSection? _shownSection;
     private SidebarSection? _selectedByList;
 
-    public ShellView(ShellViewModel shell, IStrings strings)
+    public ShellView(
+        ShellViewModel shell, NowPlayingViewModel nowPlaying, ToastCenter toasts, Preferences preferences, IStrings strings)
     {
         InitializeComponent();
         _shell = shell;
+        _nowPlaying = nowPlaying;
         _strings = strings;
         GuestPrompt = new GuestPrompt(shell, strings);
         _accountPanel = new AccountPanel(shell, strings);
@@ -50,7 +55,10 @@ public sealed partial class ShellView : UserControl
         GuestBannerText.Text = strings.GetString(StringKeys.CouldntReachYouTubeMusic);
         GuestBannerRetry.Content = strings.GetString(StringKeys.Retry);
         AddSections();
+        Toast.Attach(toasts, strings);
+        PlayerBar.Attach(nowPlaying, shell.Navigation, preferences, GuestPrompt, strings);
 
+        nowPlaying.PropertyChanged += OnNowPlayingChanged;
         shell.PropertyChanged += OnShellChanged;
         shell.Navigation.PropertyChanged += OnNavigationChanged;
         shell.Account.PropertyChanged += OnAccountChanged;
@@ -80,31 +88,28 @@ public sealed partial class ShellView : UserControl
             Split.Visibility = visibility;
             LeadingControls.Visibility = visibility;
             SearchBox.Visibility = visibility;
+            BottomOverlay.Visibility = visibility;
             TrailingControls.Visibility = visibility;
         }
     }
 
-    /// <summary>Row 4.5 sets it with the player bar; pages then end above the bar.</summary>
-    public bool IsPlayerBarVisible
-    {
-        get;
-        set
-        {
-            field = value;
-            ApplyLayout();
-        }
-    }
+    private bool IsPlayerBarVisible => PlayerBar.Visibility == Visibility.Visible;
 
     /// <summary>A button at the end of the sidebar, for the debug windows.</summary>
     public void AddDebugEntry(string title, Action open)
     {
         Button button = new() { Content = title, Style = AppResources.Style("LinkButtonStyle") };
         button.Click += (_, _) => open();
-        DebugEntries.Children.Add(button);
+        AddDebugEntry(button);
     }
+
+    public void AddDebugEntry(FrameworkElement entry) => DebugEntries.Children.Add(entry);
 
     public void Close()
     {
+        Toast.Close();
+        PlayerBar.Close();
+        _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
         _shell.PropertyChanged -= OnShellChanged;
         _shell.Navigation.PropertyChanged -= OnNavigationChanged;
         _shell.Account.PropertyChanged -= OnAccountChanged;
@@ -160,6 +165,20 @@ public sealed partial class ShellView : UserControl
                 break;
             case nameof(NavigationModel.ScrollToTopRequests):
                 ScrollToTopIfRequested();
+                break;
+        }
+    }
+
+    private void OnNowPlayingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(NowPlayingViewModel.Song) or nameof(NowPlayingViewModel.IsStarting):
+                UpdatePlayerBar();
+                break;
+            case nameof(NowPlayingViewModel.IsLyricsUnavailable)
+                when _nowPlaying.IsLyricsUnavailable && _shell.Navigation.PlayerPageTab == PlayerPageTab.Lyrics:
+                _shell.Navigation.PlayerPageTab = PlayerPageTab.UpNext;
                 break;
         }
     }
@@ -338,6 +357,20 @@ public sealed partial class ShellView : UserControl
 
         // Rows 4.7 to 4.11 replace these with the real pages.
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
+    }
+
+    private void UpdatePlayerBar()
+    {
+        bool isVisible = _nowPlaying.Song is not null || _nowPlaying.IsStarting;
+        if (isVisible == IsPlayerBarVisible)
+        {
+            return;
+        }
+
+        PlayerBar.Visibility = VisibleIf(isVisible);
+        // The bar lies over the sidebar too.
+        SidebarHost.Padding = new Thickness(0, 0, 0, isVisible ? AppResources.Get<double>("PlayerBarBottomClearance") : 0);
+        ApplyLayout();
     }
 
     private void ApplyLayout()

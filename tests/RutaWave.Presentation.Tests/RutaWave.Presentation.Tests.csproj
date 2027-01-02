@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\RutaWave.Music.Tests\Library\SingleThreadedContext.cs" Link="SingleThreadedContext.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\..\src\RutaWave.Presentation\RutaWave.Presentation.csproj" />
   </ItemGroup>

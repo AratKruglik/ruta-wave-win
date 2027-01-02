@@ -1,0 +1,154 @@
+<UserControl
+    x:Class="RutaWave.App.NowPlaying.PlayerBarView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.NowPlaying"
+    xmlns:theme="using:RutaWave.App.Theme"
+    Height="{StaticResource PlayerBarHeight}"
+    IsTabStop="False"
+    SizeChanged="OnSizeChanged">
+    <Grid>
+        <!-- Acrylic is row 4.15. -->
+        <Border
+            x:Name="BarBackground"
+            Background="{ThemeResource GlassBackingBrush}"
+            CornerRadius="{StaticResource CornerRadiusBar}" />
+        <Grid x:Name="BarContent" Padding="{StaticResource PlayerBarPadding}" ColumnSpacing="{StaticResource Space32}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Space4}">
+                <Button x:Name="PreviousButton" Click="OnPreviousClick" Style="{StaticResource BarIconButtonStyle}">
+                    <FontIcon FontSize="{StaticResource IconTransportSize}" Glyph="{StaticResource IconPreviousGlyph}" />
+                </Button>
+                <Button
+                    x:Name="PlayButton"
+                    Width="{StaticResource PlayHitTargetSize}"
+                    Height="{StaticResource PlayHitTargetSize}"
+                    Click="OnPlayClick"
+                    Style="{StaticResource BarIconButtonStyle}">
+                    <Grid>
+                        <FontIcon x:Name="PlayIcon" FontSize="{StaticResource IconPlaySize}" />
+                        <ProgressRing
+                            x:Name="PlayRing"
+                            Width="{StaticResource IconPlaySize}"
+                            Height="{StaticResource IconPlaySize}"
+                            MinWidth="0"
+                            MinHeight="0"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Foreground="{ThemeResource TextPrimaryBrush}"
+                            IsActive="False" />
+                    </Grid>
+                </Button>
+                <Button x:Name="NextButton" Click="OnNextClick" Style="{StaticResource BarIconButtonStyle}">
+                    <FontIcon FontSize="{StaticResource IconTransportSize}" Glyph="{StaticResource IconNextGlyph}" />
+                </Button>
+                <StackPanel
+                    x:Name="WideControls"
+                    Margin="{StaticResource PlayerBarWideControlsMargin}"
+                    Orientation="Horizontal"
+                    Spacing="{StaticResource Space12}">
+                    <local:StatusButton x:Name="TimeButton" Click="OnTimeClick" Style="{StaticResource IconButtonNoneStyle}">
+                        <Grid>
+                            <!-- Keeps the width of the widest time, so nothing moves as the track plays. -->
+                            <TextBlock
+                                x:Name="WidestTime"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Opacity="0"
+                                Style="{StaticResource TimeCaptionTextStyle}" />
+                            <TextBlock x:Name="Time" Style="{StaticResource TimeCaptionTextStyle}" />
+                        </Grid>
+                    </local:StatusButton>
+                    <ToggleButton x:Name="RepeatButton" Click="OnRepeatClick" Style="{StaticResource BarIconToggleButtonStyle}">
+                        <FontIcon x:Name="RepeatIcon" FontSize="{StaticResource IconBarSize}" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="ShuffleButton" Click="OnShuffleClick" Style="{StaticResource BarIconToggleButtonStyle}">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconShuffleGlyph}" />
+                    </ToggleButton>
+                </StackPanel>
+            </StackPanel>
+
+            <Grid
+                Grid.Column="1"
+                MaxWidth="{StaticResource PlayerBarCenterMaxWidth}"
+                VerticalAlignment="Center"
+                ColumnSpacing="{StaticResource Space12}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    x:Name="ArtworkButton"
+                    theme:ThemeBehavior.UseHandCursor="True"
+                    Click="OnTogglePageClick"
+                    Style="{StaticResource IconButtonNoneStyle}">
+                    <Border
+                        x:Name="Artwork"
+                        Width="{StaticResource ArtworkSize}"
+                        Height="{StaticResource ArtworkSize}"
+                        Background="{ThemeResource SurfaceFillBrush}"
+                        CornerRadius="{StaticResource CornerRadiusThumb}">
+                        <Image x:Name="ArtworkImage" Stretch="UniformToFill" />
+                    </Border>
+                </Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button
+                        x:Name="TitleButton"
+                        theme:ThemeBehavior.UseHandCursor="True"
+                        Click="OnTogglePageClick"
+                        Style="{StaticResource IconButtonNoneStyle}">
+                        <TextBlock
+                            x:Name="TitleText"
+                            MaxLines="1"
+                            Style="{StaticResource TitleTextStyle}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Button>
+                    <TextBlock
+                        x:Name="SubtitleText"
+                        Foreground="{ThemeResource TextSecondaryBrush}"
+                        MaxLines="1"
+                        Style="{StaticResource BodyTextStyle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                    <local:StatusButton x:Name="LikeButton" Click="OnLikeClick" Style="{StaticResource BarIconButtonStyle}">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconLikeGlyph}" />
+                    </local:StatusButton>
+                    <local:StatusButton x:Name="DislikeButton" Click="OnDislikeClick" Style="{StaticResource BarIconButtonStyle}">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconDislikeGlyph}" />
+                    </local:StatusButton>
+                    <Button x:Name="MoreButton" Style="{StaticResource BarIconButtonStyle}">
+                        <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconMoreGlyph}" />
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="MoreMenu" Opening="OnMoreMenuOpening" Placement="Top" />
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="{StaticResource Space12}">
+                <local:VolumeControl x:Name="Volume" />
+                <ToggleButton x:Name="UpNextButton" Click="OnUpNextClick" Style="{StaticResource BarIconToggleButtonStyle}">
+                    <FontIcon FontSize="{StaticResource IconBarSize}" Glyph="{StaticResource IconBulletedListGlyph}" />
+                </ToggleButton>
+                <ToggleButton x:Name="LyricsButton" Click="OnLyricsClick" Style="{StaticResource BarIconToggleButtonStyle}">
+                    <Viewbox Width="{StaticResource IconBarSize}">
+                        <IconSourceElement IconSource="{StaticResource IconLyricsSource}" />
+                    </Viewbox>
+                </ToggleButton>
+                <Button x:Name="PageButton" Click="OnTogglePageClick" Style="{StaticResource BarIconButtonStyle}">
+                    <FontIcon x:Name="PageIcon" FontSize="{StaticResource IconBarSize}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+        <local:ProgressLine x:Name="Progress" Margin="{StaticResource PlayerBarProgressMargin}" VerticalAlignment="Top" />
+    </Grid>
+</UserControl>

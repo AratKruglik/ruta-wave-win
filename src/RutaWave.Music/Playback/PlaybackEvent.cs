@@ -19,6 +19,9 @@ public abstract record PlaybackEvent
     public sealed record ShuffleChanged(bool IsShuffled) : PlaybackEvent;
     public sealed record QueueChanged(EquatableList<QueueEntry> Queue) : PlaybackEvent;
     public sealed record AdChanged(bool IsAd) : PlaybackEvent;
+
+    /// <summary>Windows only: the macOS views observe the player itself, here every change a view shows is an event.</summary>
+    public sealed record BufferingChanged(bool IsBuffering) : PlaybackEvent;
 #pragma warning disable CA1716 // Preserves the macOS/Swift PlaybackEvent.error case name.
     public sealed record Error(PlayerError PlayerError) : PlaybackEvent;
 #pragma warning restore CA1716

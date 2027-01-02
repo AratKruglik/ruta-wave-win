@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
 using RutaWave.App.Localization;
+using RutaWave.App.NowPlaying;
 using RutaWave.App.Platform;
 using RutaWave.App.Shell;
 using RutaWave.App.WebView;
@@ -18,13 +19,16 @@ using RutaWave.Auth;
 using RutaWave.InnerTube;
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
+using RutaWave.Music.SharedKernel;
 using RutaWave.PlayerEngine;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Shell;
 using Windows.System;
 using Windows.UI.Core;
+using Windows.Win32;
 using Player = RutaWave.PlayerEngine.PlayerEngine;
 
 namespace RutaWave.App;
@@ -41,6 +45,9 @@ public sealed partial class MainWindow : Window
     private readonly InnerTubeClient _innerTube;
     private readonly InnerTubeClient _accountClient = InnerTubeClient.Sessionless();
     private readonly Player _player;
+    private readonly ToastCenter _toasts = new();
+    private readonly NowPlayingViewModel _nowPlaying;
+    private readonly CancellationTokenSource _closing = new();
     private readonly ShellViewModel _shell;
     private readonly ShellView _shellView;
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
@@ -82,6 +89,18 @@ public sealed partial class MainWindow : Window
             }),
         };
         _identity = _session.Identity;
+        _nowPlaying = new NowPlayingViewModel(
+            _player,
+            _toasts,
+            _strings,
+            preferences,
+            () => _session.State.IsSignedIn,
+            _innerTube,
+            _innerTube.WatchNextAsync,
+            (videoId, rating) => _innerTube.RateVideoAsync(videoId, rating, _session.Channel?.PageId),
+            () => _session.Channel?.PageId,
+            doubleClickInterval: TimeSpan.FromMilliseconds(PInvoke.GetDoubleClickTime()));
+        _ = _nowPlaying.RunAsync(_closing.Token);
 
         // Before the shell subscribes: the guest visitor is reset before the shell connects as the new guest.
         _session.PropertyChanged += OnSessionPropertyChanged;
@@ -92,7 +111,7 @@ public sealed partial class MainWindow : Window
                 preferences.NavigationState, _session.State.IsSignedIn, SidebarSections.FromPreference(preferences.StartingPage)),
             new AccountViewModel(_accountClient.AccountSwitcherAsync, _accountClient.AccountMenuAsync),
             new GuestModel(_accountClient.ConnectAsGuestAsync));
-        _shellView = new ShellView(_shell, _strings);
+        _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
 
@@ -106,6 +125,7 @@ public sealed partial class MainWindow : Window
         UpdateCoveringPanels();
         UpdatePlayer();
 #if DEBUG
+        _shellView.AddDebugEntry(MakeVideoIdBox());
         _shellView.AddDebugEntry("Player debug", OpenPlayerDebug);
         _shellView.AddDebugEntry("Theme gallery", OpenThemeGallery);
 #endif
@@ -157,12 +177,15 @@ public sealed partial class MainWindow : Window
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         Closed -= OnWindowClosed;
+        _nowPlaying.SavePosition();
         _session.PropertyChanged -= OnSessionPropertyChanged;
         _shell.PropertyChanged -= OnShellChanged;
         _shell.Account.PropertyChanged -= OnAccountChanged;
         _placement.Close();
         _shellView.Close();
         _shell.Dispose();
+        _closing.Cancel();
+        _nowPlaying.Dispose();
         _player.Dispose();
         _innerTube.Dispose();
         _accountClient.Dispose();
@@ -197,7 +220,7 @@ public sealed partial class MainWindow : Window
     {
         if (e.Key == VirtualKey.Space && !e.KeyStatus.WasKeyDown && !_shellView.IsCovered && !IsModifierDown() && IsNothingFocused())
         {
-            TogglePlay();
+            _nowPlaying.TogglePlay();
             e.Handled = true;
         }
     }
@@ -212,17 +235,18 @@ public sealed partial class MainWindow : Window
     private bool IsNothingFocused() =>
         FocusManager.GetFocusedElement(RootGrid.XamlRoot) is not Control focused
         || ReferenceEquals(focused, InitialFocus)
-        || focused is ScrollViewer or Page or Frame or ListViewItem or ListViewBase;
-
-    // Row 4.5 connects playback.
-    private static void TogglePlay()
-    {
-    }
+        || focused is ScrollViewer or Page or Frame or ListViewItem or ListViewBase or ProgressLine;
 
     // ---- Session and player ----
 
     private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // The account is still signed in while its web data is wiped, so a pending removal is dropped here rather than at the identity change.
+        if (e.PropertyName == nameof(AuthSession.IsSigningOut) && _session.IsSigningOut && _session.State.IsSignedIn)
+        {
+            _toasts.Reset();
+        }
+
         if (e.PropertyName is nameof(AuthSession.State) or nameof(AuthSession.Identity) or nameof(AuthSession.IsSigningOut))
         {
             UpdatePlayer();
@@ -236,11 +260,14 @@ public sealed partial class MainWindow : Window
         {
             _identity = _session.Identity;
             _innerTube.ResetGuestVisitor();
+            _nowPlaying.ResetAccountState();
+            _toasts.Reset();
         }
 
         if (PlayerRules.WantedIdentity(_session.State, _session.IsSigningOut, _identity) is { } wanted)
         {
             _player.Start(wanted);
+            _nowPlaying.ResumeLastSession();
         }
         else
         {
@@ -410,6 +437,21 @@ public sealed partial class MainWindow : Window
     }
 
 #if DEBUG
+    // Starts a track while no screen can; row 4.7 removes it.
+    private TextBox MakeVideoIdBox()
+    {
+        TextBox box = new() { PlaceholderText = "Video id, then Enter" };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Enter && VideoId.TryCreate(box.Text.Trim(), out VideoId id))
+            {
+                _nowPlaying.Play(new MusicItem.TrackItem(new Track(id, id.RawValue)));
+                e.Handled = true;
+            }
+        };
+        return box;
+    }
+
     private PlayerDebugWindow? _playerDebugWindow;
     private ThemeGalleryWindow? _themeGalleryWindow;
 

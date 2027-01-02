@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="RutaWave.App.NowPlaying.ProgressLine"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Height="{StaticResource ProgressHitHeight}"
+    FocusVisualMargin="-2"
+    IsTabStop="True"
+    UseSystemFocusVisuals="True">
+    <!-- A transparent background takes the pointer over the whole hit area. -->
+    <Grid x:Name="Root" Background="{ThemeResource TransparentBrush}" SizeChanged="OnSizeChanged">
+        <!-- Always as thick as on hover and scaled down at rest, so the change animates without a new layout. -->
+        <Grid Height="{StaticResource ProgressHoverHeight}" VerticalAlignment="Top">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="Thickness" />
+            </Grid.RenderTransform>
+            <Rectangle Fill="{ThemeResource StrokeSubtleBrush}" />
+            <Rectangle x:Name="Played" HorizontalAlignment="Left" Fill="{ThemeResource AccentProgressBrush}" />
+        </Grid>
+        <Canvas IsHitTestVisible="False">
+            <Ellipse
+                x:Name="Knob"
+                Width="{StaticResource ProgressKnobSize}"
+                Height="{StaticResource ProgressKnobSize}"
+                Fill="{ThemeResource AccentProgressBrush}"
+                Opacity="0" />
+            <Border
+                x:Name="TimeTip"
+                Background="{ThemeResource ThemeBaseBrush}"
+                CornerRadius="{StaticResource CornerRadiusThumb}"
+                SizeChanged="OnTipSizeChanged"
+                Visibility="Collapsed">
+                <Border
+                    Padding="{StaticResource ProgressTipPadding}"
+                    Background="{ThemeResource SurfaceRaisedBrush}"
+                    CornerRadius="{StaticResource CornerRadiusThumb}">
+                    <TextBlock x:Name="TimeTipText" Foreground="{ThemeResource TextPrimaryBrush}" Style="{StaticResource TimeCaptionTextStyle}" />
+                </Border>
+            </Border>
+        </Canvas>
+    </Grid>
+</UserControl>

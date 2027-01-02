@@ -9,6 +9,8 @@ namespace RutaWave.Presentation.Tests.Shell;
 /// <summary>A key misspelt in code fails only when the view opens, on Windows; this finds it on any OS.</summary>
 public sealed partial class AppResourceKeysTests
 {
+    private static readonly string[] ViewFolders = ["Shell", "NowPlaying"];
+
     [Fact]
     public void EveryKeyReadInCodeIsInTheThemeDictionaries()
     {
@@ -16,7 +18,7 @@ public sealed partial class AppResourceKeysTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         HashSet<string> defined = [.. Directory.GetFiles(Path.Combine(app, "Theme"), "*.xaml")
             .SelectMany(file => XDocument.Load(file).Descendants().Attributes(x + "Key")).Select(key => key.Value)];
-        string[] read = [.. Directory.GetFiles(Path.Combine(app, "Shell"), "*.cs")
+        string[] read = [.. ViewFolders.SelectMany(folder => Directory.GetFiles(Path.Combine(app, folder), "*.cs"))
             .SelectMany(file => ThemeKey().Matches(File.ReadAllText(file))).Select(match => match.Value.Trim('"')).Distinct()];
 
         Assert.NotEmpty(read);
@@ -46,7 +48,7 @@ public sealed partial class AppResourceKeysTests
         }
     }
 
-    [GeneratedRegex("\"(?:Space|Icon|Avatar|SearchField|PagePush|TitleBar|PlayerBar|Account|Hit)\\w+\"|\"\\w+(?:Style|Brush)\"")]
+    [GeneratedRegex("\"(?:Space|Icon|Avatar|SearchField|PagePush|TitleBar|PlayerBar|Account|Hit|Progress|Artwork|Video|Volume|Compact)\\w+\"|\"\\w+(?:Style|Brush)\"")]
     private static partial Regex ThemeKey();
 
     private static string AppDirectory([CallerFilePath] string path = "") =>
