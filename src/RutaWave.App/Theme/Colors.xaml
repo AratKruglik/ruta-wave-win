@@ -94,9 +94,6 @@
             <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CCFF0033" />
             <Color x:Key="TextOnAccentFillColorPrimary">#FFFFFFFF</Color>
             <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFFFF" />
 
             <!-- Explicit control brush overrides (WinUI generic.xaml binds these via StaticResource) -->
             <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FFFF0033" />

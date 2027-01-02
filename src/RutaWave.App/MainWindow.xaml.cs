@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
 using RutaWave.App.Components;
@@ -14,6 +15,7 @@ using RutaWave.App.Localization;
 using RutaWave.App.NowPlaying;
 using RutaWave.App.Platform;
 using RutaWave.App.Shell;
+using RutaWave.App.Theme;
 using RutaWave.App.WebView;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
@@ -514,12 +516,34 @@ public sealed partial class MainWindow : Window
         await _dialogGate.WaitAsync();
         try
         {
-            return await make().ShowAsync();
+            ContentDialog dialog = make();
+            dialog.Resources.MergedDictionaries.Add(AccentButtonText());
+            return await dialog.ShowAsync();
         }
         finally
         {
             _ = _dialogGate.Release();
         }
+    }
+
+    // WinUI writes black on the accent button of a dark theme. The button of a dialog looks the colour up in the dialog
+    // and ignores the one of the application. A contrast theme keeps WinUI's own colours, hence its empty dictionary.
+    private static ResourceDictionary AccentButtonText()
+    {
+        Brush text = AppResources.Get<Brush>("TextOnAccentFillColorPrimaryBrush");
+        return new ResourceDictionary
+        {
+            ThemeDictionaries =
+            {
+                ["Default"] = new ResourceDictionary
+                {
+                    ["AccentButtonForeground"] = text,
+                    ["AccentButtonForegroundPointerOver"] = text,
+                    ["AccentButtonForegroundPressed"] = text,
+                },
+                ["HighContrast"] = new ResourceDictionary(),
+            },
+        };
     }
 
 #if DEBUG
