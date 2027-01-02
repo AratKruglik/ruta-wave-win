@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
 using RutaWave.Presentation.Account;
+using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Theme;
 
@@ -27,12 +28,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private Task _guestTask = Task.CompletedTask;
 
     public ShellViewModel(
-        AuthSession session, Preferences preferences, NavigationModel navigation, AccountViewModel account, GuestModel guest)
+        AuthSession session, Preferences preferences, NavigationModel navigation, AccountViewModel account, GuestModel guest,
+        BrowseStore browse)
     {
         Session = session;
         Navigation = navigation;
         Account = account;
         Guest = guest;
+        Browse = browse;
         _preferences = preferences;
         _identity = session.Identity;
         _isStoreUnavailable = IsStoreUnavailable;
@@ -44,6 +47,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         account.PropertyChanged += OnAccountChanged;
         guest.PropertyChanged += OnGuestChanged;
         Load();
+        UpdateBrowseReady();
     }
 
     public AuthSession Session { get; }
@@ -53,6 +57,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public AccountViewModel Account { get; }
 
     public GuestModel Guest { get; }
+
+    public BrowseStore Browse { get; }
 
     public bool IsNarrow => WindowLayout.IsNarrow(_width);
 
@@ -232,6 +238,12 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsStoreUnavailable));
                 OnPropertyChanged(nameof(ShowsGuestBanner));
                 OnPropertyChanged(nameof(CanSignIn));
+                // Another identity gets pages of its own first: the old ones must not load with its session.
+                if (_identity == Session.Identity)
+                {
+                    UpdateBrowseReady();
+                }
+
                 break;
             case nameof(AuthSession.Identity):
                 FollowIdentity();
@@ -274,9 +286,11 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             Navigation.DropAccountRoutes();
         }
 
+        Browse.Reset();
         Navigation.DropIdentityRoutes();
         SaveNavigation();
         Guest.Reset();
+        UpdateBrowseReady();
         ContentGeneration++;
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(ActivePageId));
@@ -309,7 +323,13 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnGuestChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ShowsGuestBanner));
+    private void OnGuestChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(ShowsGuestBanner));
+        UpdateBrowseReady();
+    }
+
+    private void UpdateBrowseReady() => Browse.SetReady(IsSignedIn || Guest.State == GuestState.Connected);
 
     private byte[] NavigationJson() => Navigation.Snapshot(IsSignedIn).ToJson();
 

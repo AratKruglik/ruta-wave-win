@@ -4,10 +4,12 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using RutaWave.App.Browse;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
 using RutaWave.Auth;
 using RutaWave.Presentation.Account;
+using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -26,6 +28,7 @@ public sealed partial class ShellView : UserControl
     private readonly IStrings _strings;
     private readonly AccountPanel _accountPanel;
     private readonly Flyout _accountFlyout;
+    private readonly PlaybackItemHost _items;
     private readonly Dictionary<SidebarSection, ListViewItem> _rows = [];
     private readonly Dictionary<SidebarSection, (Frame Frame, SectionPages<RoutePage> Pages)> _sections = [];
     private readonly Dictionary<SidebarSection, int> _scrollToTopSeen = [];
@@ -40,6 +43,7 @@ public sealed partial class ShellView : UserControl
         _nowPlaying = nowPlaying;
         _strings = strings;
         GuestPrompt = new GuestPrompt(shell, strings);
+        _items = new PlaybackItemHost(nowPlaying, shell.Navigation, GuestPrompt, strings);
         _accountPanel = new AccountPanel(shell, strings);
         _accountFlyout = MakeAccountFlyout(_accountPanel);
         _accountFlyout.Closed += (_, _) => _shell.IsAccountPresented = false;
@@ -100,15 +104,14 @@ public sealed partial class ShellView : UserControl
     {
         Button button = new() { Content = title, Style = AppResources.Style("LinkButtonStyle") };
         button.Click += (_, _) => open();
-        AddDebugEntry(button);
+        DebugEntries.Children.Add(button);
     }
-
-    public void AddDebugEntry(FrameworkElement entry) => DebugEntries.Children.Add(entry);
 
     public void Close()
     {
         Toast.Close();
         PlayerBar.Close();
+        _items.Close();
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
         _shell.PropertyChanged -= OnShellChanged;
         _shell.Navigation.PropertyChanged -= OnNavigationChanged;
@@ -342,8 +345,17 @@ public sealed partial class ShellView : UserControl
         ];
     }
 
-    private MessagePage MakePage(SidebarSection section, Route? route)
+    private RoutePage MakePage(SidebarSection section, Route? route)
     {
+        BrowseViewModel? shelves = route is not null ? _shell.Browse.ModelFor(route)
+            : section == SidebarSection.Home ? _shell.Browse.Home
+            : section == SidebarSection.Explore ? _shell.Browse.Explore
+            : null;
+        if (shelves is not null)
+        {
+            return new ShelvesPage(shelves, _items, isPushed: route is not null);
+        }
+
         if (route is null && section.RequiresAccount() && !_shell.IsSignedIn)
         {
             return new MessagePage(
@@ -355,7 +367,7 @@ public sealed partial class ShellView : UserControl
                 _shell.RequestSignIn);
         }
 
-        // Rows 4.7 to 4.11 replace these with the real pages.
+        // Rows 4.8 to 4.11 replace these with the real pages.
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
     }
 

@@ -15,7 +15,6 @@ internal sealed partial class Carousel : UserControl
 {
     private readonly double _spacing = AppResources.Get<double>("Space16");
     private readonly double _minimum;
-    private readonly double _pageMargin;
     private readonly List<object> _items;
     private readonly Action<UIElement, double> _resize;
     private readonly ItemsRepeater _repeater;
@@ -29,7 +28,6 @@ internal sealed partial class Carousel : UserControl
     {
         _items = items;
         _minimum = minimum;
-        _pageMargin = pageMargin;
         _resize = resize;
         IsTabStop = false;
         _repeater = new ItemsRepeater
@@ -41,7 +39,6 @@ internal sealed partial class Carousel : UserControl
                 resize(view, ItemWidth);
                 return view;
             }),
-            Margin = new Thickness(pageMargin, 0, pageMargin, 0),
             VerticalAlignment = VerticalAlignment.Top,
             TabFocusNavigation = KeyboardNavigationMode.Local,
             XYFocusKeyboardNavigation = XYFocusKeyboardNavigationMode.Enabled,
@@ -60,9 +57,9 @@ internal sealed partial class Carousel : UserControl
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             ZoomMode = ZoomMode.Disabled,
             IsTabStop = false,
-            Margin = new Thickness(-pageMargin, 0, -pageMargin, 0),
         };
         _scroller.ViewChanged += OnViewChanged;
+        SetPageMargin(pageMargin);
         Content = _scroller;
         SizeChanged += (_, e) => Fit(e.NewSize.Width);
     }
@@ -79,6 +76,12 @@ internal sealed partial class Carousel : UserControl
     private double ItemWidth { get; set; }
 
     private double Step => ItemWidth + _spacing;
+
+    public void SetPageMargin(double margin)
+    {
+        _repeater.Margin = new Thickness(margin, 0, margin, 0);
+        _scroller.Margin = new Thickness(-margin, 0, -margin, 0);
+    }
 
     /// <param name="direction">-1 for left, 1 for right.</param>
     public void Page(int direction) =>

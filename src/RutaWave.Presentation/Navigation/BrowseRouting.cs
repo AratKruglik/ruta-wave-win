@@ -29,4 +29,16 @@ public static class BrowseRouting
             _ => new Route.More(id, target.Params),
         };
     }
+
+    /// <summary><see langword="null"/> when a click plays the item: songs, videos, episodes and radio cards (<c>RD…</c>, which have no page).</summary>
+    public static Route? ToRoute(this MusicItem item) => item switch
+    {
+        MusicItem.AlbumItem { Value: var album } => new Route.Album(album.BrowseId, album.Params),
+        MusicItem.ArtistItem { Value: var artist } => new Route.Artist(artist.BrowseId),
+        MusicItem.PlaylistItem { Value: var playlist } when playlist.BrowseId.StartsWith("VL", StringComparison.Ordinal) =>
+            new Route.Playlist(playlist.BrowseId),
+        MusicItem.LinkItem { Value: var link } => link.Target.ToRoute(),
+        MusicItem.PodcastItem { Value: var podcast } => new Route.Podcast(podcast.BrowseId),
+        _ => null,
+    };
 }

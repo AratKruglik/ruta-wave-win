@@ -33,6 +33,12 @@ public sealed partial class ShelfView : UserControl
         Body.Children.Add(MakeBody(shelf, host));
     }
 
+    internal void SetPageMargin(double margin)
+    {
+        _options = _options with { PageMargin = margin };
+        _carousel?.SetPageMargin(margin);
+    }
+
     private static Visibility VisibleIf(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;
 
     private static List<object> ItemsOf(Shelf shelf) => [.. shelf.Items];

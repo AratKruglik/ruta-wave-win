@@ -552,6 +552,17 @@ public sealed class NowPlayingViewModelTests
     }
 
     [Fact]
+    public void ARowShowsARatingOfThisSessionOverThePages()
+    {
+        using Harness h = new(signedIn: true, rateVideo: Accept);
+        Track disliked = Track("v1") with { Rating = Rating.Dislike };
+        Assert.Null(h.Model.RatingOf(Track("v1")));
+        Assert.Equal(Rating.Dislike, h.Model.RatingOf(disliked));
+        h.Model.Rate(Id("v1"), Rating.Like);
+        Assert.Equal(Rating.Like, h.Model.RatingOf(disliked));
+    }
+
+    [Fact]
     public void ResetClearsRowRatings()
     {
         using Harness h = new(signedIn: true, rateVideo: Accept);
