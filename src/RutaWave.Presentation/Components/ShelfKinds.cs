@@ -23,6 +23,16 @@ public static class ShelfKinds
         return [.. shelf.Items.OfType<MusicItem.LinkItem>().Select(item => item.Value)];
     }
 
+    /// <summary>A channel's latest-episodes "More" page (<c>UC…</c> with params) was never captured, so it is not offered.</summary>
+    public static Shelf HidingUncapturedMore(this Shelf shelf)
+    {
+        ArgumentNullException.ThrowIfNull(shelf);
+        return shelf.More is { Params: not null } more && more.BrowseId.StartsWith("UC", StringComparison.Ordinal)
+            && shelf.Items.Count > 0 && shelf.Items.All(item => item is MusicItem.EpisodeItem)
+                ? shelf with { More = null }
+                : shelf;
+    }
+
     private static bool IsExploreTile(BrowseTarget target) =>
         target.BrowseId == BrowseTarget.NewReleases.BrowseId
         || target.BrowseId == BrowseTarget.Charts.BrowseId

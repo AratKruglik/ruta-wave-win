@@ -22,6 +22,24 @@ internal static class Skeleton
 
     public static FrameworkElement ShelfTitle() => Block(200, TitleBlockHeight);
 
+    public static FrameworkElement PageTitle() => Quiet(Block(320, 40));
+
+    /// <summary>A button, such as the country picker.</summary>
+    public static FrameworkElement Pill() => Quiet(Block(160, Size("PillHeight")));
+
+    public static FrameworkElement Chips(int count)
+    {
+        StackPanel chips = new() { Orientation = Orientation.Horizontal, Spacing = Size("Space8") };
+        for (int i = 0; i < count; i++)
+        {
+            Border chip = Block(96, Size("ChipHeight"));
+            chip.CornerRadius = AppResources.Get<CornerRadius>("CornerRadiusChip");
+            chips.Children.Add(chip);
+        }
+
+        return Quiet(chips);
+    }
+
     public static FrameworkElement Card(bool isArtist = false)
     {
         HorizontalAlignment side = isArtist ? HorizontalAlignment.Center : HorizontalAlignment.Left;

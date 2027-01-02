@@ -422,6 +422,14 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         };
     }
 
+    /// <summary>What a row shows: a rating made this session, then the player's for the playing track, then the page's.</summary>
+    public Rating? RatingOf(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        return RowRatings.TryGetValue(track.VideoId, out Rating made) ? made
+            : (Song?.VideoId == track.VideoId ? PlayerRating : null) ?? track.Rating;
+    }
+
     /// <summary>Loaded here rather than from a view, so Now Playing gets the album with every window closed.</summary>
     internal async Task LoadDetailsAsync(SongInfo song, CancellationToken cancellationToken = default)
     {

@@ -64,6 +64,11 @@
             <SolidColorBrush x:Key="HoverOverlayDarkBrush" Color="{StaticResource HoverOverlayDarkColor}" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{StaticResource ThemeBaseColor}" />
+            <!-- Over the top of a page with a mood selected: the neutral base 15 % lighter, until row 4.15 takes it from the artwork -->
+            <LinearGradientBrush x:Key="HeaderGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#FF383838" />
+                <GradientStop Offset="1" Color="#00313131" />
+            </LinearGradientBrush>
             <!-- Over the top of the content, under the title bar's controls -->
             <LinearGradientBrush x:Key="TopScrimBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="{StaticResource ThemeBaseColor}" />
@@ -193,6 +198,7 @@
             <SolidColorBrush x:Key="HoverOverlayDarkBrush" Color="#00000000" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="HeaderGradientBrush" Color="#00000000" />
             <SolidColorBrush x:Key="TopScrimBrush" Color="{ThemeResource SystemColorWindowColor}" />
 
             <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />

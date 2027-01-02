@@ -1,7 +1,9 @@
 using RutaWave.AppSettings;
 using RutaWave.Auth;
+using RutaWave.Music.Catalog;
 using RutaWave.Music.SharedKernel;
 using RutaWave.Presentation.Account;
+using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Account;
@@ -48,7 +50,10 @@ public sealed class ShellViewModelTests : IDisposable
             {
                 _connects++;
                 return _connect();
-            }));
+            }),
+            new BrowseStore(
+                new BrowseLoader((_, _) => Task.FromException<ChartsPage>(new HttpRequestException()), (_, _) => throw new NotSupportedException()),
+                _preferences));
         _created.Add(shell);
         return shell;
     }
@@ -410,5 +415,39 @@ public sealed class ShellViewModelTests : IDisposable
         SignIn(shell);
         Assert.Equal(generation, shell.ContentGeneration);
         Assert.Empty(_accountLoads);
+    }
+
+    // ---- Pages ----
+
+    [Fact]
+    public void AGuestBrowsesOnceConnected()
+    {
+        TaskCompletionSource connecting = new();
+        _connect = () => connecting.Task;
+        ShellViewModel shell = Make();
+        Assert.False(shell.Browse.Home.IsReady);
+        connecting.SetResult();
+        Assert.True(SpinWait.SpinUntil(() => shell.Browse.Home.IsReady, TimeSpan.FromSeconds(3)));
+    }
+
+    [Fact]
+    public void AnAccountBrowsesAtOnceOnPagesOfItsOwn()
+    {
+        _connect = () => new TaskCompletionSource().Task;
+        ShellViewModel shell = Make();
+        BrowseViewModel guestHome = shell.Browse.Home;
+        BrowseViewModel? shown = null;
+        shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.ContentGeneration))
+            {
+                shown = shell.Browse.Home;
+            }
+        };
+        SignIn(shell);
+        Assert.True(shell.Browse.Home.IsReady);
+        Assert.NotSame(guestHome, shell.Browse.Home);
+        Assert.Same(shell.Browse.Home, shown);
+        Assert.False(guestHome.IsReady);
     }
 }

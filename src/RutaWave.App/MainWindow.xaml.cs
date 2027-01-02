@@ -22,6 +22,7 @@ using RutaWave.Music.Playback;
 using RutaWave.Music.SharedKernel;
 using RutaWave.PlayerEngine;
 using RutaWave.Presentation.Account;
+using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -110,7 +111,8 @@ public sealed partial class MainWindow : Window
             NavigationModel.Restored(
                 preferences.NavigationState, _session.State.IsSignedIn, SidebarSections.FromPreference(preferences.StartingPage)),
             new AccountViewModel(_accountClient.AccountSwitcherAsync, _accountClient.AccountMenuAsync),
-            new GuestModel(_accountClient.ConnectAsGuestAsync));
+            new GuestModel(_accountClient.ConnectAsGuestAsync),
+            new BrowseStore(BrowseLoader.Live(_innerTube), preferences));
         _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
@@ -125,7 +127,6 @@ public sealed partial class MainWindow : Window
         UpdateCoveringPanels();
         UpdatePlayer();
 #if DEBUG
-        _shellView.AddDebugEntry(MakeVideoIdBox());
         _shellView.AddDebugEntry("Player debug", OpenPlayerDebug);
         _shellView.AddDebugEntry("Theme gallery", OpenThemeGallery);
         _shellView.AddDebugEntry("Component gallery", OpenComponentGallery);
@@ -439,20 +440,6 @@ public sealed partial class MainWindow : Window
 
 #if DEBUG
     // Starts a track while no screen can; row 4.7 removes it.
-    private TextBox MakeVideoIdBox()
-    {
-        TextBox box = new() { PlaceholderText = "Video id, then Enter" };
-        box.KeyDown += (_, e) =>
-        {
-            if (e.Key == VirtualKey.Enter && VideoId.TryCreate(box.Text.Trim(), out VideoId id))
-            {
-                _nowPlaying.Play(new MusicItem.TrackItem(new Track(id, id.RawValue)));
-                e.Handled = true;
-            }
-        };
-        return box;
-    }
-
     private PlayerDebugWindow? _playerDebugWindow;
     private ThemeGalleryWindow? _themeGalleryWindow;
     private Gallery.ComponentGalleryWindow? _componentGalleryWindow;

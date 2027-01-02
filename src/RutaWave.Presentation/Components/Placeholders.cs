@@ -21,4 +21,9 @@ public static class Placeholders
             : new MusicItem.AlbumItem(Album);
         return new Shelf("Placeholder", layout, new EquatableList<MusicItem>(Enumerable.Repeat(item, count)));
     }
+
+    public static Shelf Links(IEnumerable<BrowseTarget> targets, string? title = null) => new(
+        title,
+        ShelfLayout.Grid,
+        new EquatableList<MusicItem>(targets.Select(target => new MusicItem.LinkItem(new NavigationLink("Placeholder", target)))));
 }
