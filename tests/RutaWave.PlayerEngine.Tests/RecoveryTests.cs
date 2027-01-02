@@ -38,7 +38,8 @@ public class RecoveryTests
     public void ASongReportedWithoutAListKeepsTheLoadedOne()
     {
         var (engine, _, _) = MakeEngine();
-        engine.Target = (VideoId.Create("abc"), PlaylistId.Create("OLAK1"));
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), PlaylistId.Create("OLAK1"));
         engine.Commit(MakeSong("abc") with { PlaylistId = null });
         Assert.Equal(PlaylistId.Create("OLAK1"), engine.Song?.PlaylistId);
         engine.Commit(MakeSong("next") with { PlaylistId = null });
@@ -50,10 +51,31 @@ public class RecoveryTests
     public void ATrackLoadedWithoutAListHasNone()
     {
         var (engine, _, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("old"), PlaylistId.Create("OLAK1"));
         engine.Commit(MakeSong("old"));
-        engine.Target = (VideoId.Create("abc"), null);
+        engine.Load(VideoId.Create("abc"), null);
         engine.Commit(MakeSong("abc") with { PlaylistId = null });
         Assert.Null(engine.Song?.PlaylistId);
+    }
+
+    // The reload itself goes without the list, because the queue is added back by hand.
+    [Fact]
+    public void ASongKeepsItsListAfterACrash()
+    {
+        var (engine, _, _) = MakeEngine();
+        engine.Start(new SessionIdentity.Guest());
+        engine.Load(VideoId.Create("abc"), PlaylistId.Create("OLAK1"));
+        engine.Commit(MakeSong("abc") with { PlaylistId = null });
+        _ = engine.Handle(new BridgeMessage.Queue(new EquatableList<QueueEntry>(
+        [
+            new QueueEntry(VideoId.Create("abc"), "T", "A", null, 1, true),
+            new QueueEntry(VideoId.Create("next"), "T", "A", null, 1, false),
+        ]), 0));
+        engine.SnapshotForRestore();
+        Assert.Null(engine.Target?.PlaylistId);
+        engine.Commit(MakeSong("abc") with { PlaylistId = null });
+        Assert.Equal(PlaylistId.Create("OLAK1"), engine.Song?.PlaylistId);
     }
 
     [Fact]
