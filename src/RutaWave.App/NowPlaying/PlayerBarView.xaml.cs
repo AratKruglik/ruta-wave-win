@@ -232,6 +232,8 @@ public sealed partial class PlayerBarView : UserControl
 
     private void ShowSubtitle(PlayerBarContent content)
     {
+        // An empty line would still take its height and push the title up.
+        SubtitleText.Visibility = VisibleIf(content.Subtitle.Count > 0);
         SubtitleText.Inlines.Clear();
         foreach (ItemRef part in content.Subtitle)
         {
