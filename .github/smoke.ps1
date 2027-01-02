@@ -81,16 +81,21 @@ function Waits($sec) { for ($i=0; $i -lt $sec*2; $i++) { if (Card 0) { break }; 
 function Section($name) { $c = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,$name); $e=(Root).FindAll("Descendants",$c) | ? { $_.Current.ControlType.ProgrammaticName -eq "ControlType.ListItem" } | select -First 1; $r=$e.Current.BoundingRectangle; Glide ($r.X+40) ($r.Y+$r.Height/2); Tap }
 function ScrollText { $v=(Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::IsScrollPatternAvailableProperty,$true))) | % { $q=$_.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).Current; if ($q.VerticallyScrollable) { "[$([Math]::Round($q.VerticalScrollPercent,1))% view $([Math]::Round($q.VerticalViewSize,1))%]" } }; "scroll $v" }
 "== launch"; $script:p = Start-Process $Exe -PassThru; for ($i=0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh(); if ($p.HasExited) { "!! exited"; Crash; exit 1 }; if ($p.MainWindowHandle -ne 0) { break } }
-$script:h=$p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Shot "first"; Waits 30; Start-Sleep 3; Shot "home"; Headings
+$script:h=$p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,620,4); [void][W]::SetForegroundWindow($h); Shot "first"; Waits 30; Start-Sleep 3; Shot "home"; Headings
 $c = Card 0; "card [$($c.Name)] $($c.BoundingRectangle)"; ScrollText
 
 function Watch($sec) { $t0=Get-Date; $last=""; while (((Get-Date)-$t0).TotalSeconds -lt $sec) { $rings=@((Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::ProgressBar))) | % { "$($_.Current.AutomationId)/$($_.Current.Name)@$([int]$_.Current.BoundingRectangle.X),$([int]$_.Current.BoundingRectangle.Y)" }); $toast=(Find "This track is unavailable") -ne $null; $now="rings=[$($rings -join ' ')] toast=$toast"; if ($now -ne $last) { "$((Get-Date).ToString('HH:mm:ss.fff')) $now"; $last=$now }; Start-Sleep -Milliseconds 150 } }
 
-function Burst($name) { $t0=Get-Date; $list=@(); 1..12 | % { $bmp=New-Object System.Drawing.Bitmap 1400,1020; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(10,10,0,0,$bmp.Size); $list+=@{t=[int]((Get-Date)-$t0).TotalMilliseconds; b=$bmp}; Start-Sleep -Milliseconds 250 }
-  foreach ($q in $list) { $script:n++; $ms=New-Object IO.MemoryStream; $q.b.Save($ms,[System.Drawing.Imaging.ImageFormat]::Jpeg); $t=[Convert]::ToBase64String($ms.ToArray()); $script:shots += "IMG-BEGIN $('{0:d2}' -f $script:n)-$name-$($q.t)"; for ($k=0; $k -lt $t.Length; $k+=4000) { $script:shots += 'IMG ' + $t.Substring($k,[Math]::Min(4000,$t.Length-$k)) } } }
-function Down { [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero) }
-"== row"; $row = Buttons | ? { $_.AutomationId -eq "RowButton" } | select -First 1; "row [$($row.Name)]"; Glide ($row.BoundingRectangle.X+300) ($row.BoundingRectangle.Y+28); Down; Burst "row"; Start-Sleep 8
-"== card"; $c = Card 0; Glide ($c.BoundingRectangle.X+90) ($c.BoundingRectangle.Y+90); Glide ($c.BoundingRectangle.X+28) ($c.BoundingRectangle.Y+$c.BoundingRectangle.Height-28); Down; Burst "card"
+$full=(Resolve-Path $Exe).Path
+function Block { New-NetFirewallRule -DisplayName "rw-block" -Direction Outbound -Program $full -Action Block | Out-Null; Set-NetFirewallProfile -All -Enabled True; Start-Sleep 3 }
+function Unblock { Remove-NetFirewallRule -DisplayName "rw-block"; Start-Sleep 2 }
+function Buttonz { (Buttons | % { $_.Name } | ? { $_ -match "etry|again" }) -join "," }
+"== blocked: paging"; Block; 1..5 | % { Glide 900 600; Wheel -12; Start-Sleep 1 }; Shot "paging-blocked"; "buttons $(Buttonz)"; ScrollText; Start-Sleep 8; Shot "paging-blocked-late"; "buttons $(Buttonz)"
+"== blocked: explore"; Section "Explore"; Shot "explore-skeleton"; Glide 900 600; Wheel -6; Shot "explore-skeleton-wheel"; for ($i=0; $i -lt 60; $i++) { if (Buttonz) { break }; Start-Sleep 1 }; "failed after about $i s, buttons $(Buttonz)"; Shot "explore-failed"; (Headings)
+"== retry"; Unblock; Press (Buttonz); Start-Sleep 5; Shot "explore-retried"; (Headings)
+"== paging retry"; Section "Home"; Start-Sleep 1; Shot "home-again"; $r=Buttonz; if ($r) { Press $r; Start-Sleep 4; Shot "paging-retried"; ScrollText; "buttons $(Buttonz)" }
+"== charts skeleton"; Section "Explore"; $e = Buttons | ? { $_.Name -eq "Charts" } | select -First 1; Glide ($e.BoundingRectangle.X+100) ($e.BoundingRectangle.Y+40); [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Shot "charts-push"; Shot "charts-push2"
+$p.Refresh(); "alive: $(!$p.HasExited)"; if ($p.HasExited) { Crash }
 $script:shots
 Stop-Process -Id $p.Id -Force
 exit 0
