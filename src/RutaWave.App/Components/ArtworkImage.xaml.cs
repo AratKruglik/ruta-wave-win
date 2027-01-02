@@ -30,8 +30,15 @@ public sealed partial class ArtworkImage : UserControl
         Unloaded += (_, _) => _retry.Stop();
     }
 
+    /// <param name="decodeHeight">For a picture that may be less wide than the frame: the height to decode it at, instead of the frame's.</param>
     internal void Show(
-        Uri? url, double width, double height, double cornerRadius, bool isCircle = false, string placeholderKey = "IconMusicNotePathData")
+        Uri? url,
+        double width,
+        double height,
+        double cornerRadius,
+        bool isCircle = false,
+        string placeholderKey = "IconMusicNotePathData",
+        double? decodeHeight = null)
     {
         Width = width;
         Height = height;
@@ -54,7 +61,7 @@ public sealed partial class ArtworkImage : UserControl
 
         _url = allowed;
         // A wide cover is cropped to the frame, so the height decides how sharp it is.
-        _decodeHeight = Math.Ceiling(height * 1.25);
+        _decodeHeight = decodeHeight ?? Math.Ceiling(height * 1.25);
         _hasRetried = false;
         _retry.Stop();
         Load(ignoreCache: false);

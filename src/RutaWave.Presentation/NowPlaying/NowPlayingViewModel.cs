@@ -270,6 +270,8 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
 
     public void RateAll(Rating rating, Func<Task<RateAllList>> list) => Library.RateAll(rating, list);
 
+    public void RateAll(Rating rating, Func<CancellationToken, Task<RateAllList>> list) => Library.RateAll(rating, list);
+
     public void NoteStartingRating(Rating? rating, VideoId videoId)
     {
         _startingRating = rating is { } value ? (videoId, value) : null;

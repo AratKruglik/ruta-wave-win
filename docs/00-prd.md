@@ -278,9 +278,26 @@ Reference hardware: a mid-range x64 laptop and a Snapdragon X laptop.
 | Scrolling shelves and long playlists | no visible stutter at 60 fps | by eye and the frame-rate overlay |
 | Installer size | ≤ 80 MB per architecture | release artefact |
 
-Memory and CPU are **not measured yet**, on either architecture, so the targets
-above stay provisional. Audio with the window hidden and crash recovery were
-checked by hand on ARM64 (VM, Debug build); x64 is still to be checked.
+Measured on 2 January 2027 on hosted 4-core virtual machines without a GPU, as
+a guest, one track on repeat. It was a Debug build with the player debug window
+open. Memory is the working set of the app and its WebView2 processes (9 in
+all) at the end of the run; CPU is the average share of all cores.
+
+| State | Time | x64 memory | x64 CPU | ARM64 memory | ARM64 CPU |
+|---|---|---|---|---|---|
+| Main window open | 30 min | 452 MB | 3.35 % | 499 MB | 3.29 % |
+| Main window hidden | 30 min | 496 MB | 2.56 % | 439 MB | 4.34 % |
+| Main window minimised | 10 min | 435 MB | 3.13 % | 505 MB | 3.18 % |
+| PC locked | 11 min | 419 MB | 3.86 % | not proven | not proven |
+
+With the window open, memory is within its target. With it hidden, memory is
+above 350 MB on both machines, and CPU is above 3 % on ARM64. The targets stay
+provisional until a Release build is measured on the reference hardware.
+
+The player's position kept moving through each run in the table; nobody
+listened to the sound. After a killed renderer the same track was playing again
+after 1.4 s (x64) and 1.5 s (ARM64), at the same position. Still to be checked:
+another virtual desktop, the next track starting by itself, a signed-in account.
 
 ### 7.2. Reliability **[same]**
 

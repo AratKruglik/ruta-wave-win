@@ -37,6 +37,8 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     private SessionIdentity? _identity;
     private bool _isEphemeral = true;
     private string? _pageId;
+    /// <summary>The list of the last load. Unlike that of <see cref="Target"/>, it outlives a crash.</summary>
+    private PlaylistId? _loadedList;
     private CancellationTokenSource? _songTaskCts;
     private CancellationTokenSource? _watchdogCts;
     private long _loadGeneration;
@@ -218,6 +220,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         _sessionGeneration++;
 
         Target = null;
+        _loadedList = null;
         ResumeAt = null;
         ResumeQueue = [];
         HoldsPause = false;
@@ -262,6 +265,7 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
         }
 
         Target = (videoId, playlistId);
+        _loadedList = playlistId;
         Attempts = 0;
         ResumeAt = null;
         ResumeQueue = [];
@@ -765,6 +769,8 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
 
     internal void Commit(SongInfo newSong)
     {
+        // YouTube leaves the list out of the address it reports to a guest. Until the next load the page plays the list it was given.
+        newSong = newSong with { PlaylistId = newSong.PlaylistId ?? _loadedList };
         Song = newSong;
         Elapsed = 0;
         _committedAtTimestamp = _timeProvider.GetTimestamp();

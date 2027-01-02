@@ -69,7 +69,11 @@ public sealed class LibraryService : ObservableObject
     /// Sequential on purpose: the service rate-limits bursts. A new run replaces the previous one and waits for its
     /// request in flight, so an old answer never lands on top of a newer rating.
     /// </summary>
-    public void RateAll(Rating rating, Func<Task<RateAllList>> list)
+    public void RateAll(Rating rating, Func<Task<RateAllList>> list) => RateAll(rating, _ => list());
+
+    /// <inheritdoc cref="RateAll(Rating, Func{Task{RateAllList}})"/>
+    /// <param name="list">Its token is cancelled when a newer run replaces this one.</param>
+    public void RateAll(Rating rating, Func<CancellationToken, Task<RateAllList>> list)
     {
         if (!_isSignedIn())
         {
@@ -187,7 +191,7 @@ public sealed class LibraryService : ObservableObject
         Task? previous,
         Rating rating,
         string? owner,
-        Func<Task<RateAllList>> list,
+        Func<CancellationToken, Task<RateAllList>> list,
         CancellationToken cancellationToken)
     {
         await Task.Yield();
@@ -204,7 +208,7 @@ public sealed class LibraryService : ObservableObject
     private async Task RunAsync(
         Rating rating,
         string? owner,
-        Func<Task<RateAllList>> list,
+        Func<CancellationToken, Task<RateAllList>> list,
         CancellationToken cancellationToken)
     {
         if (!IsRunLive(owner, cancellationToken))
@@ -215,7 +219,7 @@ public sealed class LibraryService : ObservableObject
         RateAllList loaded;
         try
         {
-            loaded = await list();
+            loaded = await list(cancellationToken);
         }
         catch (Exception ex)
         {

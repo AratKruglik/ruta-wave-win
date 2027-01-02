@@ -2,3 +2,4 @@ SetCurrentProcessExplicitAppUserModelID
 GetSystemMetrics
 GetDpiForWindow
 GetDoubleClickTime
+WaitForMultipleObjects
