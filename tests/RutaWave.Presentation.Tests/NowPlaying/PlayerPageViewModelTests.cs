@@ -1,3 +1,5 @@
+using RutaWave.Music.Catalog;
+using RutaWave.Music.Lyrics;
 using RutaWave.Music.Playback;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -74,6 +76,21 @@ public sealed class PlayerPageViewModelTests
         Assert.Equal(PlayerPageTab.Related, _navigation.PlayerPageTab);
     }
 
+    [Fact]
+    public void OnlyTheTabInSightIsShown()
+    {
+        using Harness h = new();
+        using PlayerPageViewModel page = Make(h);
+        page.SelectTab(PlayerPageTab.Lyrics);
+        Assert.False(page.Lyrics.IsShown);
+        page.IsVisible = true;
+        Assert.Equal((true, true, false), (page.UpNext.IsPageVisible, page.Lyrics.IsShown, page.Related.IsShown));
+        page.SelectTab(PlayerPageTab.Related);
+        Assert.Equal((false, true), (page.Lyrics.IsShown, page.Related.IsShown));
+        page.IsVisible = false;
+        Assert.Equal((false, false), (page.UpNext.IsPageVisible, page.Related.IsShown));
+    }
+
     [Theory]
     [InlineData(1000, 800, false, 560, 560)]
     [InlineData(300, 800, false, 300, 300)]
@@ -94,6 +111,10 @@ public sealed class PlayerPageViewModelTests
         h.Player.Queue = [Entry("a", current: true), Entry("b")];
         h.Start();
         h.Emit(new PlaybackEvent.QueueChanged([Entry("a", current: true), Entry("b")]));
-        return new PlayerPageViewModel(h.Model, _navigation, h.Clock);
+        TrackTabsModel tabs = new(new TrackTabsLoader(
+            (_, _) => Task.FromResult<Lyrics?>(null),
+            (_, _) => Task.FromResult<TimedLyrics?>(null),
+            (_, _) => Task.FromResult(new BrowsePage(null, [], new Page<Shelf>([], Continuation: null)))));
+        return new PlayerPageViewModel(h.Model, _navigation, tabs, h.Preferences, h.Clock);
     }
 }

@@ -432,6 +432,14 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
             : (Song?.VideoId == track.VideoId ? PlayerRating : null) ?? track.Rating;
     }
 
+    public void ReloadDetails()
+    {
+        if (Song is { } song)
+        {
+            StartDetailsLoad(song);
+        }
+    }
+
     /// <summary>Loaded here rather than from a view, so Now Playing gets the album with every window closed.</summary>
     internal async Task LoadDetailsAsync(SongInfo song, CancellationToken cancellationToken = default)
     {
@@ -492,14 +500,19 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(QueueSongs));
     }
 
+    private void StartDetailsLoad(SongInfo song)
+    {
+        Cancel(ref _detailsLoad);
+        _detailsLoad = new CancellationTokenSource();
+        _ = LoadDetailsAsync(song, _detailsLoad.Token);
+    }
+
     private void Handle(PlaybackEvent playbackEvent)
     {
         switch (playbackEvent)
         {
             case PlaybackEvent.SongChanged { Song: var song }:
-                Cancel(ref _detailsLoad);
-                _detailsLoad = new CancellationTokenSource();
-                _ = LoadDetailsAsync(song, _detailsLoad.Token);
+                StartDetailsLoad(song);
                 break;
 
             case PlaybackEvent.Stopped:

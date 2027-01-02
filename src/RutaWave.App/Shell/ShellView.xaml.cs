@@ -39,6 +39,8 @@ public sealed partial class ShellView : UserControl
     private readonly PageContext _pages;
     private readonly Dictionary<SidebarSection, (Frame Frame, SectionPages<RoutePage> Pages)> _sections = [];
     private readonly Dictionary<SidebarSection, int> _scrollToTopSeen = [];
+    private readonly TrackTabsModel _trackTabs;
+    private readonly Preferences _preferences;
     private PlayerPageView? _playerPage;
     private SidebarSection? _shownSection;
     private bool _isNewPlaylistPresented;
@@ -48,6 +50,7 @@ public sealed partial class ShellView : UserControl
     public ShellView(
         ShellViewModel shell,
         NowPlayingViewModel nowPlaying,
+        TrackTabsLoader trackTabs,
         ToastCenter toasts,
         Preferences preferences,
         IStrings strings,
@@ -57,6 +60,8 @@ public sealed partial class ShellView : UserControl
         InitializeComponent();
         _shell = shell;
         _nowPlaying = nowPlaying;
+        _trackTabs = new TrackTabsModel(trackTabs);
+        _preferences = preferences;
         _strings = strings;
         GuestPrompt = new GuestPrompt(shell, strings);
         _items = new PlaybackItemHost(nowPlaying, shell, GuestPrompt, toasts, share, strings);
@@ -389,7 +394,8 @@ public sealed partial class ShellView : UserControl
     {
         if (_playerPage is null)
         {
-            _playerPage = new PlayerPageView(new PlayerPageViewModel(_nowPlaying, _shell.Navigation), _nowPlaying, _shell.Navigation, _items);
+            _playerPage = new PlayerPageView(
+                new PlayerPageViewModel(_nowPlaying, _shell.Navigation, _trackTabs, _preferences), _nowPlaying, _shell.Navigation, _items);
             ContentColumn.Children.Add(_playerPage);
             ApplyLayout();
         }
@@ -399,9 +405,10 @@ public sealed partial class ShellView : UserControl
 
     private void ResetPlayerPage()
     {
+        _playerPage?.Close();
+        _trackTabs.Reset();
         if (_playerPage is { } old)
         {
-            old.Close();
             _ = ContentColumn.Children.Remove(old);
             _playerPage = null;
             MakePlayerPage().Present(_shell.Navigation.IsPlayerPagePresented, ContentColumn.ActualHeight, isAnimated: false);

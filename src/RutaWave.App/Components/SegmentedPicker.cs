@@ -53,7 +53,14 @@ internal sealed partial class SegmentedPicker : UserControl
             for (int i = 0; i < titles.Count; i++)
             {
                 int index = i;
-                RadioButton segment = new() { Content = titles[i], GroupName = _group, Style = AppResources.Style("SegmentStyle") };
+                RadioButton segment = new()
+                {
+                    Content = titles[i],
+                    GroupName = _group,
+                    Style = AppResources.Style("SegmentStyle"),
+                    // Space after a click still pauses the song.
+                    AllowFocusOnInteraction = false,
+                };
                 segment.Checked += (_, _) => Select(index);
                 _segments.Children.Add(segment);
                 _box.Items.Add(new ComboBoxItem { Content = titles[i] });

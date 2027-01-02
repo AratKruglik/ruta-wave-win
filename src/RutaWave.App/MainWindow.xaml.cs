@@ -139,7 +139,8 @@ public sealed partial class MainWindow : Window
                 searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings),
             _toasts,
             _strings);
-        _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings, ShowPageDialogAsync, Share);
+        _shellView = new ShellView(
+            _shell, _nowPlaying, TrackTabsLoader.Live(_innerTube, _innerTube), _toasts, preferences, _strings, ShowPageDialogAsync, Share);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);
 

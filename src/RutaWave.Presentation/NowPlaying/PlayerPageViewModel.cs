@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using RutaWave.AppSettings;
 using RutaWave.Presentation.Navigation;
 
 namespace RutaWave.Presentation.NowPlaying;
@@ -12,17 +13,36 @@ public sealed class PlayerPageViewModel : IDisposable
     private readonly NowPlayingViewModel _nowPlaying;
     private readonly NavigationModel _navigation;
 
-    public PlayerPageViewModel(NowPlayingViewModel nowPlaying, NavigationModel navigation, TimeProvider? timeProvider = null)
+    public PlayerPageViewModel(
+        NowPlayingViewModel nowPlaying, NavigationModel navigation, TrackTabsModel tabs, Preferences preferences, TimeProvider? timeProvider = null)
     {
         _nowPlaying = nowPlaying;
         _navigation = navigation;
         UpNext = new UpNextViewModel(nowPlaying, navigation, timeProvider);
+        Lyrics = new LyricsViewModel(nowPlaying, tabs, preferences, timeProvider);
+        Related = new RelatedViewModel(nowPlaying, tabs);
         nowPlaying.PropertyChanged += OnNowPlayingChanged;
         navigation.PropertyChanged += OnNavigationChanged;
         LeaveMissingLyrics();
     }
 
     public UpNextViewModel UpNext { get; }
+
+    public LyricsViewModel Lyrics { get; }
+
+    public RelatedViewModel Related { get; }
+
+    /// <summary>The page is open or still slides away.</summary>
+    public bool IsVisible
+    {
+        get;
+        set
+        {
+            field = value;
+            UpNext.IsPageVisible = value;
+            ShowTab();
+        }
+    }
 
     /// <summary>The cover in its column: a square up to <paramref name="max"/>, or 16:9 as wide for a video.</summary>
     public static (double Width, double Height) ArtworkSize(double width, double height, bool isVideo, double max)
@@ -68,6 +88,8 @@ public sealed class PlayerPageViewModel : IDisposable
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
         _navigation.PropertyChanged -= OnNavigationChanged;
         UpNext.Dispose();
+        Lyrics.Dispose();
+        Related.Dispose();
     }
 
     private void OnNowPlayingChanged(object? sender, PropertyChangedEventArgs e)
@@ -83,7 +105,14 @@ public sealed class PlayerPageViewModel : IDisposable
         if (e.PropertyName is nameof(NavigationModel.PlayerPageTab) or nameof(NavigationModel.IsPlayerPagePresented))
         {
             UpNext.Selection.Clear();
+            ShowTab();
         }
+    }
+
+    private void ShowTab()
+    {
+        Lyrics.IsShown = IsVisible && _navigation.PlayerPageTab == PlayerPageTab.Lyrics;
+        Related.IsShown = IsVisible && _navigation.PlayerPageTab == PlayerPageTab.Related;
     }
 
     private void LeaveMissingLyrics()
