@@ -44,6 +44,7 @@ public sealed partial class TrackRow : ItemControl
         _options = options;
         _lastPointerClick = null;
         RowButton.Tag = options.PlaysOnDoubleClick ? LeavesSpaceTag : null;
+        RowButton.AllowFocusOnInteraction = options.PlaysOnDoubleClick;
 
         bool isNumbered = options.Density == TrackRowDensity.Numbered;
         double thumb = AppResources.Get<double>(isNumbered ? "RowThumbCompactSize" : "RowThumbSize");
@@ -219,7 +220,6 @@ public sealed partial class TrackRow : ItemControl
         long now = Environment.TickCount64;
         bool isDouble = now - _lastPointerClick <= UiSettings.DoubleClickTime;
         _lastPointerClick = isDouble ? null : now;
-        _ = RowButton.Focus(FocusState.Pointer);
         if (isDouble)
         {
             Play();
