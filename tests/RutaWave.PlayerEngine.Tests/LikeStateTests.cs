@@ -42,7 +42,7 @@ public class LikeStateTests
         PlayerEngine engine = MakeEngine();
         engine.Commit(MakeSong("a"));
         _ = engine.Handle(new BridgeMessage.Like(LikeStatus.Like, VideoId.Create("a")));
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(HangGuard.Limit);
         await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
         engine.Commit(MakeSong("b"));
         Assert.Equal(LikeStatus.Indifferent, engine.Like);
