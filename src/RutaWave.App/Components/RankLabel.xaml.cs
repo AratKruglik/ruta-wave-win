@@ -11,6 +11,8 @@ namespace RutaWave.App.Components;
 /// <summary>The leading column of a numbered row: a track number or a chart position with its trend.</summary>
 public sealed partial class RankLabel : UserControl
 {
+    private ChartTrend? _trend;
+
     public RankLabel() => InitializeComponent();
 
     internal void Show(int? number, ChartTrend? trend, IStrings strings)
@@ -22,13 +24,19 @@ public sealed partial class RankLabel : UserControl
             return;
         }
 
-        TrendIcon.IconSource = AppResources.Get<IconSource>(shown switch
+        if (_trend != shown)
         {
-            ChartTrend.Up => "IconCaretSolidUpSource",
-            ChartTrend.Down => "IconCaretSolidDownSource",
-            _ => "IconTrendNeutralSource",
-        });
-        TrendIcon.Foreground = AppResources.Get<Brush>(shown == ChartTrend.Up ? "TextPrimaryBrush" : "TextTertiaryBrush");
+            _trend = shown;
+            PathIcon icon = AppResources.PathIcon(shown switch
+            {
+                ChartTrend.Up => "IconCaretSolidUpPathData",
+                ChartTrend.Down => "IconCaretSolidDownPathData",
+                _ => "IconTrendNeutralPathData",
+            });
+            icon.Foreground = AppResources.Get<Brush>(shown == ChartTrend.Up ? "TextPrimaryBrush" : "TextTertiaryBrush");
+            TrendBox.Child = icon;
+        }
+
         ToolTipService.SetToolTip(TrendBox, ItemAccessibility.TrendLabel(shown, strings));
     }
 

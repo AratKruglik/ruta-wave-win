@@ -64,7 +64,7 @@ public sealed partial class MusicCard : ItemControl
         CoverButton.CornerRadius = new CornerRadius(isArtist ? width / 2 : AppResources.Get<double>("RadiusCard"));
         Artwork.Show(
             _item?.ThumbnailUrl(), width, width, AppResources.Get<double>("RadiusCard"), isArtist,
-            isLikedMusic ? "IconHeartFillSource" : "IconMusicNoteSource");
+            isLikedMusic ? "IconHeartFillPathData" : "IconMusicNotePathData");
     }
 
     private protected override void UpdateState()

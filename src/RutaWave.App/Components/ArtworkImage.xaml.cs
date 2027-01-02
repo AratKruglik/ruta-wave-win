@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using RutaWave.App.Theme;
 using RutaWave.Music.SharedKernel;
@@ -18,6 +19,7 @@ public sealed partial class ArtworkImage : UserControl
 
     private readonly DispatcherTimer _retry = new() { Interval = TimeSpan.FromSeconds(1) };
     private Uri? _url;
+    private string? _placeholderKey;
     private double _decodeHeight;
     private bool _hasRetried;
 
@@ -29,13 +31,19 @@ public sealed partial class ArtworkImage : UserControl
     }
 
     internal void Show(
-        Uri? url, double width, double height, double cornerRadius, bool isCircle = false, string placeholderKey = "IconMusicNoteSource")
+        Uri? url, double width, double height, double cornerRadius, bool isCircle = false, string placeholderKey = "IconMusicNotePathData")
     {
         Width = width;
         Height = height;
         Root.CornerRadius = new CornerRadius(isCircle ? Math.Min(width, height) / 2 : cornerRadius);
         PlaceholderBox.Width = PlaceholderBox.Height = Math.Min(width, height) * PlaceholderShare;
-        PlaceholderIcon.IconSource = AppResources.Get<IconSource>(placeholderKey);
+        if (_placeholderKey != placeholderKey)
+        {
+            _placeholderKey = placeholderKey;
+            PathIcon icon = AppResources.PathIcon(placeholderKey);
+            icon.Foreground = AppResources.Get<Brush>("TextTertiaryBrush");
+            PlaceholderBox.Child = icon;
+        }
 
         Uri? allowed = url is not null && ImageHosts.IsAllowed(url) ? url : null;
         // A cover that only grows a little, as on a window resize, keeps its picture.

@@ -77,11 +77,8 @@ internal sealed partial class ExploreTiles : Grid
         {
             Width = size,
             Height = size,
-            Child = new IconSourceElement
-            {
-                IconSource = AppResources.Get<IconSource>(
-                    browseId == BrowseTarget.Charts.BrowseId ? "IconAreaChartSource" : "IconNewReleasesSource"),
-            },
+            Child = AppResources.PathIcon(
+                browseId == BrowseTarget.Charts.BrowseId ? "IconAreaChartPathData" : "IconNewReleasesPathData"),
         };
     }
 }

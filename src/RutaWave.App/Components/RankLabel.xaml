@@ -19,8 +19,6 @@
             x:Name="TrendBox"
             Width="{StaticResource IconTrendSize}"
             Height="{StaticResource IconTrendSize}"
-            VerticalAlignment="Center">
-            <IconSourceElement x:Name="TrendIcon" />
-        </Viewbox>
+            VerticalAlignment="Center" />
     </StackPanel>
 </UserControl>

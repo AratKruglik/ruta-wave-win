@@ -5,9 +5,7 @@
     AutomationProperties.AccessibilityView="Raw"
     IsTabStop="False">
     <Grid x:Name="Root" Background="{ThemeResource SurfaceFillBrush}">
-        <Viewbox x:Name="PlaceholderBox">
-            <IconSourceElement x:Name="PlaceholderIcon" Foreground="{ThemeResource TextTertiaryBrush}" />
-        </Viewbox>
+        <Viewbox x:Name="PlaceholderBox" />
         <Image
             x:Name="Picture"
             HorizontalAlignment="Center"
