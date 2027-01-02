@@ -2,7 +2,7 @@ param([string]$Exe)
 # Temporary: drives the Debug player window of issue #15 through UI Automation (no mouse, so no user gesture in the page).
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
-Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x,int y,int w,int hh,uint f); }'
+Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x,int y,int w,int hh,uint f); }'
 $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]
 function Find($h,$name,$type) { $c = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,$name); foreach ($e in $A::FromHandle($h).FindAll('Descendants',$c)) { if (!$type -or $e.Current.ControlType.ProgrammaticName -eq "ControlType.$type") { return $e } } }
 function Press($h,$name) { $e = Find $h $name 'Button'; if (!$e) { "!! no button $name"; return }; $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
@@ -19,15 +19,13 @@ Get-CimInstance Win32_SoundDevice | % { "sound device: $($_.Name) $($_.Status)" 
 Stop-Process -Name WWAHost,UserOOBEBroker,CloudExperienceHostBroker -Force -ErrorAction SilentlyContinue
 $script:p = Start-Process $Exe -PassThru; for ($i=0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); if ($p.HasExited) { "!! exited"; exit 1 }; if ($p.MainWindowHandle -ne 0) { break } }
 $script:h = $p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1000,4); Start-Sleep 8
-Press $h "Player debug"; Start-Sleep 3; $script:d = [W]::FindWindow([NullString]::Value,"Player debug"); "debug window $d"; if ($d -eq [IntPtr]::Zero) { Texts $h; exit 1 }
+if (!(Find $h "Player debug" "Button")) { "opening the sidebar"; Press $h "Toggle sidebar"; Start-Sleep 2 }; Press $h "Player debug"; Start-Sleep 3; $script:d = [W]::FindWindow([NullString]::Value,"Player debug"); "debug window $d"; if ($d -eq [IntPtr]::Zero) { Texts $h; exit 1 }
 Usage "before load"
 $playing = $null
-foreach ($id in 'dQw4w9WgXcQ','fJ9rUzIMcZQ','jNQXAc9IVRw','aqz-KE-bpKQ','kJQP7kiw5Fk','4NRXx6U8ABQ') {
-  "== load $id"; Put $d "Video ID" $id; $t0 = Get-Date; "sent $($t0.ToString('HH:mm:ss.fff'))"; Press $d "Load"
-  for ($i=0; $i -lt 25; $i++) { Start-Sleep 1; if ((Elapsed) -gt 2) { break } }
-  State; Log 14
-  if ((Elapsed) -gt 2) { $playing = $id; break }
-}
+Press $d "Hide main window"; Start-Sleep 1; "main window visible: $([W]::IsWindowVisible($h))"
+$id = "dQw4w9WgXcQ"; Put $d "Video ID" $id; "sent $((Get-Date).ToString('HH:mm:ss.fff'))"; Press $d "Load"; $c0 = $null
+for ($i=0; $i -lt 9; $i++) { Start-Sleep 10; "$(($i+1)*10) s: $(State)"; if ($i -eq 0) { Press $d "Next"; "Next pressed" } ; if ((Elapsed) -gt 2) { $playing = $id } }
+Log 30
 Usage "after load"
 if ($playing) { "PLAYS $playing" } else { "NOTHING PLAYS" }
 "== renderer killed"
