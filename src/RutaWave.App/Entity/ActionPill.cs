@@ -85,7 +85,8 @@ internal sealed partial class ActionPill : Button
             double x = 0;
             foreach (UIElement child in Children)
             {
-                Size size = child.DesiredSize;
+                // A hidden title takes no room, or UI Automation would report a button wider than the one on screen.
+                Size size = ShowsTitle || !ReferenceEquals(child, _title) ? child.DesiredSize : default;
                 child.Arrange(new Rect(x, (finalSize.Height - size.Height) / 2, size.Width, size.Height));
                 x += size.Width + AppResources.Get<double>("Space8");
             }
