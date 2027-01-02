@@ -85,10 +85,12 @@ $script:h=$p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1
 $c = Card 0; "card [$($c.Name)] $($c.BoundingRectangle)"; ScrollText
 
 function Watch($sec) { $t0=Get-Date; $last=""; while (((Get-Date)-$t0).TotalSeconds -lt $sec) { $rings=@((Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::ProgressBar))) | % { "$($_.Current.AutomationId)/$($_.Current.Name)@$([int]$_.Current.BoundingRectangle.X),$([int]$_.Current.BoundingRectangle.Y)" }); $toast=(Find "This track is unavailable") -ne $null; $now="rings=[$($rings -join ' ')] toast=$toast"; if ($now -ne $last) { "$((Get-Date).ToString('HH:mm:ss.fff')) $now"; $last=$now }; Start-Sleep -Milliseconds 150 } }
-"== player debug"; Press "Player debug"; $dbg=[W]::FindWindow($null,"Player debug"); "debug window $dbg"; [void][W]::SetWindowPos($dbg,[IntPtr]::Zero,1420,10,500,800,4); [void][W]::SetForegroundWindow($h); Start-Sleep 1
-function DebugLog { $A::FromHandle($dbg).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Text))) | % { $_.Current.Name } | ? { $_ -match "^\d\d:\d\d" } | % { "  log $($_.Substring(0,[Math]::Min(260,$_.Length)))" } }
-"== row"; $row = Buttons | ? { $_.AutomationId -eq "RowButton" } | select -First 1; "row [$($row.Name)]"; $rx=$row.BoundingRectangle.X; $ry=$row.BoundingRectangle.Y; Glide ($rx+300) ($ry+28); "click $((Get-Date).ToString('HH:mm:ss.fff'))"; [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Shot "row-click"; Watch 24; Shot "row-late"; DebugLog
-"== card"; $c = Card 0; Glide ($c.BoundingRectangle.X+90) ($c.BoundingRectangle.Y+90); Glide ($c.BoundingRectangle.X+28) ($c.BoundingRectangle.Y+$c.BoundingRectangle.Height-28); "click $((Get-Date).ToString('HH:mm:ss.fff'))"; [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Shot "card-click"; Watch 30; Shot "card-late"; DebugLog
+
+function Burst($name) { $t0=Get-Date; $list=@(); 1..12 | % { $bmp=New-Object System.Drawing.Bitmap 1400,1020; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(10,10,0,0,$bmp.Size); $list+=@{t=[int]((Get-Date)-$t0).TotalMilliseconds; b=$bmp}; Start-Sleep -Milliseconds 250 }
+  foreach ($q in $list) { $script:n++; $ms=New-Object IO.MemoryStream; $q.b.Save($ms,[System.Drawing.Imaging.ImageFormat]::Jpeg); $t=[Convert]::ToBase64String($ms.ToArray()); $script:shots += "IMG-BEGIN $('{0:d2}' -f $script:n)-$name-$($q.t)"; for ($k=0; $k -lt $t.Length; $k+=4000) { $script:shots += 'IMG ' + $t.Substring($k,[Math]::Min(4000,$t.Length-$k)) } } }
+function Down { [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero) }
+"== row"; $row = Buttons | ? { $_.AutomationId -eq "RowButton" } | select -First 1; "row [$($row.Name)]"; Glide ($row.BoundingRectangle.X+300) ($row.BoundingRectangle.Y+28); Down; Burst "row"; Start-Sleep 8
+"== card"; $c = Card 0; Glide ($c.BoundingRectangle.X+90) ($c.BoundingRectangle.Y+90); Glide ($c.BoundingRectangle.X+28) ($c.BoundingRectangle.Y+$c.BoundingRectangle.Height-28); Down; Burst "card"
 $script:shots
 Stop-Process -Id $p.Id -Force
 exit 0
