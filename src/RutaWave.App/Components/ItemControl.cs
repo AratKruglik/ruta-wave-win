@@ -18,6 +18,20 @@ public abstract partial class ItemControl : UserControl
     private bool _hasFocus;
     private bool _isLoaded;
 
+    /// <summary>Whether the element, such as a focused button, is part of a row or a card.</summary>
+    internal static bool IsInside(object? element)
+    {
+        for (DependencyObject? part = element as DependencyObject; part is not null; part = VisualTreeHelper.GetParent(part))
+        {
+            if (part is ItemControl)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     protected ItemControl()
     {
         IsTabStop = false;

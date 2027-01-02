@@ -356,8 +356,7 @@ public sealed partial class ShellView : UserControl
             return new SearchPage(search, _shell.Navigation, _items);
         }
 
-        // Podcast shows are row 4.14.
-        if (route is not null && route is not Route.Podcast && _shell.Browse.EntityModelFor(route) is { } entity)
+        if (route is not null && _shell.Browse.EntityModelFor(route) is { } entity)
         {
             return new EntityScreen(entity, route, _pages);
         }
@@ -378,13 +377,9 @@ public sealed partial class ShellView : UserControl
             return new HistoryPage(_shell.Browse.History, _pages);
         }
 
-        if (route is null && section == SidebarSection.Library)
-        {
-            return new LibraryPage(_shell.Browse.Library, _pages);
-        }
-
-        // Podcasts are row 4.14.
-        return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
+        return section == SidebarSection.Podcasts
+            ? new PodcastsPage(_shell.Browse.Podcasts, _pages)
+            : new LibraryPage(_shell.Browse.Library, _pages);
     }
 
     // ---- The player page ----

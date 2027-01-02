@@ -690,6 +690,9 @@ macOS: `App/Library/HistoryScreen.swift`, `PodcastsScreen.swift`.
 - Podcasts: "Saved shows" (card grid), "Episodes for Later" (episode rows),
   "Channels" (artist rows with round avatars); each section with its own
   skeleton, inline error, empty hint and paging footer.
+  "Couldn't load your podcasts" only when all three fail. [adapt] A section
+  asks for its next page when its end is ten items below the window; the
+  macOS footers are in a plain `VStack` and ask without any scrolling.
 
 ### 9.6. Entity pages
 
@@ -709,7 +712,8 @@ macOS: `App/Entity/*`.
 - Album body: numbered rows (48); then shelves. Playlist body: the tip banner;
   detailed rows; own playlists reorder by drag with the red insertion line,
   Alt+Shift+↑/↓ and Delete; a "Suggestions" list with an "Add" pill per row.
-  Podcast body: episode rows with paging.
+  Podcast body: episode rows with paging; Play is "Play latest", and there is
+  no Shuffle, filter or ⋯.
 - Artist page: hero image full width × 360, running under the title bar; name
   40 bold over a fade; Shuffle (prominent), Radio, Subscribe / Subscribed,
   subscriber count, copy-link and ⋯; shelves; "About" with expandable text.

@@ -78,7 +78,7 @@ internal sealed class TrackListControls
     public static void KeepClear(UIElement content, Func<(double Top, double Bottom)> covered) =>
         content.BringIntoViewRequested += (_, e) =>
         {
-            if (double.IsNaN(e.VerticalAlignmentRatio) && TrackRow.Around(e.OriginalSource) is not null)
+            if (double.IsNaN(e.VerticalAlignmentRatio) && ItemControl.IsInside(e.OriginalSource))
             {
                 (double top, double bottom) = covered();
                 Rect rect = e.TargetRect;

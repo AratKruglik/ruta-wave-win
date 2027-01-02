@@ -343,6 +343,8 @@ public sealed partial class EntityViewModel : ObservableObject
 
     public bool IsLikedMusic => Kind is EntityKind.Playlist { BrowseId: Route.LikedMusicBrowseId };
 
+    public bool IsPodcast => Kind is EntityKind.Podcast;
+
     /// <summary>
     /// What the page shows: <see cref="State"/> without the songs unliked in this session. They stay there, so a song
     /// returns to its place when the like does.

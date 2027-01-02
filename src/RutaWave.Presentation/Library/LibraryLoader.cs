@@ -11,6 +11,10 @@ public sealed record LibraryLoader(
     Func<string, CancellationToken, Task<LibraryPage>> Reload,
     Func<string, CancellationToken, Task<Page<MusicItem>>> More,
     Func<CancellationToken, Task<EquatableList<HistoryDay>>> History,
+    Func<CancellationToken, Task<Page<Episode>>> EpisodesForLater,
+    Func<string, CancellationToken, Task<Page<Episode>>> MoreEpisodesForLater,
+    Func<CancellationToken, Task<Page<Artist>>> PodcastChannels,
+    Func<string, CancellationToken, Task<Page<Artist>>> MorePodcastChannels,
     Func<IReadOnlyList<string>, string?, Task> Feedback)
 {
     public static LibraryLoader Live(ILibraryRepository library, ILibraryEditing editing) => new(
@@ -18,5 +22,9 @@ public sealed record LibraryLoader(
         library.LibraryReloadAsync,
         library.LibraryContinuationAsync,
         library.HistoryAsync,
+        library.EpisodesForLaterAsync,
+        library.EpisodesForLaterContinuationAsync,
+        library.PodcastChannelsAsync,
+        library.PodcastChannelsContinuationAsync,
         (tokens, pageId) => editing.SendFeedbackAsync(tokens, pageId));
 }
