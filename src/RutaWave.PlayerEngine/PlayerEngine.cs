@@ -57,7 +57,18 @@ public sealed class PlayerEngine : IPlayerPort, IDisposable
     public IReadOnlyList<QueueEntry> Queue { get; private set; } = [];
     internal int QueueOffset { get; set; }
     public bool IsAd { get; private set; }
-    public bool IsBuffering { get; private set; }
+    public bool IsBuffering
+    {
+        get;
+        private set
+        {
+            if (field != value)
+            {
+                field = value;
+                Emit(new PlaybackEvent.BufferingChanged(value));
+            }
+        }
+    }
 
     /// <summary>Applies from the next song. Off (default) names the channel owner as the artist of a podcast episode, on names the show.</summary>
     public bool UsePodcastParticipantAsArtist { get; set; }

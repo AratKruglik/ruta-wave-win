@@ -63,6 +63,24 @@ public class PlayerEngineTests
         Assert.False(engine.IsBuffering);
     }
 
+    /// <summary>Windows only: the macOS views observe the engine itself.</summary>
+    [Fact]
+    public async Task ABufferingEdgeIsAnEventAndARepeatIsNot()
+    {
+        var (engine, _) = MakeEngine();
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        await using var enumerator = engine.Events(cts.Token).GetAsyncEnumerator(cts.Token);
+        _ = engine.Handle(new BridgeMessage.Buffering(true));
+        _ = engine.Handle(new BridgeMessage.Buffering(true));
+        engine.Stop();
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal(new PlaybackEvent.BufferingChanged(true), enumerator.Current);
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal(new PlaybackEvent.BufferingChanged(false), enumerator.Current);
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal(new PlaybackEvent.Stopped(), enumerator.Current);
+    }
+
     [Fact]
     public async Task StopEmitsStopped()
     {
