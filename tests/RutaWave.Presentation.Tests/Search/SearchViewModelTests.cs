@@ -8,6 +8,7 @@ using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Entity;
+using RutaWave.Presentation.Tests.Library;
 using RutaWave.Presentation.Tests.Localization;
 using Xunit;
 
@@ -419,8 +420,10 @@ public sealed class SearchViewModelTests : IDisposable
         new BrowseLoader((_, _) => throw Failure(), (_, _) => throw Failure()),
         Loader((_, _) => Results([Song("a")], chips: AllChips)),
         EntityPages.Stub,
+        LibraryTestLoader.Stub,
         _toasts,
         Strings,
         () => false,
+        () => null,
         new Preferences(new InMemorySettingsStore()));
 }

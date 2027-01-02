@@ -5,6 +5,7 @@ using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Entity;
+using RutaWave.Presentation.Tests.Library;
 using RutaWave.Presentation.Tests.Localization;
 using RutaWave.Presentation.Tests.Search;
 using Xunit;
@@ -230,9 +231,11 @@ public sealed class BrowseViewModelTests : IDisposable
             _calls.Loader(_ => Loads(["a"])),
             SearchTestLoader.Stub,
             EntityPages.Stub,
+            LibraryTestLoader.Stub,
             new ToastCenter(),
             DictionaryStrings.FromResw("en-US"),
             () => false,
+            () => null,
             new Preferences(new InMemorySettingsStore()));
         store.SetReady(false);
         BrowseViewModel oldHome = store.Home;

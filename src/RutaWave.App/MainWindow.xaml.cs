@@ -25,6 +25,7 @@ using RutaWave.PlayerEngine;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Entity;
+using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
@@ -121,13 +122,18 @@ public sealed partial class MainWindow : Window
                 BrowseLoader.Live(_innerTube),
                 searchLoader,
                 EntityLoader.Live(_innerTube, _innerTube),
+                LibraryLoader.Live(_innerTube, _innerTube),
                 _toasts,
                 _strings,
                 () => _session.State.IsSignedIn,
+                () => _session.Channel?.PageId,
                 preferences,
                 _nowPlaying.Library),
+            new SidebarViewModel(SidebarLoader.Live(_innerTube, _innerTube, _innerTube), () => _session.State.IsSignedIn, _toasts, _strings),
             new SearchFieldViewModel(
-                searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings));
+                searchLoader, () => _session.State.IsSignedIn, () => _session.Channel?.PageId, _toasts, _strings),
+            _toasts,
+            _strings);
         _shellView = new ShellView(_shell, _nowPlaying, _toasts, preferences, _strings, ShowPageDialogAsync, Share);
         ShellHost.Content = _shellView;
         SetTitleBar(_shellView.TitleBarElement);

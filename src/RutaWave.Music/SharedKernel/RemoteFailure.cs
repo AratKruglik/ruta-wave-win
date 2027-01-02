@@ -16,5 +16,7 @@ public enum RemoteFailure
     UnreadableResponse,
     /// <summary>No answer, or a server error: worth retrying a read later.</summary>
     Transient,
-    Failed
+    Failed,
+    /// <summary>Nothing was sent: the session acts as another channel now.</summary>
+    IdentityChanged
 }

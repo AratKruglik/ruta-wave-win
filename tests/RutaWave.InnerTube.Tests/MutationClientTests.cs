@@ -303,6 +303,7 @@ public sealed class MutationClientTests
         InnerTubeException feedbackEx = await Assert.ThrowsAsync<InnerTubeException>(
             () => client.SendFeedbackAsync(["t"], expected, TestContext.Current.CancellationToken));
         Assert.Equal(InnerTubeErrorKind.IdentityChanged, feedbackEx.Kind);
+        Assert.Equal(RemoteFailure.IdentityChanged, feedbackEx.RemoteFailure);
 
         InnerTubeException rateEx = await Assert.ThrowsAsync<InnerTubeException>(
             () => client.RateVideoAsync(VideoId.Create("v"), Rating.Dislike, expected, TestContext.Current.CancellationToken));

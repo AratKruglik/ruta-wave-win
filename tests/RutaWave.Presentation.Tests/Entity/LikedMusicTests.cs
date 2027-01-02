@@ -7,6 +7,7 @@ using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Entity;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.Shell;
+using RutaWave.Presentation.Tests.Library;
 using RutaWave.Presentation.Tests.Search;
 using Xunit;
 using static RutaWave.Presentation.Tests.Entity.EntityPages;
@@ -492,9 +493,11 @@ public sealed class LikedMusicTests : IDisposable
             Playlist = (id, _) => Task.FromResult(
                 id == Route.LikedMusicBrowseId ? EntityPages.Liked(["a", "b", "c"], "3 songs") : Playlist()),
         },
+        LibraryTestLoader.Stub,
         _toasts,
         Strings,
         () => true,
+        () => null,
         new Preferences(new InMemorySettingsStore()),
         _library);
 
