@@ -1,3 +1,4 @@
 SetCurrentProcessExplicitAppUserModelID
 GetSystemMetrics
 GetDpiForWindow
+GetDoubleClickTime

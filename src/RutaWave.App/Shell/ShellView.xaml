@@ -1,7 +1,9 @@
 <UserControl
     x:Class="RutaWave.App.Shell.ShellView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Shell"
+    xmlns:nowPlaying="using:RutaWave.App.NowPlaying">
     <Grid>
         <SplitView
             x:Name="Split"
@@ -11,7 +13,7 @@
             PaneBackground="{ThemeResource TransparentBrush}"
             TabIndex="1">
             <SplitView.Pane>
-                <Grid>
+                <Grid x:Name="SidebarHost">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="{StaticResource TitleBarRowHeight}" />
                         <RowDefinition Height="*" />
@@ -56,6 +58,19 @@
                 </Border>
             </Grid>
         </SplitView>
+
+        <StackPanel
+            x:Name="BottomOverlay"
+            Margin="{StaticResource BottomOverlayMargin}"
+            VerticalAlignment="Bottom"
+            Spacing="{StaticResource Space8}">
+            <local:ToastView x:Name="Toast" TabIndex="2" />
+            <nowPlaying:PlayerBarView
+                x:Name="PlayerBar"
+                Margin="{StaticResource PlayerBarMargin}"
+                TabIndex="3"
+                Visibility="Collapsed" />
+        </StackPanel>
 
         <TitleBar
             x:Name="AppTitleBar"

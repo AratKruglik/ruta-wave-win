@@ -281,13 +281,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid
+                    <local:CursorGrid
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
                         RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform>
+                        <local:CursorGrid.RenderTransform>
                             <ScaleTransform x:Name="PressScale" ScaleX="1" ScaleY="1" />
-                        </Grid.RenderTransform>
+                        </local:CursorGrid.RenderTransform>
                         <ContentPresenter
                             x:Name="ContentPresenter"
                             Margin="{TemplateBinding Padding}"
@@ -298,7 +298,7 @@
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             ContentTransitions="{TemplateBinding ContentTransitions}"
                             Foreground="{TemplateBinding Foreground}" />
-                    </Grid>
+                    </local:CursorGrid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
