@@ -1,0 +1,77 @@
+<UserControl
+    x:Class="RutaWave.App.Shell.AccountPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="{StaticResource Space12}">
+        <ProgressRing x:Name="LoadingRing" HorizontalAlignment="Center" />
+
+        <StackPanel x:Name="HeaderPanel" Spacing="{StaticResource Space8}" Visibility="Collapsed">
+            <PersonPicture
+                x:Name="HeaderPicture"
+                Width="{StaticResource AvatarFlyoutSize}"
+                Height="{StaticResource AvatarFlyoutSize}"
+                HorizontalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock
+                x:Name="NameText"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ShelfTitleTextStyle}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap" />
+            <TextBlock
+                x:Name="HandleText"
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                Style="{StaticResource BodyTextStyle}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap" />
+        </StackPanel>
+
+        <StackPanel x:Name="FailedPanel" Spacing="{StaticResource Space8}" Visibility="Collapsed">
+            <TextBlock
+                x:Name="FailedText"
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                Style="{StaticResource BodyTextStyle}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+            <Button
+                x:Name="RetryButton"
+                HorizontalAlignment="Center"
+                Click="OnRetryClick"
+                Style="{StaticResource LinkButtonStyle}" />
+        </StackPanel>
+
+        <StackPanel x:Name="IdentitySection" Spacing="{StaticResource Space12}" Visibility="Collapsed">
+            <Border BorderBrush="{ThemeResource StrokeSubtleBrush}" BorderThickness="{StaticResource DividerThickness}" />
+            <StackPanel x:Name="IdentityRows" />
+        </StackPanel>
+
+        <Border BorderBrush="{ThemeResource StrokeSubtleBrush}" BorderThickness="{StaticResource DividerThickness}" />
+
+        <StackPanel>
+            <Button x:Name="HistoryButton" Click="OnHistoryClick" Style="{StaticResource IconButtonHighlightStyle}" />
+            <!-- The Settings window is row 5.3. -->
+            <Button x:Name="SettingsButton" IsEnabled="False" Style="{StaticResource IconButtonHighlightStyle}" />
+            <Button x:Name="SignOutButton" Click="OnSignOutClick" Style="{StaticResource IconButtonHighlightStyle}" />
+        </StackPanel>
+
+        <Grid x:Name="ErrorRow" ColumnSpacing="{StaticResource Space8}" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <FontIcon
+                FontSize="{StaticResource IconRowSize}"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                Glyph="{StaticResource IconWarningGlyph}" />
+            <TextBlock
+                x:Name="ErrorText"
+                Grid.Column="1"
+                AutomationProperties.LiveSetting="Assertive"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                Style="{StaticResource CaptionTextStyle}"
+                TextWrapping="Wrap" />
+        </Grid>
+    </StackPanel>
+</UserControl>

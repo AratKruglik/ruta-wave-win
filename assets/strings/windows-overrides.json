@@ -57,6 +57,42 @@
     "Keep running in the notification area when the window is closed": {
       "en": "Keep running in the notification area when the window is closed",
       "uk": "Працювати в області сповіщень, коли вікно закрито"
+    },
+    "OK": {
+      "en": "OK",
+      "uk": "OK"
+    },
+    "Selected": {
+      "en": "Selected",
+      "uk": "Вибрано"
+    },
+    "Reload": {
+      "en": "Reload",
+      "uk": "Перезавантажити"
+    },
+    "Couldn't start the player": {
+      "en": "Couldn't start the player",
+      "uk": "Не вдалося запустити плеєр"
+    },
+    "RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed.": {
+      "en": "RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed.",
+      "uk": "RutaWave відтворює музику через Microsoft Edge WebView2 Runtime, а його не встановлено."
+    },
+    "Something went wrong while starting the player.": {
+      "en": "Something went wrong while starting the player.",
+      "uk": "Під час запуску плеєра сталася помилка."
+    },
+    "Download WebView2 Runtime": {
+      "en": "Download WebView2 Runtime",
+      "uk": "Завантажити WebView2 Runtime"
+    },
+    "Couldn't save your session": {
+      "en": "Couldn't save your session",
+      "uk": "Не вдалося зберегти сеанс"
+    },
+    "Couldn't load the sign-in page": {
+      "en": "Couldn't load the sign-in page",
+      "uk": "Не вдалося завантажити сторінку входу"
     }
   },
   "unused": [

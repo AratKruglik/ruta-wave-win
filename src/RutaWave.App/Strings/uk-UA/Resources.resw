@@ -312,6 +312,10 @@
     <value>Не вдалося завантажити результати пошуку</value>
     <comment>Couldn't load search results</comment>
   </data>
+  <data name="CouldntLoadTheSignInPage" xml:space="preserve">
+    <value>Не вдалося завантажити сторінку входу</value>
+    <comment>Couldn't load the sign-in page</comment>
+  </data>
   <data name="CouldntLoadThisAlbum" xml:space="preserve">
     <value>Не вдалося завантажити альбом</value>
     <comment>Couldn't load this album</comment>
@@ -368,9 +372,17 @@
     <value>Не вдалося видалити запит</value>
     <comment>Couldn't remove the search</comment>
   </data>
+  <data name="CouldntSaveYourSession" xml:space="preserve">
+    <value>Не вдалося зберегти сеанс</value>
+    <comment>Couldn't save your session</comment>
+  </data>
   <data name="CouldntStart" xml:space="preserve">
     <value>Не вдалося запустити</value>
     <comment>Couldn't start</comment>
+  </data>
+  <data name="CouldntStartThePlayer" xml:space="preserve">
+    <value>Не вдалося запустити плеєр</value>
+    <comment>Couldn't start the player</comment>
   </data>
   <data name="CouldntUndo" xml:space="preserve">
     <value>Не вдалося скасувати</value>
@@ -559,6 +571,10 @@
   <data name="DownloadAndInstallUpdatesAutomatically" xml:space="preserve">
     <value>Завантажувати й встановлювати оновлення автоматично</value>
     <comment>Download and install updates automatically</comment>
+  </data>
+  <data name="DownloadWebView2Runtime" xml:space="preserve">
+    <value>Завантажити WebView2 Runtime</value>
+    <comment>Download WebView2 Runtime</comment>
   </data>
   <data name="DragOntoTheSidebar" xml:space="preserve">
     <value>Перетягнути на бічну панель</value>
@@ -960,6 +976,10 @@
     <value>Зараз грає</value>
     <comment>Now playing</comment>
   </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+    <comment>OK</comment>
+  </data>
   <data name="Off" xml:space="preserve">
     <value>Вимкнено</value>
     <comment>Off</comment>
@@ -1196,6 +1216,10 @@
     <value>Схоже</value>
     <comment>Related</comment>
   </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Перезавантажити</value>
+    <comment>Reload</comment>
+  </data>
   <data name="Remove" xml:space="preserve">
     <value>Прибрати</value>
     <comment>Remove</comment>
@@ -1328,6 +1352,10 @@
     <value>Зростає</value>
     <comment>Rising</comment>
   </data>
+  <data name="RutaWavePlaysMusicThroughMicrosoftEdgeWebView2RuntimeWhichIsNotInstalled" xml:space="preserve">
+    <value>RutaWave відтворює музику через Microsoft Edge WebView2 Runtime, а його не встановлено.</value>
+    <comment>RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed.</comment>
+  </data>
   <data name="RutaWaveValueIsAvailable" xml:space="preserve">
     <value>Доступна RutaWave {0}</value>
     <comment>RutaWave %@ is available</comment>
@@ -1399,6 +1427,10 @@
   <data name="SelectSeveralTracksWithCommandOrShiftAndDragThemOntoAPlaylist" xml:space="preserve">
     <value>Виберіть кілька треків через Ctrl або Shift і перетягніть їх на плейлист</value>
     <comment>Select several tracks with ⌘ or ⇧ and drag them onto a playlist</comment>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>Вибрано</value>
+    <comment>Selected</comment>
   </data>
   <data name="SettingsEllipsis" xml:space="preserve">
     <value>Налаштування…</value>
@@ -1511,6 +1543,10 @@
   <data name="SignedInAs" xml:space="preserve">
     <value>Ви ввійшли як</value>
     <comment>Signed in as</comment>
+  </data>
+  <data name="SomethingWentWrongWhileStartingThePlayer" xml:space="preserve">
+    <value>Під час запуску плеєра сталася помилка.</value>
+    <comment>Something went wrong while starting the player.</comment>
   </data>
   <data name="Songs" xml:space="preserve">
     <value>Пісні</value>

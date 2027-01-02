@@ -9,5 +9,6 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="..\RutaWave.Music\RutaWave.Music.csproj" />
     <ProjectReference Include="..\RutaWave.AppSettings\RutaWave.AppSettings.csproj" />
+    <ProjectReference Include="..\RutaWave.Auth\RutaWave.Auth.csproj" />
   </ItemGroup>
 </Project>

@@ -20,7 +20,7 @@
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusCapsule}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusPill}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="UseSystemFocusVisuals" Value="True" />
@@ -73,7 +73,7 @@
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="Height" Value="{StaticResource PillHeight}" />
         <Setter Property="MinHeight" Value="{StaticResource HitTargetMinSize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusCapsule}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusPill}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="UseSystemFocusVisuals" Value="True" />
@@ -256,6 +256,13 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Title bar button: highlight on hover, as wide as the system's own title bar buttons -->
+    <Style x:Key="TitleBarIconButtonStyle" BasedOn="{StaticResource IconButtonHighlightStyle}" TargetType="Button">
+        <Setter Property="Width" Value="{StaticResource TitleBarButtonWidth}" />
+        <Setter Property="Height" Value="{StaticResource HitTargetMinSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
     <!-- Icon button (none): no hover background, retains press/disabled feedback -->

@@ -1,67 +1,74 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
-using Microsoft.UI;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RutaWave.App.Auth;
 using RutaWave.App.Localization;
 using RutaWave.App.Platform;
+using RutaWave.App.Shell;
 using RutaWave.App.WebView;
+using RutaWave.AppSettings;
 using RutaWave.Auth;
 using RutaWave.InnerTube;
 using RutaWave.Music.Catalog;
 using RutaWave.Music.Playback;
 using RutaWave.PlayerEngine;
+using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Localization;
-using Windows.Graphics;
+using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Shell;
+using Windows.System;
+using Windows.UI.Core;
 using Player = RutaWave.PlayerEngine.PlayerEngine;
 
 namespace RutaWave.App;
 
+/// <summary>Builds the app's parts and hosts the shell, the full-window messages and the dialogs (macOS <c>RootView</c>).</summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI Window; the Closed event releases the fields.")]
 public sealed partial class MainWindow : Window
 {
-    private const int DefaultWidth = 1280;
-    private const int DefaultHeight = 800;
-    private const double DefaultDpi = 96;
-
+    private readonly JsonFileSettingsStore _settings = new(AppPaths.SettingsFilePath);
+    private readonly ResourceStrings _strings;
+    private readonly MainWindowPlacement _placement;
     private readonly WebView2EnvironmentProvider _webViewEnvironmentProvider;
     private readonly AuthSession _session;
     private readonly InnerTubeClient _innerTube;
+    private readonly InnerTubeClient _accountClient = InnerTubeClient.Sessionless();
     private readonly Player _player;
+    private readonly ShellViewModel _shell;
+    private readonly ShellView _shellView;
+    private readonly SemaphoreSlim _dialogGate = new(1, 1);
     private SessionIdentity _identity;
+    private double _rasterizationScale;
+    private bool _isPlayerAvailable = true;
     private bool _isSignInDialogOpen;
-    private string? _sessionCleanupError;
+    private bool _isLostChannelDialogOpen;
 
     public MainWindow()
     {
         InitializeComponent();
         ResourceManager resources = new(Path.Combine(AppContext.BaseDirectory, "RutaWave.pri"));
-        ResourceStrings strings = new(resources, resources.CreateResourceContext());
-        SignInButton.Content = strings.GetString(StringKeys.SignIn);
-        SignOutButton.Content = strings.GetString(StringKeys.SignOut);
+        _strings = new ResourceStrings(resources, resources.CreateResourceContext());
+        SetTexts();
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RutaWave.ico"));
+        ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
-        double defaultWidth = Application.Current.Resources["DefaultWindowWidth"] is double w ? w : DefaultWidth;
-        double defaultHeight = Application.Current.Resources["DefaultWindowHeight"] is double h ? h : DefaultHeight;
-        double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / DefaultDpi;
-        AppWindow.Resize(new SizeInt32((int)(defaultWidth * scale), (int)(defaultHeight * scale)));
+        Preferences preferences = new(_settings);
+        _placement = new MainWindowPlacement(AppWindow, preferences);
 
         WebView2EnvironmentProvider.ApplyInstalledRuntimeUserAgent();
         _webViewEnvironmentProvider = new WebView2EnvironmentProvider();
         WebView2SessionCleaner sessionCleaner = new(_webViewEnvironmentProvider, DispatcherQueue);
-        _session = new AuthSession(
-            new DpapiSessionStore(),
-            sessionCleaner,
-            new InMemorySelectedChannelStore());
-
+        _session = new AuthSession(new DpapiSessionStore(), sessionCleaner, new PreferencesChannelStore(preferences));
         _innerTube = new InnerTubeClient(_session);
         _player = new Player(
             new WebView2PlayerHostFactory(_webViewEnvironmentProvider, _session, ShowPlayerAvailability, LogPlayer),
@@ -76,53 +83,150 @@ public sealed partial class MainWindow : Window
         };
         _identity = _session.Identity;
 
+        // Before the shell subscribes: the guest visitor is reset before the shell connects as the new guest.
         _session.PropertyChanged += OnSessionPropertyChanged;
+        _shell = new ShellViewModel(
+            _session,
+            preferences,
+            NavigationModel.Restored(
+                preferences.NavigationState, _session.State.IsSignedIn, SidebarSections.FromPreference(preferences.StartingPage)),
+            new AccountViewModel(_accountClient.AccountSwitcherAsync, _accountClient.AccountMenuAsync),
+            new GuestModel(_accountClient.ConnectAsGuestAsync));
+        _shellView = new ShellView(_shell, _strings);
+        ShellHost.Content = _shellView;
+        SetTitleBar(_shellView.TitleBarElement);
+
+        _shell.PropertyChanged += OnShellChanged;
+        _shell.Account.PropertyChanged += OnAccountChanged;
+        RootGrid.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPointerPressed), handledEventsToo: true);
+        RootGrid.SizeChanged += OnRootSizeChanged;
+        RootGrid.Loaded += OnRootLoaded;
         Closed += OnWindowClosed;
 
-        UpdateAuthUi();
+        UpdateCoveringPanels();
         UpdatePlayer();
 #if DEBUG
-        AddPlayerDebugButton();
-        AddThemeGalleryButton();
+        _shellView.AddDebugEntry("Player debug", OpenPlayerDebug);
+        _shellView.AddDebugEntry("Theme gallery", OpenThemeGallery);
 #endif
+        // Last: maximising shows the window at once.
+        _placement.MaximizeIfSaved();
     }
 
     private event Action<string>? PlayerLogged;
 
+    private void SetTexts()
+    {
+        StoreUnavailableText.Text = _strings.GetString(StringKeys.CouldntAccessTheSavedSession);
+        RetryStoreButton.Content = _strings.GetString(StringKeys.TryAgain);
+        ContinueAsGuestButton.Content = _strings.GetString(StringKeys.ContinueWithoutSigningIn);
+        PlayerErrorTitle.Text = _strings.GetString(StringKeys.CouldntStartThePlayer);
+        RuntimeDownloadLink.Content = _strings.GetString(StringKeys.DownloadWebView2Runtime);
+        RetryPlayerButton.Content = _strings.GetString(StringKeys.TryAgain);
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        RootGrid.Loaded -= OnRootLoaded;
+        _shell.SetWidth(RootGrid.ActualWidth);
+        _rasterizationScale = RootGrid.XamlRoot.RasterizationScale;
+        RootGrid.XamlRoot.Changed += OnXamlRootChanged;
+        if (_isPlayerAvailable)
+        {
+            _ = InitialFocus.Focus(FocusState.Programmatic);
+        }
+        else
+        {
+            FocusPlayerError();
+        }
+
+        ShowWantedDialogs();
+    }
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (_rasterizationScale != sender.RasterizationScale)
+        {
+            _rasterizationScale = sender.RasterizationScale;
+            _placement.UpdateMinimumSize();
+        }
+    }
+
+    private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) => _shell.SetWidth(e.NewSize.Width);
+
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
-        _session.PropertyChanged -= OnSessionPropertyChanged;
         Closed -= OnWindowClosed;
+        _session.PropertyChanged -= OnSessionPropertyChanged;
+        _shell.PropertyChanged -= OnShellChanged;
+        _shell.Account.PropertyChanged -= OnAccountChanged;
+        _placement.Close();
+        _shellView.Close();
+        _shell.Dispose();
         _player.Dispose();
         _innerTube.Dispose();
+        _accountClient.Dispose();
+        _settings.Dispose();
 #if DEBUG
         _playerDebugWindow?.CloseWithMainWindow();
         _themeGalleryWindow?.CloseWithMainWindow();
 #endif
     }
 
-    private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    // ---- Input ----
+
+    // Once focus has left it, Tab must not stop on something invisible.
+    private void OnInitialFocusLosing(UIElement sender, LosingFocusEventArgs args) => InitialFocus.IsTabStop = false;
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        if (e.PropertyName is nameof(AuthSession.State)
-            or nameof(AuthSession.Identity)
-            or nameof(AuthSession.IsSigningOut)
-            or nameof(AuthSession.SignOutError))
+        switch (e.GetCurrentPoint(RootGrid).Properties.PointerUpdateKind)
         {
-            if (DispatcherQueue.HasThreadAccess)
-            {
-                OnSessionChanged();
-            }
-            else
-            {
-                _ = DispatcherQueue.TryEnqueue(OnSessionChanged);
-            }
+            case PointerUpdateKind.XButton1Pressed when !_shellView.IsCovered:
+                _shell.Navigation.Back();
+                e.Handled = true;
+                break;
+            case PointerUpdateKind.XButton2Pressed when !_shellView.IsCovered:
+                _shell.Navigation.Forward();
+                e.Handled = true;
+                break;
         }
     }
 
-    private void OnSessionChanged()
+    private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        UpdatePlayer();
-        UpdateAuthUi();
+        if (e.Key == VirtualKey.Space && !e.KeyStatus.WasKeyDown && !_shellView.IsCovered && !IsModifierDown() && IsNothingFocused())
+        {
+            TogglePlay();
+            e.Handled = true;
+        }
+    }
+
+    private static bool IsModifierDown() =>
+        IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift) || IsDown(VirtualKey.Menu);
+
+    private static bool IsDown(VirtualKey key) =>
+        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+
+    // A focused control presses itself on Space; only a window without one, or a list (the sidebar), plays or pauses.
+    private bool IsNothingFocused() =>
+        FocusManager.GetFocusedElement(RootGrid.XamlRoot) is not Control focused
+        || ReferenceEquals(focused, InitialFocus)
+        || focused is ScrollViewer or Page or Frame or ListViewItem or ListViewBase;
+
+    // Row 4.5 connects playback.
+    private static void TogglePlay()
+    {
+    }
+
+    // ---- Session and player ----
+
+    private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AuthSession.State) or nameof(AuthSession.Identity) or nameof(AuthSession.IsSigningOut))
+        {
+            UpdatePlayer();
+        }
     }
 
     // Runs inside the session's notification, so a sign-out closes the player before it wipes the shared profile.
@@ -148,27 +252,34 @@ public sealed partial class MainWindow : Window
 
     private void ShowPlayerAvailability(bool isAvailable)
     {
-        PlayerErrorPanel.Visibility = isAvailable ? Visibility.Collapsed : Visibility.Visible;
-        // Collapsed, so that covered controls are out of reach of the keyboard and Narrator.
-        SessionContent.Visibility = isAvailable ? Visibility.Visible : Visibility.Collapsed;
-        if (isAvailable)
+        _isPlayerAvailable = isAvailable;
+        if (!isAvailable)
         {
-            return;
+            bool isRuntimeMissing = !WebView2EnvironmentProvider.IsRuntimeInstalled();
+            PlayerErrorText.Text = _strings.GetString(isRuntimeMissing
+                ? StringKeys.RutaWavePlaysMusicThroughMicrosoftEdgeWebView2RuntimeWhichIsNotInstalled
+                : StringKeys.SomethingWentWrongWhileStartingThePlayer);
+            RuntimeDownloadLink.Visibility = isRuntimeMissing ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetHelpText(RetryPlayerButton, PlayerErrorText.Text);
         }
 
-        bool isRuntimeMissing = !WebView2EnvironmentProvider.IsRuntimeInstalled();
-        PlayerErrorText.Text = isRuntimeMissing
-            ? "RutaWave plays music through Microsoft Edge WebView2 Runtime, which is not installed."
-            : "Something went wrong while starting the player.";
-        RuntimeDownloadLink.Visibility = isRuntimeMissing ? Visibility.Visible : Visibility.Collapsed;
-        AutomationProperties.SetHelpText(RetryPlayerButton, PlayerErrorText.Text);
+        UpdateCoveringPanels();
         FocusPlayerError();
     }
 
-    // The sign-in dialog keeps its focus; OnSignInClick calls this again once it closes.
+    private void UpdateCoveringPanels()
+    {
+        bool isStoreUnavailable = _session.State is AuthState.StoreUnavailable;
+        PlayerErrorPanel.Visibility = _isPlayerAvailable ? Visibility.Collapsed : Visibility.Visible;
+        StoreUnavailablePanel.Visibility = isStoreUnavailable && _isPlayerAvailable ? Visibility.Visible : Visibility.Collapsed;
+        // Collapsed under a message, so that covered controls are out of reach of the keyboard and Narrator.
+        _shellView.IsCovered = isStoreUnavailable || !_isPlayerAvailable;
+    }
+
+    // The sign-in dialog keeps its focus; closing it calls this again.
     private void FocusPlayerError()
     {
-        if (PlayerErrorPanel.Visibility == Visibility.Visible && !_isSignInDialogOpen)
+        if (!_isPlayerAvailable && !_isSignInDialogOpen && RootGrid.IsLoaded)
         {
             PlayerErrorPanel.UpdateLayout();
             _ = RetryPlayerButton.Focus(FocusState.Programmatic);
@@ -182,99 +293,120 @@ public sealed partial class MainWindow : Window
         _player.Restart();
     }
 
+    private void OnRetryStoreClick(object sender, RoutedEventArgs e) => _session.Restore();
+
+    private void OnContinueAsGuestClick(object sender, RoutedEventArgs e) => _session.ContinueAsGuest();
+
     private void LogPlayer(string message)
     {
         Debug.WriteLine($"player: {message}");
         PlayerLogged?.Invoke(message);
     }
 
-    private void UpdateAuthUi()
+    // ---- Dialogs ----
+
+    private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
     {
-        bool storeUnavailable = _session.State is AuthState.StoreUnavailable;
-        StoreUnavailablePanel.Visibility = storeUnavailable ? Visibility.Visible : Visibility.Collapsed;
-        AuthDebugPanel.Visibility = storeUnavailable ? Visibility.Collapsed : Visibility.Visible;
-
-        bool isSignedIn = _session.State.IsSignedIn;
-        AuthStateText.Text = _session.State switch
+        switch (e.PropertyName)
         {
-            AuthState.SignedIn => "Signed in",
-            AuthState.StoreUnavailable => "Store unavailable",
-            _ => "Signed out",
-        };
-
-        SignInButton.IsEnabled = !isSignedIn && !_session.IsSigningOut && !_isSignInDialogOpen;
-        SignOutButton.IsEnabled = isSignedIn && !_session.IsSigningOut;
-
-        string? error = _sessionCleanupError ?? (_session.SignOutError is not null ? "Couldn't sign out" : null);
-        if (error is not null)
-        {
-            AuthErrorText.Text = error;
-            AuthErrorText.Visibility = Visibility.Visible;
-            PlayerAuthErrorText.Text = error;
-            PlayerAuthErrorText.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            AuthErrorText.Visibility = Visibility.Collapsed;
-            PlayerAuthErrorText.Visibility = Visibility.Collapsed;
+            case nameof(ShellViewModel.IsSigningIn):
+                ShowWantedDialogs();
+                break;
+            case nameof(ShellViewModel.IsStoreUnavailable):
+                UpdateCoveringPanels();
+                break;
         }
     }
 
-    private async void OnSignInClick(object sender, RoutedEventArgs e)
+    private void OnAccountChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_isSignInDialogOpen || RootGrid.XamlRoot is null)
+        if (e.PropertyName == nameof(AccountViewModel.LostChannel))
+        {
+            ShowWantedDialogs();
+        }
+    }
+
+    private void ShowWantedDialogs()
+    {
+        // A dialog needs the XAML root; loading the window comes back here.
+        if (!RootGrid.IsLoaded)
         {
             return;
         }
 
-        _isSignInDialogOpen = true;
-        _sessionCleanupError = null;
-        UpdateAuthUi();
+        if (_shell.IsSigningIn && !_isSignInDialogOpen)
+        {
+            _ = ShowSignInAsync();
+        }
 
+        if (_shell.Account.LostChannel is { } name && !_isLostChannelDialogOpen)
+        {
+            _ = ShowLostChannelAsync(name);
+        }
+    }
+
+    private async Task ShowSignInAsync()
+    {
+        _isSignInDialogOpen = true;
         try
         {
-            SignInDialog dialog = new(_session, _webViewEnvironmentProvider, RootGrid.XamlRoot);
-            _ = await dialog.ShowAsync();
-            if (!dialog.DidComplete)
-            {
-                await _session.CancelSignInAsync();
-            }
+            await ShowDialogAsync(() => new SignInDialog(_session, _webViewEnvironmentProvider, _strings, RootGrid.XamlRoot));
+            await _shell.EndSignInAsync();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _sessionCleanupError = "Couldn't clear the sign-in session";
+            Debug.WriteLine($"sign-in dialog: {ex.GetType().Name}");
+            await ShowMessageAsync(_strings.GetString(StringKeys.CouldntClearTheSavedSession), message: null);
         }
         finally
         {
             _isSignInDialogOpen = false;
-            UpdateAuthUi();
-            FocusPlayerError();
         }
+
+        FocusPlayerError();
     }
 
-    private async void OnSignOutClick(object sender, RoutedEventArgs e)
+    private async Task ShowLostChannelAsync(string name)
     {
-        _sessionCleanupError = null;
+        _isLostChannelDialogOpen = true;
+        await ShowMessageAsync(
+            _strings.GetString(StringKeys.ChannelNotAvailable),
+            ((IStrings)_strings).Format(StringKeys.ValueIsNoLongerPartOfYourAccountRutaWaveNowUsesYourPersonalProfile, name));
+        _isLostChannelDialogOpen = false;
+        _shell.Account.LostChannel = null;
+    }
+
+    private async Task ShowMessageAsync(string title, string? message)
+    {
         try
         {
-            await _session.SignOutAsync();
+            await ShowDialogAsync(() => new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = _strings.GetString(StringKeys.OK),
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = RootGrid.XamlRoot,
+            });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _sessionCleanupError = "Couldn't sign out";
+            Debug.WriteLine($"message dialog: {ex.GetType().Name}");
         }
-
-        UpdateAuthUi();
     }
 
-    private void OnRetryStoreClick(object sender, RoutedEventArgs e)
+    // WinUI shows one dialog at a time and throws for a second one, so they wait for each other.
+    private async Task ShowDialogAsync(Func<ContentDialog> make)
     {
-        _session.Restore();
-    }
-
-    private void OnContinueAsGuestClick(object sender, RoutedEventArgs e)
-    {
-        _session.ContinueAsGuest();
+        await _dialogGate.WaitAsync();
+        try
+        {
+            _ = await make().ShowAsync();
+        }
+        finally
+        {
+            _ = _dialogGate.Release();
+        }
     }
 
 #if DEBUG
@@ -293,36 +425,21 @@ public sealed partial class MainWindow : Window
         _themeGalleryWindow.Activate();
     }
 
-    private void AddPlayerDebugButton()
+    private void OpenPlayerDebug()
     {
-        Button button = new() { Content = "Player debug", HorizontalAlignment = HorizontalAlignment.Center };
-        button.Click += (_, _) =>
+        if (_playerDebugWindow is null)
         {
-            if (_playerDebugWindow is null)
+            PlayerDebugWindow window = new(_player, AppWindow);
+            PlayerLogged += window.AppendLog;
+            window.Closed += (_, _) =>
             {
-                PlayerDebugWindow window = new(_player, AppWindow);
-                PlayerLogged += window.AppendLog;
-                window.Closed += (_, _) =>
-                {
-                    PlayerLogged -= window.AppendLog;
-                    _playerDebugWindow = null;
-                };
-                _playerDebugWindow = window;
-            }
+                PlayerLogged -= window.AppendLog;
+                _playerDebugWindow = null;
+            };
+            _playerDebugWindow = window;
+        }
 
-            _playerDebugWindow.Activate();
-        };
-        AuthDebugPanel.Children.Add(button);
-    }
-
-    private void AddThemeGalleryButton()
-    {
-        Button button = new() { Content = "Theme gallery", HorizontalAlignment = HorizontalAlignment.Center };
-        button.Click += (_, _) => OpenThemeGallery();
-        AuthDebugPanel.Children.Add(button);
+        _playerDebugWindow.Activate();
     }
 #endif
-
-    [DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(nint hwnd);
 }

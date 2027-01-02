@@ -77,7 +77,7 @@ The top clearance of every page is therefore 48, not 64.
 | Traffic lights | — (caption buttons are at the right) | [adapted] |
 | Sidebar toggle `sidebar.left` | Pane toggle button | [same] |
 | **Go** menu, only while the sidebar is hidden: the current section's icon, lists the four sections | The same button and menu | [same] |
-| Back, Forward; Back also closes the player page | The same; Back uses the title bar's back button, Forward sits next to it | [same] |
+| Back, Forward; Back also closes the player page | The same, as two buttons of our own: the title bar control puts its built-in back button before the pane toggle | [same] |
 | Search field in the centre: min 160 / ideal 480 (240 below a 1100 window) / max 720, 42 pt high | `AutoSuggestBox` as the title bar content, same widths; height 36 so it fits the 48 strip | [adapted] |
 | Avatar 32 pt circle (signed in) or a prominent "Sign in" pill (guest) | The same, immediately left of the caption buttons | [same] |
 | — | Minimise, maximise, close | [adapted] |

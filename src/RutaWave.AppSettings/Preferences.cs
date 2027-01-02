@@ -12,6 +12,8 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
 {
     public const int MaxNavigationStateBytes = 64 * 1024;
 
+    private const double MaxWindowLength = 100_000;
+
     public static IReadOnlyList<string> StartingPages { get; } = ["home", "explore", "library", "podcasts"];
 
     private static readonly HashSet<string> RepeatModes = new(StringComparer.Ordinal) { "off", "all", "one" };
@@ -48,6 +50,8 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         public const string PauseDuringCalls = "pauseDuringCalls";
         public const string ResumeAfterCall = "resumeAfterCall";
         public const string CallExceptionBundleIds = "callExceptionBundleIds";
+        public const string SelectedChannel = "selectedChannel";
+        public const string WindowPlacement = "windowPlacement";
         public const string PluginPrefix = "plugins.";
     }
 
@@ -183,6 +187,33 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
                 store.Set(Keys.NavigationState, null);
             }
         }
+    }
+
+    /// <summary>The brand channel the user acts as, an opaque text owned and validated by the session.</summary>
+    public string? SelectedChannel
+    {
+        get => GetString(Keys.SelectedChannel);
+        set => SetString(Keys.SelectedChannel, value);
+    }
+
+    /// <summary><see langword="null"/> until the window was shown once, and for a stored value that is not a placement.</summary>
+    public WindowPlacement? WindowPlacement
+    {
+        get
+        {
+            if (store.Get(Keys.WindowPlacement) is not { ValueKind: JsonValueKind.Object } element)
+            {
+                return null;
+            }
+
+            return element.TryGetProperty("x", out JsonElement x) && x.ValueKind == JsonValueKind.Number && x.TryGetInt32(out int left)
+                && element.TryGetProperty("y", out JsonElement y) && y.ValueKind == JsonValueKind.Number && y.TryGetInt32(out int top)
+                && TryGetLength(element, "width", out double width)
+                && TryGetLength(element, "height", out double height)
+                ? new WindowPlacement(left, top, width, height, element.TryGetProperty("isMaximized", out JsonElement m) && m.ValueKind == JsonValueKind.True)
+                : null;
+        }
+        set => store.Set(Keys.WindowPlacement, value is null ? null : JsonSerializer.SerializeToElement(value, AppSettingsJsonContext.Default.WindowPlacement));
     }
 
     /// <summary>Tints the window with the playing track's artwork. On unless switched off.</summary>
@@ -517,6 +548,13 @@ public sealed class Preferences(ISettingsStore store) : IPlaybackSettings
         }
 
         return true;
+    }
+
+    private static bool TryGetLength(JsonElement element, string name, out double value)
+    {
+        value = 0;
+        return element.TryGetProperty(name, out JsonElement length) && length.ValueKind == JsonValueKind.Number
+            && length.TryGetDouble(out value) && value is > 0 and <= MaxWindowLength;
     }
 
     private bool GetBool(string key, bool defaultValue) =>

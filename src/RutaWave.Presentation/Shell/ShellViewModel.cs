@@ -1,0 +1,331 @@
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using RutaWave.AppSettings;
+using RutaWave.Auth;
+using RutaWave.Presentation.Account;
+using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Theme;
+
+namespace RutaWave.Presentation.Shell;
+
+/// <summary>
+/// The main window without its controls: the sidebar rules, who the app acts as and what reloads when that changes,
+/// and the sign-in and account entry points. Port of the macOS <c>RootView</c> and <c>ShellView</c>; used on the UI thread.
+/// </summary>
+public sealed class ShellViewModel : ObservableObject, IDisposable
+{
+    private readonly Preferences _preferences;
+    private SessionIdentity _identity;
+    private bool _isStoreUnavailable;
+    private bool _hasCleanupError;
+    private double _width = Metrics.DefaultWindowWidth;
+    private bool? _sidebarOverride;
+    private byte[] _savedNavigation;
+    private CancellationTokenSource? _accountLoad;
+    private CancellationTokenSource? _guestLoad;
+    private Task _accountTask = Task.CompletedTask;
+    private Task _guestTask = Task.CompletedTask;
+
+    public ShellViewModel(
+        AuthSession session, Preferences preferences, NavigationModel navigation, AccountViewModel account, GuestModel guest)
+    {
+        Session = session;
+        Navigation = navigation;
+        Account = account;
+        Guest = guest;
+        _preferences = preferences;
+        _identity = session.Identity;
+        _isStoreUnavailable = IsStoreUnavailable;
+        _savedNavigation = NavigationJson();
+        IsSigningIn = session.IsSessionExpired;
+
+        session.PropertyChanged += OnSessionChanged;
+        navigation.PropertyChanged += OnNavigationChanged;
+        account.PropertyChanged += OnAccountChanged;
+        guest.PropertyChanged += OnGuestChanged;
+        Load();
+    }
+
+    public AuthSession Session { get; }
+
+    public NavigationModel Navigation { get; }
+
+    public AccountViewModel Account { get; }
+
+    public GuestModel Guest { get; }
+
+    public bool IsNarrow => WindowLayout.IsNarrow(_width);
+
+    public bool IsSidebarVisible => WindowLayout.IsSidebarVisible(_width, _sidebarOverride, _preferences.SidebarCollapsed);
+
+    /// <summary>The player page covers the content, so the keyboard and Narrator must not reach what is beside it.</summary>
+    public bool IsSidebarReachable => !Navigation.IsPlayerPagePresented;
+
+    /// <summary>Back also closes the player page.</summary>
+    public bool CanGoBack => Navigation.CanGoBack || Navigation.IsPlayerPagePresented;
+
+    public bool IsSignedIn => Session.State.IsSignedIn;
+
+    public bool IsStoreUnavailable => Session.State is AuthState.StoreUnavailable;
+
+    public string? ActivePageId => Session.Channel?.PageId;
+
+    public Uri? AvatarUrl => Account.State is AccountState.Loaded { Info: var info } ? info.AvatarUrl : null;
+
+    public bool ShowsGuestBanner => !IsSignedIn && !IsStoreUnavailable && Guest.State == GuestState.Failed;
+
+    public bool HasSignOutError => Session.SignOutError is not null || _hasCleanupError;
+
+    /// <summary>Grows when the identity changes: pages and the sidebar are then built again, the stacks stay.</summary>
+    public int ContentGeneration { get; private set; }
+
+    /// <summary>The sign-in dialog is wanted; <see cref="EndSignInAsync"/> follows its closing.</summary>
+    public bool IsSigningIn
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    public bool IsAccountPresented
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    /// <summary>The dialog shares the web profile that a sign-out or a closed dialog wipes.</summary>
+    public bool CanSignIn => !IsSignedIn && !Session.IsSigningOut;
+
+    /// <summary>The account and guest loads under way; never faults.</summary>
+    public Task Loading => Task.WhenAll(_accountTask, _guestTask);
+
+    public void Dispose()
+    {
+        Session.PropertyChanged -= OnSessionChanged;
+        Navigation.PropertyChanged -= OnNavigationChanged;
+        Account.PropertyChanged -= OnAccountChanged;
+        Guest.PropertyChanged -= OnGuestChanged;
+        _accountLoad?.Cancel();
+        _accountLoad?.Dispose();
+        _accountLoad = null;
+        _guestLoad?.Cancel();
+        _guestLoad?.Dispose();
+        _guestLoad = null;
+    }
+
+    /// <summary>The window's content width in effective pixels.</summary>
+    public void SetWidth(double width)
+    {
+        bool wasVisible = IsSidebarVisible;
+        bool crosses = WindowLayout.CrossesCollapseThreshold(_width, width);
+        if (crosses)
+        {
+            _sidebarOverride = null;
+        }
+
+        _width = width;
+        if (crosses)
+        {
+            OnPropertyChanged(nameof(IsNarrow));
+        }
+
+        if (wasVisible != IsSidebarVisible)
+        {
+            OnPropertyChanged(nameof(IsSidebarVisible));
+        }
+    }
+
+    /// <summary>Below the threshold the choice lasts until the window crosses it; above, it is the saved preference.</summary>
+    public void ToggleSidebar()
+    {
+        bool isVisible = !IsSidebarVisible;
+        if (IsNarrow)
+        {
+            _sidebarOverride = isVisible;
+        }
+        else
+        {
+            _sidebarOverride = null;
+            _preferences.SidebarCollapsed = !isVisible;
+        }
+
+        OnPropertyChanged(nameof(IsSidebarVisible));
+    }
+
+    public void RequestSignIn()
+    {
+        if (CanSignIn)
+        {
+            IsSigningIn = true;
+        }
+    }
+
+    /// <summary>Call when the dialog has closed. Unless the user signed in, what Google left in the web profile is wiped.</summary>
+    public Task EndSignInAsync()
+    {
+        IsSigningIn = false;
+        return Session.CancelSignInAsync();
+    }
+
+    public void SelectIdentity(AccountIdentity identity)
+    {
+        IsAccountPresented = false;
+        Session.SelectChannel(identity.PageId is { } pageId ? new SelectedChannel(pageId, identity.Name) : null);
+    }
+
+    public void OpenHistory()
+    {
+        IsAccountPresented = false;
+        Navigation.Push(new Route.History());
+    }
+
+    /// <summary>Never throws; a failure shows as <see cref="HasSignOutError"/>.</summary>
+    public async Task SignOutAsync()
+    {
+        SetCleanupError(false);
+        try
+        {
+            await Session.SignOutAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetCleanupError(true);
+        }
+    }
+
+    public void RetryAccount()
+    {
+        _accountLoad?.Cancel();
+        _accountLoad?.Dispose();
+        _accountLoad = new CancellationTokenSource();
+        _accountTask = Account.LoadAsync(Session, _accountLoad.Token);
+    }
+
+    public void RetryGuest()
+    {
+        _guestLoad?.Cancel();
+        _guestLoad?.Dispose();
+        _guestLoad = null;
+        if (IsSignedIn)
+        {
+            _guestTask = Task.CompletedTask;
+            return;
+        }
+
+        _guestLoad = new CancellationTokenSource();
+        _guestTask = Guest.ConnectAsync(_guestLoad.Token);
+    }
+
+    private void Load()
+    {
+        if (!IsStoreUnavailable)
+        {
+            RetryAccount();
+            RetryGuest();
+        }
+    }
+
+    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(AuthSession.State):
+                OnPropertyChanged(nameof(IsStoreUnavailable));
+                OnPropertyChanged(nameof(ShowsGuestBanner));
+                OnPropertyChanged(nameof(CanSignIn));
+                break;
+            case nameof(AuthSession.Identity):
+                FollowIdentity();
+                break;
+            case nameof(AuthSession.IsSigningOut):
+                OnPropertyChanged(nameof(CanSignIn));
+                break;
+            case nameof(AuthSession.SignOutError):
+                OnPropertyChanged(nameof(HasSignOutError));
+                break;
+            case nameof(AuthSession.IsSessionExpired) when Session.IsSessionExpired:
+                IsSigningIn = true;
+                break;
+        }
+    }
+
+    private void FollowIdentity()
+    {
+        bool storeBecameAvailable = _isStoreUnavailable && !IsStoreUnavailable;
+        _isStoreUnavailable = IsStoreUnavailable;
+        if (_identity == Session.Identity)
+        {
+            if (storeBecameAvailable)
+            {
+                Load();
+            }
+
+            return;
+        }
+
+        _identity = Session.Identity;
+        if (_identity.IsSignedIn)
+        {
+            IsSigningIn = false;
+            SetCleanupError(false);
+        }
+        else
+        {
+            IsAccountPresented = false;
+            Navigation.DropAccountRoutes();
+        }
+
+        Navigation.DropIdentityRoutes();
+        SaveNavigation();
+        Guest.Reset();
+        ContentGeneration++;
+        OnPropertyChanged(nameof(IsSignedIn));
+        OnPropertyChanged(nameof(ActivePageId));
+        OnPropertyChanged(nameof(ContentGeneration));
+        Load();
+    }
+
+    private void OnNavigationChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(NavigationModel.Selection) or nameof(NavigationModel.Paths):
+                SaveNavigation();
+                break;
+            case nameof(NavigationModel.CanGoBack):
+                OnPropertyChanged(nameof(CanGoBack));
+                break;
+            case nameof(NavigationModel.IsPlayerPagePresented):
+                OnPropertyChanged(nameof(CanGoBack));
+                OnPropertyChanged(nameof(IsSidebarReachable));
+                break;
+        }
+    }
+
+    private void OnAccountChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AccountViewModel.State))
+        {
+            OnPropertyChanged(nameof(AvatarUrl));
+        }
+    }
+
+    private void OnGuestChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ShowsGuestBanner));
+
+    private byte[] NavigationJson() => Navigation.Snapshot(IsSignedIn).ToJson();
+
+    private void SaveNavigation()
+    {
+        byte[] json = NavigationJson();
+        if (!json.AsSpan().SequenceEqual(_savedNavigation))
+        {
+            _savedNavigation = json;
+            _preferences.NavigationState = json;
+        }
+    }
+
+    private void SetCleanupError(bool value)
+    {
+        _hasCleanupError = value;
+        OnPropertyChanged(nameof(HasSignOutError));
+    }
+}
