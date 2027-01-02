@@ -69,8 +69,8 @@ function Glide($x,$y) { $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; 
 function Mid($name,$type) { $r = Box $name $type; if ($r) { Glide ($r.X+$r.Width/2) ($r.Y+$r.Height/2) } }
 
 Stop-Process -Name wsl -Force -ErrorAction SilentlyContinue
-"== launch"; Open; $script:h=[W]::FindWindow($null,"Component gallery"); "gallery $h"; if ($h -eq 0) { exit 1 }
-[void][W]::ShowWindow([W]::FindWindow($null,"RutaWave"),6)
+"== launch"; Open; $script:h=[W]::FindWindow([NullString]::Value,"Component gallery"); "gallery $h"; if ($h -eq 0) { exit 1 }
+[void][W]::ShowWindow([W]::FindWindow([NullString]::Value,"RutaWave"),6)
 [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Start-Sleep 3; Rect
 function Log { $c = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty,"GalleryLog"); "log: $((Root).FindFirst("Descendants",$c).Current.Name)" }
 function Wheel($n) { [W]::mouse_event(0x0800,0,0,[BitConverter]::ToUInt32([BitConverter]::GetBytes([int]($n*120)),0),[UIntPtr]::Zero) }
