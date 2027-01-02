@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using RutaWave.App.Platform;
 using Velopack;
 using WinRT;
 
@@ -35,7 +36,7 @@ public static class Program
         ComWrappersSupport.InitializeComWrappers();
         Application.Start(p =>
         {
-            DispatcherQueueSynchronizationContext context = new(DispatcherQueue.GetForCurrentThread());
+            UiSynchronizationContext context = new(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
 #if DEBUG
             _ = new App(openThemeGallery, openComponentGallery);
