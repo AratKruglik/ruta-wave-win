@@ -22,7 +22,7 @@ public sealed class BrowsePageTests
         { Target("FEmusic_x"), "Couldn't load this page", "Nothing more here" },
     };
 
-    private static BrowseSource Target(string id) => new BrowseSource.Target(new BrowseTarget(id));
+    private static BrowseSource.Target Target(string id) => new(new BrowseTarget(id));
 
     [Theory]
     [MemberData(nameof(Pages))]

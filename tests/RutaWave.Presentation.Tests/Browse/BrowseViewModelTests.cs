@@ -24,7 +24,7 @@ public sealed class BrowseViewModelTests : IDisposable
     private static Task<ChartsPage> Loads(string[] titles, string? next = null, params Chip[] chips) =>
         Task.FromResult(Page(titles, next, chips));
 
-    private static Exception Failure() => new HttpRequestException();
+    private static HttpRequestException Failure() => new HttpRequestException();
 
     private static string?[] Titles(BrowseViewModel model) =>
         model.State is BrowseState.Loaded { Content.Shelves: var shelves } ? [.. shelves.Select(shelf => shelf.Title)] : [];

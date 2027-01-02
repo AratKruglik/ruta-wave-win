@@ -439,7 +439,6 @@ public sealed partial class MainWindow : Window
     }
 
 #if DEBUG
-    // Starts a track while no screen can; row 4.7 removes it.
     private PlayerDebugWindow? _playerDebugWindow;
     private ThemeGalleryWindow? _themeGalleryWindow;
     private Gallery.ComponentGalleryWindow? _componentGalleryWindow;

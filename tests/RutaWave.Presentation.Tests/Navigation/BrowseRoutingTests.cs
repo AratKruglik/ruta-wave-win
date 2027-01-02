@@ -88,8 +88,8 @@ public sealed class BrowseRoutingTests
         Assert.Equal(new Route.Artist(id), new BrowseTarget(id).ToRoute());
     }
 
-    private static MusicItem Link(string id, string title = "Localized") =>
-        new MusicItem.LinkItem(new NavigationLink(title, new BrowseTarget(id)));
+    private static MusicItem.LinkItem Link(string id, string title = "Localized") =>
+        new(new NavigationLink(title, new BrowseTarget(id)));
 
-    private static MusicItem Episode(string id) => new MusicItem.EpisodeItem(new Episode(VideoId.Create(id), id));
+    private static MusicItem.EpisodeItem Episode(string id) => new(new Episode(VideoId.Create(id), id));
 }
