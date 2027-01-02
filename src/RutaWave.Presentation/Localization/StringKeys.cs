@@ -98,6 +98,8 @@ public static class StringKeys
     public const string ClickTheTime = "ClickTheTime";
     /// <summary>Click to see what's new and install it.</summary>
     public const string ClickToSeeWhatsNewAndInstallIt = "ClickToSeeWhatsNewAndInstallIt";
+    /// <summary>Close</summary>
+    public const string Close = "Close";
     /// <summary>Close player page</summary>
     public const string ClosePlayerPage = "ClosePlayerPage";
     /// <summary>Coming soon</summary>

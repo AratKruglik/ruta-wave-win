@@ -34,7 +34,6 @@ using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Shell;
 using Windows.System;
-using Windows.UI.Core;
 using Windows.Win32;
 using Player = RutaWave.PlayerEngine.PlayerEngine;
 
@@ -44,6 +43,8 @@ namespace RutaWave.App;
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI Window; the Closed event releases the fields.")]
 public sealed partial class MainWindow : Window
 {
+    private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(2);
+
     private readonly JsonFileSettingsStore _settings = new(AppPaths.SettingsFilePath);
     private readonly ResourceStrings _strings;
     private readonly MainWindowPlacement _placement;
@@ -151,6 +152,7 @@ public sealed partial class MainWindow : Window
         _nonClient.PointerPressed += OnNonClientPointerPressed;
         _shellView.Search.FocusReleased += OnSearchFocusReleased;
         Closed += OnWindowClosed;
+        AppWindow.Closing += OnWindowClosing;
 
         UpdateCoveringPanels();
         UpdatePlayer();
@@ -203,6 +205,20 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) => _shell.SetWidth(e.NewSize.Width);
+
+    /// <summary>A removal that waits for its toast to close is sent first; a silent server holds the window for two seconds at most.</summary>
+    private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (!_toasts.HasPendingCommit)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        sender.Hide();
+        await _toasts.CommitBeforeExitAsync(ExitWait);
+        Close();
+    }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
@@ -273,6 +289,20 @@ public sealed partial class MainWindow : Window
             _nowPlaying.TogglePlay();
             e.Handled = true;
         }
+        else if (!_shellView.IsCovered && e.Key is VirtualKey.Z or VirtualKey.Y && IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Menu)
+            && FocusManager.GetFocusedElement(RootGrid.XamlRoot) is not TextBox)
+        {
+            if (e.Key == VirtualKey.Z && !IsDown(VirtualKey.Shift))
+            {
+                _toasts.UndoHistory.Undo();
+                e.Handled = true;
+            }
+            else if (e.Key == VirtualKey.Z || !IsDown(VirtualKey.Shift))
+            {
+                _toasts.UndoHistory.Redo();
+                e.Handled = true;
+            }
+        }
         else if (!_shellView.IsCovered && IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Menu))
         {
             switch (e.Key)
@@ -300,8 +330,7 @@ public sealed partial class MainWindow : Window
     private static bool IsModifierDown() =>
         IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift) || IsDown(VirtualKey.Menu);
 
-    private static bool IsDown(VirtualKey key) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+    private static bool IsDown(VirtualKey key) => ModifierKeys.IsDown(key);
 
     // A focused control presses itself on Space; only a window without one, or a list (the sidebar), plays or pauses.
     private bool IsNothingFocused() =>

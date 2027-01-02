@@ -23,8 +23,8 @@ using Windows.Foundation;
 namespace RutaWave.App.Entity;
 
 /// <summary>
-/// The page of an album, an artist or a playlist (macOS <c>EntityScreen</c>). Reordering an own playlist, selection and
-/// the row menus are row 4.11.
+/// The page of an album, an artist or a playlist (macOS <c>EntityScreen</c>). The rows of the user's own playlist can be removed and
+/// dragged to another place.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI page; leaving the window releases the field.")]
 internal sealed partial class EntityScreen : RoutePage
@@ -50,6 +50,10 @@ internal sealed partial class EntityScreen : RoutePage
     private readonly EntityHeaderView _header;
     private readonly ItemsRepeater _repeater;
     private readonly RepeaterItems _rows;
+    private readonly SelectionScope _scope = new();
+    private readonly TrackListControls _tracks;
+    private readonly ReorderArea _reorder;
+    private readonly SelectionTip _tip;
     private readonly List<ShelfView> _shelfViews = [];
     private ArtistHeaderView? _artistHeader;
     private ListFilter _rule = new("");
@@ -58,6 +62,7 @@ internal sealed partial class EntityScreen : RoutePage
     private EquatableList<Shelf> _shownShelves;
     private string? _currentKey;
     private bool _showsArtwork = true;
+    private bool _couldEdit;
     private CancellationTokenSource? _load;
     private PageLayout _layout;
     private bool _isFollowing;
@@ -81,7 +86,9 @@ internal sealed partial class EntityScreen : RoutePage
             XYFocusKeyboardNavigation = XYFocusKeyboardNavigationMode.Enabled,
         };
         _rows = new RepeaterItems(_repeater) { IsShown = true };
-        _list.Children.Add(_repeater);
+        _tip = new SelectionTip(context.Preferences, Strings);
+        _tracks = new TrackListControls(context.Items, _scope, RowOf);
+        _tracks.Listen(this, isPage: true);
         _list.Children.Add(_note);
         _list.Children.Add(_footer);
         _gradient = new Rectangle
@@ -99,7 +106,14 @@ internal sealed partial class EntityScreen : RoutePage
         _scroller.ViewChanged += (_, _) => LoadMoreNearTheEnd();
         _scroller.SizeChanged += (_, _) => LoadMoreNearTheEnd();
         _outer.SizeChanged += (_, _) => LoadMoreNearTheEnd();
-        Content = _scroller;
+        _reorder = new ReorderArea(_repeater, _scroller, () => RowHeight, index => _tracks.Selection.Keys[index], () => _rows.Count, DropRows);
+        _list.Children.Insert(0, _reorder);
+        TrackListControls.KeepClear(
+            _outer, () => (_layout.TopClearance + AppResources.Get<double>("SelectionBarOuterHeight"), _layout.BottomClearance));
+        Grid page = new();
+        page.Children.Add(_scroller);
+        page.Children.Add(_tracks.Bar);
+        Content = page;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -306,8 +320,8 @@ internal sealed partial class EntityScreen : RoutePage
         int index = content.Page switch
         {
             EntityPage.Album { Value.Tracks: var tracks } =>
-                _context.NowPlaying.RowToReveal([.. tracks.Select(row => row.Track)]) is { } row ? _rows.IndexOf(tracks[row]) : -1,
-            EntityPage.Playlist => _context.NowPlaying.RowToReveal(content.Tracks) is { } row ? _rows.IndexOf(content.Tracks[row]) : -1,
+                _context.NowPlaying.RowToReveal([.. tracks.Select(row => row.Track)]) is { } row ? RowIndexOf(tracks[row].Track) : -1,
+            EntityPage.Playlist => _context.NowPlaying.RowToReveal(content.Tracks) is { } row ? RowIndexOf(content.Tracks[row]) : -1,
             _ => -1,
         };
         if (index < 0)
@@ -366,6 +380,7 @@ internal sealed partial class EntityScreen : RoutePage
     private void ShowInstead(FrameworkElement view, VerticalAlignment alignment, bool isScrolling = true)
     {
         _shownContent = null;
+        _tracks.Selection.Clear();
         SetContent(view, alignment, isScrolling);
     }
 
@@ -383,6 +398,7 @@ internal sealed partial class EntityScreen : RoutePage
     {
         double margin = PageMargin;
         double bottom = _layout.BottomClearance + margin;
+        _tracks.Bar.Margin = new Thickness(margin, _layout.TopClearance, margin, 0);
         // The photo of an artist reaches under the title bar; the other pages start below it, with the gradient behind the bar.
         Thickness body = IsArtist ? new(margin, 0, margin, bottom) : new(margin, _layout.TopClearance + margin, margin, bottom);
         _body.Padding = body;
@@ -508,7 +524,9 @@ internal sealed partial class EntityScreen : RoutePage
         bool showsArtwork = album.Tracks.Any(row => row.Track.ThumbnailUrl is not null);
         bool isSameLook = showsArtwork == _showsArtwork;
         _showsArtwork = showsArtwork;
-        _rows.Show([.. album.Tracks.Where(row => _rule.Matches(row.Track))], isSameLook);
+        AlbumTrack[] rows = [.. album.Tracks.Where(row => _rule.Matches(row.Track))];
+        _tracks.Selection.Show([.. rows.Select(row => row.Track)]);
+        _rows.Show([.. rows.Select((row, i) => new TrackEntry(_tracks.Selection.Keys[i], row.Track, row.Number))], isSameLook);
         _footer.Show(BrowsePaging.Done);
         ShowNote(
             _rule.IsActive && _rows.Count == 0 ? MakeNoResults()
@@ -523,7 +541,15 @@ internal sealed partial class EntityScreen : RoutePage
         _header.Show(playlist.Header, content.IsSaved, _rule.IsActive, IsHeaderWide);
         _filter.IsLoading = _rule.IsActive && content.Paging is BrowsePaging.Idle or BrowsePaging.Loading;
         UpdateCurrentKey();
-        _rows.Show([.. content.Tracks.Where(_rule.Matches)]);
+        bool canEdit = _model.CanEdit;
+        bool isSameLook = canEdit == _couldEdit;
+        _couldEdit = canEdit;
+        _tip.Show(_context.Items.IsSignedIn && content.Tracks.Count > 0);
+        _tracks.Selection.Show([.. content.Tracks.Where(_rule.Matches)]);
+        _rows.Show(TrackEntry.Of(_tracks.Selection), isSameLook);
+        _tracks.SetRemove(canEdit ? _model.RemoveRows : null);
+        _tracks.OnMove = canEdit && !_rule.IsActive ? MoveNeighbour : null;
+        _reorder.Accept(canEdit && !_rule.IsActive ? PlaylistId : null, content.Paging == BrowsePaging.Done);
         _footer.Show(content.Paging);
         bool isComplete = content.Paging is BrowsePaging.Done or BrowsePaging.Failed;
         ShowNote(
@@ -534,7 +560,7 @@ internal sealed partial class EntityScreen : RoutePage
         ShowShelves(
             content.Sections,
             "Space24",
-            shelf => _model.CanAddSuggestions ? new SuggestionsView(shelf, _context.Items, _model.Add) : MakeShelf(shelf));
+            shelf => _model.CanAddSuggestions ? new SuggestionsView(shelf, _context.Items, _scope, _model.Add) : MakeShelf(shelf));
     }
 
     private void ShowArtist(ArtistPage artist, EntityContent content, bool isNew)
@@ -570,6 +596,7 @@ internal sealed partial class EntityScreen : RoutePage
         if (_body.Children.Count == 0)
         {
             _body.Children.Add(_header);
+            _body.Children.Add(_tip);
             _body.Children.Add(_list);
             _body.Children.Add(_shelves);
             _outer.Children.Add(_body);
@@ -578,25 +605,51 @@ internal sealed partial class EntityScreen : RoutePage
 
     // ---- Rows ----
 
+    private string? PlaylistId => _model.Kind is EntityKind.Playlist { BrowseId: var browseId } ? browseId : null;
+
     private TrackRow ShowRow(object data, ItemViewPool pool)
     {
+        (string key, Track song, int? number) = (TrackEntry)data;
+        bool canEdit = !IsAlbum && _model.CanEdit;
         TrackRow row = pool.Take<TrackRow>();
-        if (data is AlbumTrack { Number: var number, Track: var song })
-        {
-            row.Show(song, new TrackRowOptions(TrackRowDensity.Numbered, number, _showsArtwork, PlaysOnDoubleClick: true), _context.Items);
-        }
-        else
-        {
-            Track track = (Track)data;
-            row.Show(
-                // The page lists only liked songs, and the server leaves the rating out.
-                _model.IsLikedMusic ? track with { Rating = track.Rating ?? Rating.Like } : track,
-                new TrackRowOptions(TrackRowDensity.Detailed, PlaysOnDoubleClick: true, IsCurrent: IsCurrentRow),
-                _context.Items);
-        }
-
+        row.Show(
+            // The page lists only liked songs, and the server leaves the rating out.
+            _model.IsLikedMusic ? song with { Rating = song.Rating ?? Rating.Like } : song,
+            new TrackRowOptions(
+                IsAlbum ? TrackRowDensity.Numbered : TrackRowDensity.Detailed,
+                number,
+                ShowsArtwork: !IsAlbum || _showsArtwork,
+                IsCurrent: IsAlbum ? null : IsCurrentRow,
+                List: _tracks.Selection,
+                Key: key,
+                Place: canEdit ? new ItemPlace.OwnPlaylistRow() : null,
+                OnAction: action =>
+                {
+                    if (action == ItemAction.RemoveFromPlaylist)
+                    {
+                        _model.RemoveRows([key]);
+                    }
+                },
+                SourcePlaylistId: canEdit ? PlaylistId : null),
+            _context.Items);
         return row;
     }
+
+    private TrackRow? RowOf(string key) =>
+        RowIndexOf(key) is >= 0 and var index ? _repeater.GetOrCreateElement(index) as TrackRow : null;
+
+    private int RowIndexOf(string key) => _tracks.Selection.Keys.ToList().IndexOf(key);
+
+    private int RowIndexOf(Track song) => _tracks.Selection.Songs.ToList().IndexOf(song);
+
+    private void MoveNeighbour(int from, int to)
+    {
+        (string row, string? before) = PlaylistDropTarget.NeighbourMove((from, to), _tracks.Selection.Keys);
+        _model.MoveRows([row], before);
+    }
+
+    private void DropRows(TrackDrag drag, PlaylistDropTarget target) =>
+        _model.MoveRows([.. drag.SetVideoIds], target.RowBelow(_tracks.Selection.Keys));
 
     private bool IsCurrentRow(Track track) => track.RowKey() == _currentKey;
 
@@ -625,7 +678,7 @@ internal sealed partial class EntityScreen : RoutePage
         view.Show(
             shelf,
             _context.Items,
-            new ShelfOptions(PageMargin, HiddenArtistId: _model.Kind is EntityKind.Artist { BrowseId: var artistId } ? artistId : null));
+            new ShelfOptions(PageMargin, HiddenArtistId: _model.Kind is EntityKind.Artist { BrowseId: var artistId } ? artistId : null, Scope: _scope));
         _shelfViews.Add(view);
         return view;
     }

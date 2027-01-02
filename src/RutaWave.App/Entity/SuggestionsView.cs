@@ -10,10 +10,10 @@ using RutaWave.Presentation.Localization;
 
 namespace RutaWave.App.Entity;
 
-/// <summary>Songs offered for an own playlist, each with a button that adds it.</summary>
+/// <summary>Songs offered for an own playlist, each with a button that adds it. They have a selection of their own.</summary>
 internal sealed partial class SuggestionsView : StackPanel
 {
-    public SuggestionsView(Shelf shelf, IItemHost host, Action<Track> onAdd)
+    public SuggestionsView(Shelf shelf, IItemHost host, SelectionScope scope, Action<Track> onAdd)
     {
         Spacing = AppResources.Get<double>("Space16");
         TextBlock heading = new() { Text = host.Strings.GetString(StringKeys.Suggestions), Style = AppResources.Style("ShelfTitleTextStyle") };
@@ -21,10 +21,15 @@ internal sealed partial class SuggestionsView : StackPanel
         Children.Add(heading);
 
         StackPanel rows = new();
-        foreach (Track song in shelf.Items.OfType<MusicItem.TrackItem>().Select(item => item.Value))
+        Dictionary<string, TrackRow> byKey = [];
+        TrackListControls tracks = new(host, scope, byKey.GetValueOrDefault);
+        tracks.Selection.Show([.. shelf.Items.OfType<MusicItem.TrackItem>().Select(item => item.Value)]);
+        tracks.Listen(this, isPage: false);
+        Children.Add(tracks.Bar);
+        foreach ((string key, Track song) in tracks.Selection.Keys.Zip(tracks.Selection.Songs))
         {
-            TrackRow row = new();
-            row.Show(song, new TrackRowOptions(TrackRowDensity.Detailed, PlaysOnDoubleClick: true), host);
+            TrackRow row = byKey[key] = new TrackRow();
+            row.Show(song, new TrackRowOptions(TrackRowDensity.Detailed, List: tracks.Selection, Key: key), host);
             Button add = new() { Content = host.Strings.GetString(StringKeys.Add), Style = AppResources.Style("PillButtonStyle") };
             AutomationProperties.SetName(add, host.Strings.Format(StringKeys.AddValue, song.Title));
             add.Click += (_, _) => onAdd(song);

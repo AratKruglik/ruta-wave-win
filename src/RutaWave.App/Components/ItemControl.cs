@@ -3,12 +3,13 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RutaWave.App.Theme;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Theme;
 
 namespace RutaWave.App.Components;
 
 /// <summary>
-/// The shared part of cards and rows: follows the host while shown, and tells when the pointer or the keyboard is on the item.
+/// The shared part of cards and rows: follows the host and the selection of its list while shown, and tells when the pointer or the keyboard is on the item.
 /// Lists recycle these controls, so nothing of the previous item may stay.
 /// </summary>
 public abstract partial class ItemControl : UserControl
@@ -31,27 +32,31 @@ public abstract partial class ItemControl : UserControl
 
     private protected IItemHost? Host { get; private set; }
 
+    /// <summary>The selection of the list around the item.</summary>
+    private protected TrackListSelection? Selection { get; private set; }
+
     private protected bool IsHovering => _isPointerOver;
 
     /// <summary>Controls that appear on hover appear for the keyboard too.</summary>
     private protected bool ShowsControls => _isPointerOver || _hasFocus;
 
-    private protected void Attach(IItemHost host)
+    private protected void Attach(IItemHost host, TrackListSelection? selection = null)
     {
-        if (ReferenceEquals(Host, host))
+        if (ReferenceEquals(Host, host) && ReferenceEquals(Selection, selection))
         {
             return;
         }
 
-        if (_isLoaded && Host is not null)
+        if (_isLoaded)
         {
-            Host.Changed -= OnHostChanged;
+            Unfollow();
         }
 
         Host = host;
+        Selection = selection;
         if (_isLoaded)
         {
-            host.Changed += OnHostChanged;
+            Follow();
         }
     }
 
@@ -74,6 +79,18 @@ public abstract partial class ItemControl : UserControl
             _hasFocus = hasFocus;
             UpdateControls();
         }
+    }
+
+    private void Follow()
+    {
+        Host?.Changed += OnHostChanged;
+        Selection?.Changed += OnHostChanged;
+    }
+
+    private void Unfollow()
+    {
+        Host?.Changed -= OnHostChanged;
+        Selection?.Changed -= OnHostChanged;
     }
 
     private bool IsFocusWithin()
@@ -106,7 +123,7 @@ public abstract partial class ItemControl : UserControl
         _isLoaded = true;
         if (Host is not null)
         {
-            Host.Changed += OnHostChanged;
+            Follow();
             UpdateState();
         }
     }
@@ -119,11 +136,7 @@ public abstract partial class ItemControl : UserControl
         }
 
         _isLoaded = false;
-        if (Host is not null)
-        {
-            Host.Changed -= OnHostChanged;
-        }
-
+        Unfollow();
         SetActive(false, false);
     }
 

@@ -64,6 +64,7 @@ internal sealed partial class TopResultCard : UserControl
         columns.Children.Add(texts);
         Content = MakePanel(columns);
         AutomationProperties.SetName(this, item.CardTitle());
+        ItemMenuFlyout.OnContextRequested(this, position => host.ShowMenu(this, item, new MenuRequest(Position: position)));
     }
 
     /// <summary>The card before the answer.</summary>

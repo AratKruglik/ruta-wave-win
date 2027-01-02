@@ -2,16 +2,18 @@
 using Microsoft.UI.Xaml;
 using RutaWave.App.Components;
 using RutaWave.Music.Catalog;
+using RutaWave.Music.SharedKernel;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.NowPlaying;
+using Windows.Foundation;
 
 namespace RutaWave.App.Gallery;
 
-/// <summary>Keeps playback, ratings and the selection in memory and writes each command in a line, so every hook can be checked.</summary>
+/// <summary>Keeps playback and ratings in memory and writes each command in a line, so every hook can be checked.</summary>
 internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemHost
 {
     private readonly Dictionary<string, Rating> _ratings = [];
-    private readonly HashSet<string> _selected = [];
     private MusicItem? _current;
     private MusicItem? _pending;
 
@@ -20,6 +22,8 @@ internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemH
     public IStrings Strings => strings;
 
     public bool IsSignedIn => true;
+
+    public bool CanEditQueue => true;
 
     public bool IsPaused { get; private set; }
 
@@ -43,15 +47,11 @@ internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemH
 
     public void SetRating(Track track, Rating rating) => _ratings[track.VideoId.RawValue] = rating;
 
-    public void Select(Track track) => _selected.Add(track.VideoId.RawValue);
-
     public bool IsPlaying(MusicItem item) => item == _current;
 
     public bool IsPending(MusicItem item) => item == _pending;
 
     public Rating? RatingOf(Track track) => _ratings.TryGetValue(track.VideoId.RawValue, out Rating rating) ? rating : track.Rating;
-
-    public bool? IsSelected(Track track) => _selected.Contains(track.VideoId.RawValue);
 
     public void Play(MusicItem item)
     {
@@ -82,17 +82,25 @@ internal sealed class GalleryHost(IStrings strings, Action<string> log) : IItemH
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void ToggleSelection(Track track)
-    {
-        log($"Select: {track.Title}");
-        if (!_selected.Remove(track.VideoId.RawValue))
-        {
-            _selected.Add(track.VideoId.RawValue);
-        }
+    public void Enqueue(IReadOnlyList<VideoId> songs, bool playNext) => log($"Queue {songs.Count}, next: {playNext}");
 
-        Changed?.Invoke(this, EventArgs.Empty);
+    public void AddToPlaylist(FrameworkElement anchor, IReadOnlyList<VideoId> songs, Point? position = null) =>
+        log($"Add to a playlist: {songs.Count}");
+
+    public void Prepare(MusicItem item)
+    {
     }
 
-    public void ShowMenu(FrameworkElement anchor, MusicItem item) => log($"Menu: {item.CardTitle()}");
+    public void ShowMenu(FrameworkElement anchor, MusicItem item, MenuRequest? request = null)
+    {
+        request ??= new MenuRequest();
+        ItemMenuFlyout.Show(
+            ItemMenuFlyout.Make(
+                ItemMenuBuilder.Build(item, request.Place ?? new ItemPlace.Plain(), new ItemMenuContext(IsSignedIn, CanEditQueue)),
+                Strings,
+                entry => log($"{entry.Action}: {item.CardTitle()}")),
+            anchor,
+            request);
+    }
 }
 #endif

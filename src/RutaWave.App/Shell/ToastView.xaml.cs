@@ -3,8 +3,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using RutaWave.App.Theme;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Shell;
+using RutaWave.Presentation.Theme;
 
 namespace RutaWave.App.Shell;
 
@@ -54,7 +56,7 @@ public sealed partial class ToastView : UserControl
     {
         if (_toasts?.Toast is not { } toast)
         {
-            Visibility = Visibility.Collapsed;
+            _ = HideAsync();
             // A view that is gone reports no leaving pointer, and the next toast must not stay open for it.
             Hold(pointer: false, focus: false);
             return;
@@ -62,9 +64,29 @@ public sealed partial class ToastView : UserControl
 
         MessageText.Text = toast.Message;
         UndoButton.Visibility = toast.HasUndo ? Visibility.Visible : Visibility.Collapsed;
-        Visibility = Visibility.Visible;
+        if (Visibility == Visibility.Collapsed)
+        {
+            MotionHelper.SetOpacity(this, 0);
+            Visibility = Visibility.Visible;
+        }
+
+        IsHitTestVisible = true;
+        UndoButton.IsEnabled = true;
+        MotionHelper.Fade(this, 1, MotionTokens.HoverSeconds);
         FrameworkElementAutomationPeer.CreatePeerForElement(MessageText)?.RaiseNotificationEvent(
             AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, toast.Message, nameof(ToastView));
+    }
+
+    private async Task HideAsync()
+    {
+        IsHitTestVisible = false;
+        UndoButton.IsEnabled = false;
+        MotionHelper.Fade(this, 0, MotionTokens.HoverSeconds);
+        await Task.Delay(MotionHelper.HoverDuration);
+        if (_toasts?.Toast is null)
+        {
+            Visibility = Visibility.Collapsed;
+        }
     }
 
     private void Hold(bool pointer, bool focus)

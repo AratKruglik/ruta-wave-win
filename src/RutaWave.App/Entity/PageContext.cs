@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 using RutaWave.App.Components;
+using RutaWave.AppSettings;
 using RutaWave.Presentation.Navigation;
 using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Shell;
@@ -15,4 +16,5 @@ internal sealed record PageContext(
     NavigationModel Navigation,
     ToastCenter Toasts,
     Func<Func<ContentDialog>, Task<ContentDialogResult>> ShowDialog,
-    Action<string, Uri> Share);
+    Action<string, Uri> Share,
+    Preferences Preferences);

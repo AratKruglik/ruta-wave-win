@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using RutaWave.App.Components;
 using RutaWave.App.Theme;
 using RutaWave.Music.Catalog;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Entity;
 using RutaWave.Presentation.Localization;
 
@@ -85,6 +86,9 @@ internal sealed partial class ArtistHeaderView : UserControl
         return hero;
     }
 
+    private MusicItem.ArtistItem? ItemOf(ArtistPage artist) =>
+        _model.Kind is EntityKind.Artist { BrowseId: var browseId } ? new MusicItem.ArtistItem(new Artist(browseId, artist.Name)) : null;
+
     private ActionRow MakeActions(ArtistPage artist)
     {
         List<FrameworkElement> buttons = [];
@@ -132,7 +136,7 @@ internal sealed partial class ArtistHeaderView : UserControl
             share = new StackPanel { Orientation = Orientation.Horizontal, Spacing = AppResources.Get<double>("Space12") };
             share.Children.Add(PageActions.CopyLinkButton(url, _context));
             share.Children.Add(PageActions.MoreButton(
-                _context, menu => menu.AddItem(Strings.GetString(StringKeys.Share), () => _context.Share(artist.Name, url))));
+                _context, () => ItemOf(artist), () => new MenuRequest(new ItemPlace.EntityHeader(IsOwned: false))));
         }
 
         return new ActionRow(buttons, share, wraps: false);

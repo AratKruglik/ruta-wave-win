@@ -27,7 +27,9 @@ internal sealed partial class SearchPage : RoutePage
     private readonly NavigationModel _navigation;
     private readonly IItemHost _host;
     private readonly Task _pushEnd = Task.Delay(MotionHelper.PushDuration);
+    private readonly SelectionScope _scope = new();
     private readonly Border _chips = new();
+    private readonly Border _bar = new();
     private readonly ScrollViewer _scroller;
     private readonly PagingFooter _footer;
     private readonly List<ShelfView> _carousels = [];
@@ -56,11 +58,15 @@ internal sealed partial class SearchPage : RoutePage
 
         Grid page = new();
         page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         page.RowDefinitions.Add(new RowDefinition());
-        Grid.SetRow(_scroller, 1);
+        Grid.SetRow(_bar, 1);
+        Grid.SetRow(_scroller, 2);
         page.Children.Add(_chips);
+        page.Children.Add(_bar);
         page.Children.Add(_scroller);
         Content = page;
+        TrackListControls.Listen(this, () => _list?.Tracks, isPage: true);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -215,6 +221,7 @@ internal sealed partial class SearchPage : RoutePage
         _shownContent = null;
         _topResult = null;
         _list = null;
+        _bar.Child = null;
         _carousels.Clear();
     }
 
@@ -285,11 +292,13 @@ internal sealed partial class SearchPage : RoutePage
         return heading;
     }
 
-    private ShelfView MakeShelf(ShelfLayout layout, EquatableList<MusicItem> items, bool isPlaceholder = false)
+    private ShelfView MakeShelf(ShelfLayout layout, EquatableList<MusicItem> items, bool isPlaceholder = false, bool isWholePage = false)
     {
         ShelfView shelf = new();
         shelf.Show(
-            new Shelf(null, layout, items), _host, new ShelfOptions(PageMargin, ShowsEpisodeRows: true, IsPlaceholder: isPlaceholder));
+            new Shelf(null, layout, items),
+            _host,
+            new ShelfOptions(PageMargin, ShowsEpisodeRows: true, IsPlaceholder: isPlaceholder, Scope: _scope, IsWholePage: isWholePage));
         if (layout == ShelfLayout.Cards)
         {
             _carousels.Add(shelf);
@@ -302,6 +311,8 @@ internal sealed partial class SearchPage : RoutePage
     {
         Forget();
         StackPanel page = MakeStack();
+        // The chips and the bar are above the results.
+        TrackListControls.KeepClear(page, () => (0, _layout.BottomClearance));
         ShowInstead(page, VerticalAlignment.Top);
         if (content.Correction is { } correction)
         {
@@ -310,7 +321,8 @@ internal sealed partial class SearchPage : RoutePage
 
         if (content.IsFiltered)
         {
-            _list = MakeShelf(LayoutOf(content.Items), content.Items);
+            _list = MakeShelf(LayoutOf(content.Items), content.Items, isWholePage: true);
+            _bar.Child = _list.Tracks?.Bar;
             _list.SizeChanged += (_, _) => LoadMoreNearTheEnd();
             page.Children.Add(_list);
             page.Children.Add(_footer);

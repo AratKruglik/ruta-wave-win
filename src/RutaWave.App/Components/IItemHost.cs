@@ -1,13 +1,26 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using RutaWave.Music.Catalog;
+using RutaWave.Music.SharedKernel;
+using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
+using Windows.Foundation;
 
 namespace RutaWave.App.Components;
+
+/// <summary>How the menu of an item opens.</summary>
+/// <param name="OnHostAction">Carries out what only the list around the item can do, see <see cref="ItemActions.IsHandledByHost"/>.</param>
+/// <param name="Position">Where the right click was; <see langword="null"/> for a button and for the keyboard.</param>
+internal sealed record MenuRequest(
+    ItemPlace? Place = null,
+    Action<ItemAction>? OnHostAction = null,
+    Point? Position = null,
+    FlyoutPlacementMode Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft);
 
 /// <summary>What the cards and rows of a page ask about playback, and where their clicks go.</summary>
 internal interface IItemHost
 {
-    /// <summary>Playback, a rating or the selection changed; the shown items read everything again.</summary>
+    /// <summary>Playback, a rating or the queue lock changed; the shown items read everything again.</summary>
     event EventHandler? Changed;
 
     IStrings Strings { get; }
@@ -16,15 +29,14 @@ internal interface IItemHost
 
     bool IsPaused { get; }
 
+    bool CanEditQueue { get; }
+
     bool IsPlaying(MusicItem item);
 
     /// <summary>The item is starting.</summary>
     bool IsPending(MusicItem item);
 
     Rating? RatingOf(Track track);
-
-    /// <summary><see langword="null"/> where rows cannot be selected.</summary>
-    bool? IsSelected(Track track);
 
     void Play(MusicItem item);
 
@@ -46,7 +58,13 @@ internal interface IItemHost
 
     void Rate(FrameworkElement anchor, Track track, Rating rating);
 
-    void ToggleSelection(Track track);
+    void Enqueue(IReadOnlyList<VideoId> songs, bool playNext);
 
-    void ShowMenu(FrameworkElement anchor, MusicItem item);
+    /// <summary>Opens the list of the user's playlists at the control; asks a guest to sign in.</summary>
+    void AddToPlaylist(FrameworkElement anchor, IReadOnlyList<VideoId> songs, Point? position = null);
+
+    /// <summary>The pointer or the focus is on the item, so its menu may follow.</summary>
+    void Prepare(MusicItem item);
+
+    void ShowMenu(FrameworkElement anchor, MusicItem item, MenuRequest? request = null);
 }

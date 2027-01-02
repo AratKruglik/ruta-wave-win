@@ -8,7 +8,9 @@
     <Border
         x:Name="Capsule"
         Padding="{StaticResource ToastPadding}"
-        Background="{ThemeResource GlassBackingBrush}"
+        Background="{ThemeResource RowActionsBrush}"
+        BorderBrush="{ThemeResource StrokeSubtleBrush}"
+        BorderThickness="1"
         SizeChanged="OnSizeChanged">
         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space12}">
             <TextBlock

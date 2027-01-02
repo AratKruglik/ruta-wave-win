@@ -15,7 +15,17 @@ public sealed partial class EpisodeRow : ItemControl
     private Episode? _episode;
     private MusicItem? _item;
 
-    public EpisodeRow() => InitializeComponent();
+    public EpisodeRow()
+    {
+        InitializeComponent();
+        ItemMenuFlyout.OnContextRequested(this, position =>
+        {
+            if (_item is { } item)
+            {
+                Host?.ShowMenu(position is null ? RowButton : this, item, new MenuRequest(Position: position));
+            }
+        });
+    }
 
     internal void Show(Episode episode, IItemHost host)
     {

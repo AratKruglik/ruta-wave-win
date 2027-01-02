@@ -1,18 +1,23 @@
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using RutaWave.App.Theme;
 using RutaWave.Music.Catalog;
 using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.NowPlaying;
+using Windows.Foundation;
 using Windows.System;
 using Windows.UI.ViewManagement;
 
 namespace RutaWave.App.Components;
 
-/// <summary>A track in a list. Selection by click, the context menu and dragging are row 4.11.</summary>
+/// <summary>
+/// A track in a list. In a list with a selection a click selects, a double click or Enter plays, and a selected row drags the whole selection.
+/// </summary>
 public sealed partial class TrackRow : ItemControl
 {
     private const string LeavesSpaceTag = "LeavesSpace";
@@ -23,28 +28,49 @@ public sealed partial class TrackRow : ItemControl
     private MusicItem? _item;
     private TrackRowOptions _options = new(TrackRowDensity.Compact);
 
-    private bool _isPointerPressed;
-    private long? _lastPointerClick;
+    private PointerDeviceType? _pressedBy;
+    private long? _lastMouseClick;
 
     public TrackRow()
     {
         InitializeComponent();
         // The button marks the press as handled.
-        RowButton.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => _isPointerPressed = true), handledEventsToo: true);
+        RowButton.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) => _pressedBy = e.Pointer.PointerDeviceType), handledEventsToo: true);
+        ItemMenuFlyout.OnContextRequested(this, position => ShowMenu(position is null ? RowButton : this, position));
+        ItemDrag.SetSource(this, MakeDrag);
     }
 
     /// <summary>A row that plays on a double click does nothing on Space, which then plays or pauses as elsewhere.</summary>
     internal static bool LeavesSpace(object? focused) => focused is Button { Tag: LeavesSpaceTag };
 
+    /// <summary>The row that has the element, such as the focused button of one.</summary>
+    internal static TrackRow? Around(object? element)
+    {
+        for (DependencyObject? part = element as DependencyObject; part is not null; part = VisualTreeHelper.GetParent(part))
+        {
+            if (part is TrackRow row)
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The key of the row in the list; <see langword="null"/> for a row of another list.</summary>
+    internal string? KeyIn(TrackListSelection list) => ReferenceEquals(Selection, list) ? _options.Key : null;
+
+    internal void FocusRow() => RowButton.Focus(FocusState.Keyboard);
+
     internal void Show(Track track, TrackRowOptions options, IItemHost host)
     {
-        Attach(host);
+        Attach(host, options.List);
         _track = track;
         _item = new MusicItem.TrackItem(track);
         _options = options;
-        _lastPointerClick = null;
-        RowButton.Tag = options.PlaysOnDoubleClick ? LeavesSpaceTag : null;
-        RowButton.AllowFocusOnInteraction = options.PlaysOnDoubleClick;
+        _lastMouseClick = null;
+        RowButton.Tag = options.List is null ? null : LeavesSpaceTag;
+        RowButton.AllowFocusOnInteraction = options.List is not null;
 
         bool isNumbered = options.Density == TrackRowDensity.Numbered;
         double thumb = AppResources.Get<double>(isNumbered ? "RowThumbCompactSize" : "RowThumbSize");
@@ -55,7 +81,8 @@ public sealed partial class TrackRow : ItemControl
             _ => "RowHeightNumbered",
         });
         Root.Opacity = track.IsAvailable ? 1 : AppResources.Get<double>("UnavailableOpacity");
-        RowButton.IsEnabled = track.IsAvailable;
+        // A song that no longer plays can still be selected, to remove it.
+        RowButton.IsEnabled = track.IsAvailable || options.List is not null;
 
         Rank.Visibility = VisibleIf(isNumbered);
         Rank.Show(options.Number ?? track.Rank?.Position, track.Rank?.Trend, host.Strings);
@@ -95,7 +122,7 @@ public sealed partial class TrackRow : ItemControl
         bool isCurrent = IsCurrent(track, item, host);
         bool isPending = host.IsPending(item);
         bool isLiked = host.IsSignedIn && host.RatingOf(track) == Rating.Like;
-        bool isSelected = host.IsSelected(track) == true;
+        bool isSelected = IsSelected;
         LikedMark.Opacity = isLiked ? 1 : 0;
         SelectedFill.Visibility = VisibleIf(isSelected);
         Rank.ShowPlaying(isCurrent && !_options.ShowsArtwork, host.IsPaused);
@@ -121,6 +148,8 @@ public sealed partial class TrackRow : ItemControl
 
         UpdateActions();
     }
+
+    private bool IsSelected => _options.List?.IsSelected(_options.Key) == true;
 
     private bool IsCurrent(Track track, MusicItem item, IItemHost host) => _options.IsCurrent?.Invoke(track) ?? host.IsPlaying(item);
 
@@ -172,7 +201,7 @@ public sealed partial class TrackRow : ItemControl
             return;
         }
 
-        bool isShown = ShowsControls || host.IsSelected(track) == true;
+        bool isShown = ShowsControls || IsSelected;
         if (Actions is null)
         {
             if (!isShown)
@@ -186,13 +215,13 @@ public sealed partial class TrackRow : ItemControl
         Actions!.Visibility = VisibleIf(isShown);
         if (isShown)
         {
-            Actions.Show(track, host, _options.ShowMenu);
+            Actions.Show(track, host, _options.List, _options.Key, () => ShowMenu(Actions.Menu, position: null));
         }
     }
 
     private void Play()
     {
-        if (_track is not { } track || _item is not { } item)
+        if (_track is not { IsAvailable: true } track || _item is not { } item)
         {
             return;
         }
@@ -207,20 +236,40 @@ public sealed partial class TrackRow : ItemControl
         }
     }
 
+    private void ShowMenu(FrameworkElement anchor, Point? position)
+    {
+        if (_item is { } item)
+        {
+            // The button of the menu may be gone when the menu closes, and the focus comes back to the row.
+            _ = RowButton.Focus(FocusState.Programmatic);
+            Host?.ShowMenu(anchor, item, new MenuRequest(_options.Place, _options.OnAction, position));
+        }
+    }
+
+    private TrackDrag? MakeDrag() =>
+        _options.List is { } list ? list.DragOf(_options.Key, _options.SourcePlaylistId)
+        : _item is { } item ? TrackDrag.Of(item)
+        : null;
+
     private void OnRowClick(object sender, RoutedEventArgs e)
     {
-        bool isPointer = _isPointerPressed;
-        _isPointerPressed = false;
-        if (!_options.PlaysOnDoubleClick || !isPointer)
+        bool isMouse = _pressedBy is PointerDeviceType.Mouse or PointerDeviceType.Touchpad or PointerDeviceType.Pen;
+        _pressedBy = null;
+        if (_options.List is not { } list)
         {
             Play();
             return;
         }
 
         long now = Environment.TickCount64;
-        bool isDouble = now - _lastPointerClick <= UiSettings.DoubleClickTime;
-        _lastPointerClick = isDouble ? null : now;
-        if (isDouble)
+        bool isDouble = isMouse && now - _lastMouseClick <= UiSettings.DoubleClickTime;
+        _lastMouseClick = isMouse && !isDouble ? now : null;
+        if (list.Click(
+            _options.Key,
+            ModifierKeys.IsDown(VirtualKey.Control),
+            ModifierKeys.IsDown(VirtualKey.Shift),
+            isMouse,
+            isDouble ? 2 : 1) == RowClick.Play)
         {
             Play();
         }
@@ -229,7 +278,7 @@ public sealed partial class TrackRow : ItemControl
     private void OnRowPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         // A press that ended outside the row never became a click.
-        _isPointerPressed = false;
-        e.Handled = _options.PlaysOnDoubleClick && e.Key == VirtualKey.Space;
+        _pressedBy = null;
+        e.Handled = _options.List is not null && e.Key == VirtualKey.Space;
     }
 }

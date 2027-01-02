@@ -21,7 +21,7 @@ using Windows.Foundation;
 
 namespace RutaWave.App.Library;
 
-/// <summary>The user's playlists, songs, albums and artists (macOS <c>LibraryScreen</c>). Selection is row 4.11.</summary>
+/// <summary>The user's playlists, songs, albums and artists (macOS <c>LibraryScreen</c>).</summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI page; leaving the window releases the field.")]
 internal sealed partial class LibraryPage : RoutePage
 {
@@ -43,6 +43,9 @@ internal sealed partial class LibraryPage : RoutePage
     private readonly ScrollViewer _scroller;
     private readonly PagingFooter _footer;
     private readonly Border _note = new();
+    private readonly TrackListControls _tracks;
+    private readonly SelectionTip _tip;
+    private ItemsRepeater? _rows;
     private ListFilter _rule = new("");
     private LibraryState? _shown;
     private LibraryContent? _shownContent;
@@ -85,9 +88,15 @@ internal sealed partial class LibraryPage : RoutePage
         _scroller.SizeChanged += (_, _) => LoadMoreNearTheEnd();
         Grid page = new();
         page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         page.RowDefinitions.Add(new RowDefinition());
-        Grid.SetRow(_scroller, 1);
+        _tip = new SelectionTip(context.Preferences, Strings);
+        _tracks = new TrackListControls(context.Items, new SelectionScope(), RowOf);
+        _tracks.Listen(this, isPage: true);
+        Grid.SetRow(_tracks.Bar, 1);
+        Grid.SetRow(_scroller, 2);
         page.Children.Add(_top);
+        page.Children.Add(_tracks.Bar);
         page.Children.Add(_scroller);
         Content = page;
         Loaded += OnLoaded;
@@ -281,7 +290,7 @@ internal sealed partial class LibraryPage : RoutePage
 
         VideoId? wanted = _context.NowPlaying.TrackToReveal;
         int index = Enumerable.Range(0, items.Count)
-            .FirstOrDefault(i => items[i] is MusicItem.TrackItem { Value.VideoId: var id } && id == wanted, -1);
+            .FirstOrDefault(i => items[i] is TrackEntry { Song.VideoId: var id } && id == wanted, -1);
         if (index < 0)
         {
             return false;
@@ -334,6 +343,8 @@ internal sealed partial class LibraryPage : RoutePage
         _shownContent = null;
         _items = null;
         _list = null;
+        _rows = null;
+        _tracks.Selection.Show([]);
         _filter.IsLoading = false;
         SetContent(view, alignment, isScrolling);
     }
@@ -351,6 +362,7 @@ internal sealed partial class LibraryPage : RoutePage
     private void ApplyPadding()
     {
         double margin = PageMargin;
+        _tracks.Bar.Margin = new Thickness(margin, 0, margin, 0);
         _top.Padding = new Thickness(margin, _layout.TopClearance + margin, margin, AppResources.Get<double>("Space16"));
         Thickness body = new(margin, 0, margin, _layout.BottomClearance + margin);
         switch (_scroller.Content)
@@ -392,6 +404,7 @@ internal sealed partial class LibraryPage : RoutePage
         StackPanel page = _page = new StackPanel { Spacing = AppResources.Get<double>("Space16") };
         _songActions = null;
         _newPlaylist = null;
+        _rows = null;
         if (content.Kind is LibrarySectionKind.Playlists or LibrarySectionKind.Albums)
         {
             CardGrid grid = new(ShowCard, CardGrid.ResizeCard);
@@ -404,6 +417,7 @@ internal sealed partial class LibraryPage : RoutePage
             {
                 _songActions = MakeSongActions();
                 page.Children.Add(_songActions);
+                page.Children.Add(_tip);
             }
 
             ItemsRepeater rows = new()
@@ -413,8 +427,9 @@ internal sealed partial class LibraryPage : RoutePage
                 TabFocusNavigation = KeyboardNavigationMode.Local,
                 XYFocusKeyboardNavigation = XYFocusKeyboardNavigationMode.Enabled,
             };
+            TrackListControls.KeepClear(rows, () => (0, _layout.BottomClearance));
             _items = new RepeaterItems(rows);
-            _list = rows;
+            _list = _rows = rows;
         }
 
         _list.SizeChanged += (_, _) => LoadMoreNearTheEnd();
@@ -440,7 +455,11 @@ internal sealed partial class LibraryPage : RoutePage
             items.Add(card);
         }
 
-        items.AddRange(content.Items.Where(item => !_rule.IsActive || _rule.Matches(item)));
+        MusicItem[] shownItems = [.. content.Items.Where(item => !_rule.IsActive || _rule.Matches(item))];
+        _tracks.Selection.Show(
+            content.Kind == LibrarySectionKind.Songs ? [.. shownItems.OfType<MusicItem.TrackItem>().Select(item => item.Value)] : []);
+        items.AddRange(content.Kind == LibrarySectionKind.Songs ? TrackEntry.Of(_tracks.Selection) : shownItems);
+        _tip.Show(content.Kind == LibrarySectionKind.Songs && content.Items.Count > 0);
         bool isComplete = content.Paging is BrowsePaging.Done or BrowsePaging.Failed;
         bool hasNoMatch = _rule.IsActive && items.Count == 0 && isComplete;
         _items.Show(items);
@@ -497,16 +516,19 @@ internal sealed partial class LibraryPage : RoutePage
         return card;
     }
 
+    private TrackRow? RowOf(string key) =>
+        _tracks.Selection.Keys.ToList().IndexOf(key) is >= 0 and var index ? _rows?.GetOrCreateElement(index) as TrackRow : null;
+
     private UIElement ShowRow(object data, ItemViewPool pool)
     {
         switch (data)
         {
-            case MusicItem.TrackItem { Value: var track }:
+            case TrackEntry { Key: var key, Song: var track }:
                 TrackRow row = pool.Take<TrackRow>();
                 row.Show(
                     // The section lists only liked songs, and the server leaves the rating out.
                     track with { Rating = track.Rating ?? Rating.Like },
-                    new TrackRowOptions(TrackRowDensity.Detailed, PlaysOnDoubleClick: true),
+                    new TrackRowOptions(TrackRowDensity.Detailed, List: _tracks.Selection, Key: key),
                     _context.Items);
                 return row;
             case MusicItem.ArtistItem { Value: var artist }:

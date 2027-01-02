@@ -22,4 +22,6 @@ internal sealed partial class ColumnView : StackPanel
             Children.Add(showItem(item, _pool));
         }
     }
+
+    public UIElement RowAt(int index) => Children[index];
 }
