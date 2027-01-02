@@ -434,10 +434,24 @@ public sealed partial class ShellView : UserControl
 
     // ---- Title bar ----
 
+    // A button disabled while focused would pass the focus to the search field, which then takes the typing.
     private void UpdateNavigationButtons()
     {
-        BackButton.IsEnabled = _shell.CanGoBack;
-        ForwardButton.IsEnabled = _shell.Navigation.CanGoForward;
+        bool canGoBack = _shell.CanGoBack;
+        bool canGoForward = _shell.Navigation.CanGoForward;
+        BackButton.IsEnabled |= canGoBack;
+        ForwardButton.IsEnabled |= canGoForward;
+        if (!canGoBack && canGoForward && BackButton.FocusState is not FocusState.Unfocused and var back)
+        {
+            _ = ForwardButton.Focus(back);
+        }
+        else if (!canGoForward && canGoBack && ForwardButton.FocusState is not FocusState.Unfocused and var forward)
+        {
+            _ = BackButton.Focus(forward);
+        }
+
+        BackButton.IsEnabled = canGoBack;
+        ForwardButton.IsEnabled = canGoForward;
     }
 
     private void UpdateAccount()

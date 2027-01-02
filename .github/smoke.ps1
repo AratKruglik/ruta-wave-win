@@ -10,6 +10,7 @@ public static class W {
  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x,int y,int w,int hh,uint f);
  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
@@ -91,11 +92,13 @@ function Chord($vk) { [W]::keybd_event(0x11,0,0,[UIntPtr]::Zero); [W]::keybd_eve
 "== launch"; $script:p = Start-Process $Exe -PassThru; for ($i=0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh(); if ($p.HasExited) { "!! exited"; Crash; exit 1 }; if ($p.MainWindowHandle -ne 0) { break } }
 $script:h=$p.MainWindowHandle; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Waits 30; Start-Sleep 1; Shot "home"; Focused; FieldText
 function Mouse($n) { $r = Box $n "Button"; Glide ($r.X+$r.Width/2) ($r.Y+$r.Height/2); Tap }
-"== press the title bar"; Chord 0x4C; Keys "abba"; Start-Sleep 2; "rows $(@(ListRows).Count)"; Glide 340 30; Tap; "rows $(@(ListRows).Count)"; FieldText; Shot "title-press"
-"== back by mouse"; Chord 0x4C; Keys "^a"; Keys "radiohead"; Keys "{ENTER}"; Start-Sleep 4; Focused; Mouse "Back"; Start-Sleep 1; Focused; FieldText; "rows $(@(ListRows).Count)"; Shot "back"
+function Poll($n) { for ($i=0; $i -lt $n; $i++) { Start-Sleep -Milliseconds 500; "  $(($i+1)/2) s rows $(@(ListRows).Count) $(FieldText) front $([W]::GetForegroundWindow() -eq $h)" } }
+"== first ctrl+l"; Focused; Chord 0x4C; FieldText; Keys "abba"; Poll 8; Shot "first"
+"== again"; Keys "{ESC}"; Keys "{ESC}"; Keys "abba"; Poll 4; Shot "again"
+"== press the title bar"; Glide 340 30; Tap; "rows $(@(ListRows).Count)"; FieldText
+"== back by mouse"; Chord 0x4C; Keys "^a"; Keys "radiohead"; Keys "{ENTER}"; Start-Sleep 4; Focused; Mouse "Back"; Start-Sleep 1; Focused; FieldText; Shot "back"
 "== forward by mouse"; Mouse "Forward"; Start-Sleep 2; Focused; FieldText
-"== back by key"; Chord 0x4C; Keys "{ESC}"; Keys "{ESC}"; Focused; XButton 1; Focused; FieldText
-"== query with no results"; Chord 0x4C; Keys "^a"; Keys "qzxjkvw8f3hq0zzk1xvq9wpl7"; Keys "{ENTER}"; Start-Sleep 4; Shot "nothing"; (Headings)
+"== back and forward by keyboard"; (Find "Back" "Button").SetFocus(); Focused; Keys " "; Start-Sleep 1; Focused; Keys " "; Start-Sleep 1; Focused; FieldText
 $p.Refresh(); "alive: $(!$p.HasExited) cpu $($p.TotalProcessorTime.TotalSeconds) mem $([int]($p.WorkingSet64/1MB)) MB"; if ($p.HasExited) { Crash }
 $script:shots
 Stop-Process -Id $p.Id -Force

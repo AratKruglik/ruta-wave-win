@@ -90,10 +90,10 @@
                             <MenuFlyout x:Name="GoMenu" Placement="BottomEdgeAlignedLeft" />
                         </Button.Flyout>
                     </Button>
-                    <Button x:Name="BackButton" Click="OnBackClick" Style="{StaticResource TitleBarIconButtonStyle}">
+                    <Button x:Name="BackButton" AllowFocusOnInteraction="False" Click="OnBackClick" Style="{StaticResource TitleBarIconButtonStyle}">
                         <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronLeftGlyph}" />
                     </Button>
-                    <Button x:Name="ForwardButton" Click="OnForwardClick" Style="{StaticResource TitleBarIconButtonStyle}">
+                    <Button x:Name="ForwardButton" AllowFocusOnInteraction="False" Click="OnForwardClick" Style="{StaticResource TitleBarIconButtonStyle}">
                         <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronRightGlyph}" />
                     </Button>
                 </StackPanel>
