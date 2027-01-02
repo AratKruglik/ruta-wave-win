@@ -14,6 +14,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, platform: x64, rid: win-x64 }
+          - { os: windows-11-arm, platform: ARM64, rid: win-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

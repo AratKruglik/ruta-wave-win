@@ -15,6 +15,9 @@ namespace RutaWave.App.Components;
 /// </summary>
 public sealed partial class ItemLinks : InlinePanel
 {
+    /// <summary>A space of Segoe UI, as a part of the font size.</summary>
+    private const double SpaceWidth = 0.274;
+
     private EquatableList<ItemRef> _refs;
     private Action<BrowseTarget>? _open;
 
@@ -35,8 +38,9 @@ public sealed partial class ItemLinks : InlinePanel
         {
             if (Children.Count > 0)
             {
-                // A text block drops the plain spaces at its ends.
-                TextBlock between = MakeText(separator.Replace(' ', '\u00A0'));
+                TextBlock between = MakeText(separator.TrimEnd());
+                // A text block leaves a space at its end, no-break ones included, out of its width.
+                between.Margin = new Thickness(0, 0, (separator.Length - separator.TrimEnd().Length) * SpaceWidth * between.FontSize, 0);
                 AutomationProperties.SetAccessibilityView(between, AccessibilityView.Raw);
                 Children.Add(between);
             }

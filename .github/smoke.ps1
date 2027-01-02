@@ -12,7 +12,8 @@ public static class W {
  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
- [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);
+ [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);
  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c,string t);
 }
@@ -83,10 +84,12 @@ function Lines($re) { (Root).FindAll("Descendants",(New-Object System.Windows.Au
 $rowName = "Track 1 With A Fairly Long Name, Test Artist, Test Album, 3:11"; $r = Box $rowName "Button"; "$r"; Glide ($r.X+$r.Width*0.6) ($r.Y+28); Shot "row-hover"; Tap; Log
 Glide ($r.X+30) ($r.Y+28+56*3); Shot "thumb-hover"; Tap; Log
 $e = Box "Test Artist" "Button"; Glide ($e.X+10) ($e.Y+6); Shot "link-hover"; Tap; Log
-"== tab"; (Find "Skeletons" "Button").SetFocus(); 1..9 | % { Keys "{TAB}"; Focused }; Shot "row-focus"; Keys "{ENTER}"; Log
+"== tab"; (Find "Skeletons" "Button").SetFocus(); 1..9 | % { Keys "{TAB}"; Focused }; Shot "row-focus"; Keys "{ENTER}"; Log; Keys "+{TAB}"; Keys "+{TAB}"; Focused; Keys "{ENTER}"; Log; (Find "Paused").GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Shot "rows-paused"; (Find "Paused").GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
 1..3 | % { Glide 700 600; Wheel -8; Start-Sleep 1; Shot "rows-down$_" }
 "== cards"; Press "Cards"; Start-Sleep 3; Shot "cards"; $c = Box "Test Mix, Mix" "Button"; if ($c) { Glide ($c.X+90) ($c.Y+90); Shot "card-hover"; Glide ($c.X+28) ($c.Y+$c.Height-28); Tap; Log; Glide ($c.X+$c.Width-20) ($c.Y+20); Tap; Log }
-"== shelves"; Press "Shelves"; Start-Sleep 2; Shot "shelves"; $c = Box "Test Mix, Mix" "Button"; "$c"; Glide 700 ($c.Y+60); Wheel -3; Start-Sleep 1; $d = Box "Test Mix, Mix" "Button"; "wheel over a carousel: $($c.Y) -> $($d.Y)"; Shot "shelves-wheel"
+"== shelves"; Press "Shelves"; Start-Sleep 2; $v = (Lines "^Test Video") | select -First 1; "card [$v]"; $c = Box $v "Button"; Glide ($c.X+90) ($c.Y+60); Wheel -2; Start-Sleep 1; $d = Box $v "Button"; "wheel over a carousel: $($c.Y) -> $($d.Y), x $($c.X) -> $($d.X)"; Shot "shelves-wheel"
+[W]::keybd_event(0x10,0,0,[UIntPtr]::Zero); Wheel -2; Start-Sleep 1; [W]::keybd_event(0x10,0,2,[UIntPtr]::Zero); $d = Box $v "Button"; "shift wheel: y $($d.Y), x $($d.X)"; Shot "shelves-shift"
+"== hosts"; (Get-Content tests/RutaWave.InnerTube.Tests/Fixtures/charts.json -Raw | Select-String '"url":\s*"(https[^"]+)' -AllMatches).Matches | select -First 3 | % { $u=$_.Groups[1].Value; try { "$((Invoke-WebRequest $u -UseBasicParsing).StatusCode)" } catch { "$($_.Exception.Message)" } }
 1..4 | % { Glide 1000 500; Wheel -5; Start-Sleep 1; Shot "shelves-down$_" }
 "== arrows"; Press "Shelves"; Start-Sleep 1; Glide 1352 293; Tap; Start-Sleep 1; Shot "arrow-right"; Tap; Glide 1304 293; Tap; Start-Sleep 1; Shot "arrow-left"
 foreach ($s in "States","Skeletons","home","explore","charts","artist") { "== $s"; Press $s; Start-Sleep 4; Shot $s }
