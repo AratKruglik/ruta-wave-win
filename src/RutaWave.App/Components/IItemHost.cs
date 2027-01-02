@@ -30,6 +30,15 @@ internal interface IItemHost
 
     void StartRadio(Track track);
 
+    void StartRadio(MusicItem item);
+
+    void Shuffle(MusicItem item);
+
+    /// <summary>Returns <see langword="false"/> for a guest, after asking at <paramref name="anchor"/> to sign in.</summary>
+    /// <param name="anchor">The control of the account-only action.</param>
+    /// <param name="reasonKey">A <see cref="StringKeys"/> key.</param>
+    bool AllowsAccountAction(FrameworkElement anchor, string reasonKey);
+
     /// <summary>Opens the item's page, or plays an item without one.</summary>
     void Activate(MusicItem item);
 

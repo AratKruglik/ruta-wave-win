@@ -93,6 +93,14 @@
     "Couldn't load the sign-in page": {
       "en": "Couldn't load the sign-in page",
       "uk": "Не вдалося завантажити сторінку входу"
+    },
+    "No results for “%@”": {
+      "en": "No results for “%@”",
+      "uk": "Немає результатів для «%@»"
+    },
+    "Check the spelling or try a new search.": {
+      "en": "Check the spelling or try a new search.",
+      "uk": "Перевірте правопис або спробуйте інший запит."
     }
   },
   "unused": [

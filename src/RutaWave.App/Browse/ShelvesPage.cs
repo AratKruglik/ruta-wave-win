@@ -26,7 +26,7 @@ internal sealed partial class ShelvesPage : RoutePage
     private readonly Rectangle _gradient;
     private readonly StackPanel _page;
     private readonly StackPanel _header;
-    private readonly Border _footer;
+    private readonly PagingFooter _footer;
     private readonly List<ShelfView> _shelves = [];
     private BrowseState? _shown;
     private BrowseContent? _shownContent;
@@ -49,7 +49,7 @@ internal sealed partial class ShelvesPage : RoutePage
             IsHitTestVisible = false,
         };
         _header = new StackPanel { Spacing = AppResources.Get<double>("Space16") };
-        _footer = new Border { MinHeight = 1 };
+        _footer = new PagingFooter(Strings, _model.RetryMore);
         _page = MakeStack();
         _scroller = new ScrollViewer
         {
@@ -270,7 +270,7 @@ internal sealed partial class ShelvesPage : RoutePage
 
         SelectCountry(content);
         ShowShelves(content, old);
-        ShowFooter(content.Paging);
+        _footer.Show(content.Paging);
         if (old is null)
         {
             _gradient.Visibility = _model.Source is BrowseSource.Home { ChipParams: not null } ? Visibility.Visible : Visibility.Collapsed;
@@ -369,21 +369,5 @@ internal sealed partial class ShelvesPage : RoutePage
         ShelfView view = new();
         view.Show(shelf, _host, new ShelfOptions(PageMargin, IsPlaceholder: isPlaceholder));
         return view;
-    }
-
-    private void ShowFooter(BrowsePaging paging)
-    {
-        _footer.Visibility = paging == BrowsePaging.Done ? Visibility.Collapsed : Visibility.Visible;
-        _footer.Child = paging switch
-        {
-            BrowsePaging.Loading => new ProgressRing
-            {
-                Width = AppResources.Get<double>("Space16"),
-                Height = AppResources.Get<double>("Space16"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-            },
-            BrowsePaging.Failed => new InlineErrorRow(Strings, _model.RetryMore),
-            _ => null,
-        };
     }
 }

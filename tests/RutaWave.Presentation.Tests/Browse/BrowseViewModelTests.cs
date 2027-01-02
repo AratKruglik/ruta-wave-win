@@ -3,6 +3,9 @@ using RutaWave.Music.Catalog;
 using RutaWave.Music.Tests.Library;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Shell;
+using RutaWave.Presentation.Tests.Localization;
+using RutaWave.Presentation.Tests.Search;
 using Xunit;
 using static RutaWave.Presentation.Tests.Browse.BrowseTestPages;
 
@@ -222,7 +225,13 @@ public sealed class BrowseViewModelTests : IDisposable
     [Fact]
     public void StoreResetReplacesEveryModelAndKeepsTheGate()
     {
-        BrowseStore store = new(_calls.Loader(_ => Loads(["a"])), new Preferences(new InMemorySettingsStore()));
+        BrowseStore store = new(
+            _calls.Loader(_ => Loads(["a"])),
+            SearchTestLoader.Stub,
+            new ToastCenter(),
+            DictionaryStrings.FromResw("en-US"),
+            () => false,
+            new Preferences(new InMemorySettingsStore()));
         store.SetReady(false);
         BrowseViewModel oldHome = store.Home;
         Route route = new Route.Explore(new ExploreRoute.NewReleases());

@@ -1,22 +1,36 @@
 using RutaWave.AppSettings;
 using RutaWave.Music.Catalog;
+using RutaWave.Music.SharedKernel;
+using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Search;
+using RutaWave.Presentation.Shell;
 
 namespace RutaWave.Presentation.Browse;
 
 /// <summary>
 /// The pages of the current identity, kept so that coming back does not load them again. Used on the UI thread.
-/// Search, the entity pages and the library join in rows 4.8 to 4.10.
+/// The entity pages and the library join in rows 4.9 and 4.10.
 /// </summary>
 public sealed class BrowseStore
 {
     private readonly BrowseLoader _loader;
+    private readonly SearchLoader _searchLoader;
+    private readonly ToastCenter _toasts;
+    private readonly IStrings _strings;
+    private readonly Func<bool> _isSignedIn;
     private readonly Preferences _preferences;
     private readonly Dictionary<Route, BrowseViewModel> _routeModels = [];
+    private readonly Dictionary<Route.Search, SearchViewModel> _searchModels = [];
 
-    public BrowseStore(BrowseLoader loader, Preferences preferences)
+    public BrowseStore(
+        BrowseLoader loader, SearchLoader searchLoader, ToastCenter toasts, IStrings strings, Func<bool> isSignedIn, Preferences preferences)
     {
         _loader = loader;
+        _searchLoader = searchLoader;
+        _toasts = toasts;
+        _strings = strings;
+        _isSignedIn = isSignedIn;
         _preferences = preferences;
         Home = MakeModel(new BrowseSource.Home(null));
         Explore = MakeModel(new BrowseSource.Target(BrowseTarget.Explore));
@@ -37,6 +51,11 @@ public sealed class BrowseStore
         {
             model.IsReady = isReady;
         }
+
+        foreach (SearchViewModel model in _searchModels.Values)
+        {
+            model.IsReady = isReady;
+        }
     }
 
     /// <summary><see langword="null"/> for a route that is not a page of shelves.</summary>
@@ -50,6 +69,24 @@ public sealed class BrowseStore
         return SourceOf(route) is { } source ? _routeModels[route] = MakeModel(source) : null;
     }
 
+    /// <summary><see langword="null"/> for a route that is not a search.</summary>
+    public SearchViewModel? SearchModelFor(Route route)
+    {
+        if (route is not Route.Search search)
+        {
+            return null;
+        }
+
+        if (!_searchModels.TryGetValue(search, out SearchViewModel? model))
+        {
+            EquatableList<Chip> chips = _searchModels.FirstOrDefault(entry => entry.Key.Query == search.Query).Value?.Chips ?? [];
+            model = new SearchViewModel(search.Query, search.Filter, chips, _searchLoader, _toasts, _strings, _isSignedIn) { IsReady = IsReady };
+            _searchModels[search] = model;
+        }
+
+        return model;
+    }
+
     /// <summary>Called when the content identity changes: every model, continuation token and cached page is dropped.</summary>
     public void Reset()
     {
@@ -58,7 +95,13 @@ public sealed class BrowseStore
             model.CancelInFlight();
         }
 
+        foreach (SearchViewModel model in _searchModels.Values)
+        {
+            model.CancelInFlight();
+        }
+
         _routeModels.Clear();
+        _searchModels.Clear();
         Home = MakeModel(new BrowseSource.Home(null));
         Explore = MakeModel(new BrowseSource.Target(BrowseTarget.Explore));
     }

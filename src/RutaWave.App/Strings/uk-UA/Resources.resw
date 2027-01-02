@@ -180,6 +180,10 @@
     <value>Перевірити зараз</value>
     <comment>Check Now</comment>
   </data>
+  <data name="CheckTheSpellingOrTryANewSearch" xml:space="preserve">
+    <value>Перевірте правопис або спробуйте інший запит.</value>
+    <comment>Check the spelling or try a new search.</comment>
+  </data>
   <data name="CheckYourConnectionAndTryAgain" xml:space="preserve">
     <value>Перевірте з'єднання та спробуйте ще раз</value>
     <comment>Check your connection and try again</comment>
@@ -927,6 +931,10 @@
   <data name="NoNewReleasesRightNow" xml:space="preserve">
     <value>Наразі немає новинок</value>
     <comment>No new releases right now</comment>
+  </data>
+  <data name="NoResultsForValue" xml:space="preserve">
+    <value>Немає результатів для «{0}»</value>
+    <comment>No results for “%@”</comment>
   </data>
   <data name="NotPlaying" xml:space="preserve">
     <value>Нічого не грає</value>

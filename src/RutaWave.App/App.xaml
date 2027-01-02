@@ -13,6 +13,7 @@
                 <ResourceDictionary Source="Theme/Icons.xaml" />
                 <ResourceDictionary Source="Theme/Buttons.xaml" />
                 <ResourceDictionary Source="Theme/Lists.xaml" />
+                <ResourceDictionary Source="Theme/TextBoxes.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

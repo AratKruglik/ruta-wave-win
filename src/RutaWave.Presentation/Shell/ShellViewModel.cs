@@ -5,6 +5,7 @@ using RutaWave.Auth;
 using RutaWave.Presentation.Account;
 using RutaWave.Presentation.Browse;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.Search;
 using RutaWave.Presentation.Theme;
 
 namespace RutaWave.Presentation.Shell;
@@ -29,13 +30,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
 
     public ShellViewModel(
         AuthSession session, Preferences preferences, NavigationModel navigation, AccountViewModel account, GuestModel guest,
-        BrowseStore browse)
+        BrowseStore browse, SearchFieldViewModel searchField)
     {
         Session = session;
         Navigation = navigation;
         Account = account;
         Guest = guest;
         Browse = browse;
+        SearchField = searchField;
         _preferences = preferences;
         _identity = session.Identity;
         _isStoreUnavailable = IsStoreUnavailable;
@@ -59,6 +61,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public GuestModel Guest { get; }
 
     public BrowseStore Browse { get; }
+
+    public SearchFieldViewModel SearchField { get; }
 
     public bool IsNarrow => WindowLayout.IsNarrow(_width);
 
@@ -287,6 +291,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         }
 
         Browse.Reset();
+        SearchField.Reset();
         Navigation.DropIdentityRoutes();
         SaveNavigation();
         Guest.Reset();

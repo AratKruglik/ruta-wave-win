@@ -3,7 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:RutaWave.App.Shell"
-    xmlns:nowPlaying="using:RutaWave.App.NowPlaying">
+    xmlns:nowPlaying="using:RutaWave.App.NowPlaying"
+    xmlns:search="using:RutaWave.App.Search">
     <Grid>
         <SplitView
             x:Name="Split"
@@ -98,13 +99,10 @@
                 </StackPanel>
             </TitleBar.LeftHeader>
 
-            <!-- A placeholder: suggestions and results are row 4.8. -->
-            <AutoSuggestBox
+            <search:SearchField
                 x:Name="SearchBox"
-                Height="{StaticResource SearchFieldHeight}"
                 MinWidth="{StaticResource SearchFieldMinWidth}"
-                MaxWidth="{StaticResource SearchFieldMaxWidth}"
-                QueryIcon="Find" />
+                MaxWidth="{StaticResource SearchFieldMaxWidth}" />
 
             <TitleBar.RightHeader>
                 <Grid x:Name="TrailingControls">
