@@ -67,6 +67,21 @@ internal sealed partial class ComponentGalleryPage : UserControl
 
     private async Task ShowAsync(string section)
     {
+        try
+        {
+            await BuildAsync(section);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A broken component must not hide the others.
+            TextBox error = new() { Text = ex.ToString(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap };
+            AutomationProperties.SetAutomationId(error, "GalleryError");
+            _scroller.Content = error;
+        }
+    }
+
+    private async Task BuildAsync(string section)
+    {
         StackPanel page = new() { Spacing = 24, Padding = new Thickness(PageMargin, 16, PageMargin, 48) };
         switch (section)
         {

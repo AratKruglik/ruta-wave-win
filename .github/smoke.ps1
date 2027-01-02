@@ -73,12 +73,14 @@ Stop-Process -Name wsl -Force -ErrorAction SilentlyContinue
 [void][W]::ShowWindow([W]::FindWindow([NullString]::Value,"RutaWave"),6)
 [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Start-Sleep 3; Rect
 function Log { $c = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty,"GalleryLog"); "log: $((Root).FindFirst("Descendants",$c).Current.Name)" }
+function Err($s) { $c = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty,"GalleryError"); $e=(Root).FindFirst("Descendants",$c); if ($e) { "!! $s failed: $($e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value)" } else { "$s built" } }
 function Wheel($n) { [W]::mouse_event(0x0800,0,0,[BitConverter]::ToUInt32([BitConverter]::GetBytes([int]($n*120)),0),[UIntPtr]::Zero) }
 function Tap { [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
 function Keys($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 350 }
 function Lines($re) { (Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button))) | % { $_.Current.Name } | ? { $_ -match $re } }
+"== sections"; foreach ($s in "Cards","Shelves","States","Skeletons","2000 rows","home","explore","charts","artist","Rows") { Press $s; Start-Sleep 1; Err $s; $p.Refresh(); if ($p.HasExited) { "!! exited at $s"; Crash; exit 1 } }
 "== rows"; Shot "rows"; (Lines "Track|Episode|Artist") | select -First 40
-$n = "Track 1 With A Fairly Long Name, Test Artist, Test Album, 3:11"; $r = Box $n "Button"; "$r"; Glide ($r.X+$r.Width*0.6) ($r.Y+28); Shot "row-hover"; Tap; Log
+$rowName = "Track 1 With A Fairly Long Name, Test Artist, Test Album, 3:11"; $r = Box $rowName "Button"; "$r"; Glide ($r.X+$r.Width*0.6) ($r.Y+28); Shot "row-hover"; Tap; Log
 Glide ($r.X+30) ($r.Y+28+56*3); Shot "thumb-hover"; Tap; Log
 $e = Box "Test Artist" "Button"; Glide ($e.X+10) ($e.Y+6); Shot "link-hover"; Tap; Log
 "== tab"; (Find "Skeletons" "Button").SetFocus(); 1..9 | % { Keys "{TAB}"; Focused }; Shot "row-focus"; Keys "{ENTER}"; Log
