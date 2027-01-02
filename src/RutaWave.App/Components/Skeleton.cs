@@ -27,6 +27,9 @@ internal static class Skeleton
     /// <summary>A button, such as the country picker.</summary>
     public static FrameworkElement Pill() => Quiet(Block(160, Size("PillHeight")));
 
+    /// <summary>A row of segments (see <see cref="SegmentedPicker"/>).</summary>
+    public static FrameworkElement Segments() => Quiet(Block(420, Size("PillHeight")));
+
     public static FrameworkElement Chips(int count)
     {
         StackPanel chips = new() { Orientation = Orientation.Horizontal, Spacing = Size("Space8") };

@@ -1,0 +1,56 @@
+<UserControl
+    x:Class="RutaWave.App.Shell.SidebarView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Shell"
+    IsTabStop="False">
+    <ListView
+        x:Name="PlaylistList"
+        ContainerContentChanging="OnPlaylistContainerChanging"
+        IsItemClickEnabled="True"
+        ItemClick="OnPlaylistClick"
+        ItemContainerStyle="{StaticResource SidebarListViewItemStyle}"
+        KeyDown="OnPlaylistKeyDown"
+        PreviewKeyDown="OnPlaylistPreviewKeyDown"
+        SelectionChanged="OnPlaylistSelectionChanged"
+        SelectionMode="Single">
+        <ListView.Header>
+            <StackPanel>
+                <ListView
+                    x:Name="SectionList"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnSectionClick"
+                    PreviewKeyDown="OnSectionPreviewKeyDown"
+                    SelectionChanged="OnSectionSelectionChanged"
+                    SelectionMode="Single" />
+                <TextBlock
+                    x:Name="PlaylistsHeading"
+                    Margin="{StaticResource SidebarHeadingMargin}"
+                    AutomationProperties.HeadingLevel="Level2"
+                    Foreground="{ThemeResource TextSecondaryBrush}"
+                    Style="{StaticResource CaptionTextStyle}" />
+                <Button
+                    x:Name="NewPlaylistButton"
+                    Margin="{StaticResource SidebarItemMargin}"
+                    AllowFocusOnInteraction="False"
+                    Click="OnNewPlaylistClick"
+                    Style="{StaticResource PillButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space8}">
+                        <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconAddGlyph}" />
+                        <TextBlock x:Name="NewPlaylistText" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <!-- What stands in for the rows: loading, nothing yet, an error or the sign-in card. -->
+                <Border x:Name="Note" Margin="{StaticResource SidebarItemMargin}" />
+            </StackPanel>
+        </ListView.Header>
+        <ListView.ItemTemplate>
+            <DataTemplate>
+                <local:PlaylistRowView />
+            </DataTemplate>
+        </ListView.ItemTemplate>
+        <ListView.Footer>
+            <Border Height="{StaticResource ContentBottomMargin}" />
+        </ListView.Footer>
+    </ListView>
+</UserControl>

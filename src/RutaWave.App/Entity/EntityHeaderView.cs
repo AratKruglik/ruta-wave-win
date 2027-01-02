@@ -6,10 +6,12 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RutaWave.App.Components;
+using RutaWave.App.Library;
 using RutaWave.App.Theme;
 using RutaWave.Music.Catalog;
 using RutaWave.Presentation.Components;
 using RutaWave.Presentation.Entity;
+using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Localization;
 using RutaWave.Presentation.NowPlaying;
 using Windows.System;
@@ -334,7 +336,6 @@ internal sealed partial class EntityHeaderView : UserControl
 
     // ---- The ⋯ menu ----
 
-    /// <summary>"Edit playlist…" joins in row 4.10.</summary>
     private void FillMenu(MenuFlyout menu, Button anchor)
     {
         if (PageItem is not { } item)
@@ -363,9 +364,23 @@ internal sealed partial class EntityHeaderView : UserControl
             });
         }
 
+        if (_model.CanEdit)
+        {
+            menu.AddItem(Strings.GetString(StringKeys.EditPlaylistEllipsis), () => _ = EditAsync());
+        }
+
         if (_model.ShareUrl is { } url)
         {
             menu.AddItem(Strings.GetString(StringKeys.Share), () => _context.Share(_header!.Title, url));
+        }
+    }
+
+    private async Task EditAsync()
+    {
+        if (_model.EditDraft is { } draft)
+        {
+            PlaylistEditorViewModel editor = PlaylistEditorViewModel.ForEdit(draft, _model.CanEditPrivacy, _model.EditDetailsAsync, Strings);
+            _ = await _context.ShowDialog(() => PlaylistDialog.Make(editor, Strings));
         }
     }
 

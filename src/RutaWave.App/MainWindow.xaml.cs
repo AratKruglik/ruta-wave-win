@@ -62,6 +62,7 @@ public sealed partial class MainWindow : Window
     private bool _isPlayerAvailable = true;
     private bool _isSignInDialogOpen;
     private bool _isLostChannelDialogOpen;
+    private ContentDialog? _pageDialog;
 
     public MainWindow()
     {
@@ -278,6 +279,14 @@ public sealed partial class MainWindow : Window
                     _shell.Navigation.RequestFind();
                     e.Handled = true;
                     break;
+                case VirtualKey.N when !e.KeyStatus.WasKeyDown:
+                    _shell.Navigation.RequestNewPlaylist();
+                    e.Handled = true;
+                    break;
+                case VirtualKey.J when _nowPlaying.Song is not null:
+                    _shell.Navigation.ShowCurrentTrack(_nowPlaying.SourceToReveal);
+                    e.Handled = true;
+                    break;
                 case VirtualKey.L or VirtualKey.E:
                     _shell.Navigation.RequestSearchFocus();
                     e.Handled = true;
@@ -404,6 +413,11 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsStoreUnavailable):
                 UpdateCoveringPanels();
                 break;
+            case nameof(ShellViewModel.ContentGeneration):
+                // It asks about something of the previous identity.
+                _pageDialog?.Hide();
+                _pageDialog = null;
+                break;
         }
     }
 
@@ -488,6 +502,7 @@ public sealed partial class MainWindow : Window
     {
         ContentDialog dialog = make();
         dialog.XamlRoot = RootGrid.XamlRoot;
+        _pageDialog = dialog;
         return dialog;
     });
 

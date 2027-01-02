@@ -19,6 +19,7 @@ public sealed partial class ShelfView : UserControl
     private IItemHost? _host;
     private Carousel? _carousel;
     private ObservableCollection<object>? _items;
+    private CardGrid? _grid;
 
     public ShelfView() => InitializeComponent();
 
@@ -30,6 +31,7 @@ public sealed partial class ShelfView : UserControl
         ShowHeader(shelf, host.Strings);
 
         _carousel = null;
+        _grid = null;
         LeftArrow.Visibility = RightArrow.Visibility = Visibility.Collapsed;
         Body.Children.Clear();
         Body.Children.Add(MakeBody(shelf, host));
@@ -38,6 +40,12 @@ public sealed partial class ShelfView : UserControl
     /// <summary>The next part of a grid or a list; the items already there keep their place.</summary>
     internal void Append(IEnumerable<MusicItem> items)
     {
+        if (_grid is not null)
+        {
+            _grid.Items.Append(items);
+            return;
+        }
+
         foreach (MusicItem item in items)
         {
             _items!.Add(item);
@@ -95,13 +103,13 @@ public sealed partial class ShelfView : UserControl
         switch (shelf.Layout)
         {
             case ShelfLayout.Cards:
-                return MakeCarousel(ItemsOf(shelf), "CardSize", ShowCard, ResizeCard);
+                return MakeCarousel(ItemsOf(shelf), "CardSize", ShowCard, CardGrid.ResizeCard);
             case ShelfLayout.Rows when !_options.IsPanel:
                 bool isArtists = shelf.Items.Count > 0 && shelf.Items[0] is MusicItem.ArtistItem;
                 List<object> columns = [.. shelf.Items.Chunk((int)AppResources.Get<double>("QuickPickRows")).Select(rows => new ItemColumn(rows))];
                 return MakeCarousel(columns, isArtists ? "ArtistColumnMinWidth" : "RowColumnMinWidth", ShowColumn, ResizeColumn);
             case ShelfLayout.Grid:
-                return MakeGrid(_items = [.. shelf.Items]);
+                return MakeGrid(shelf);
             default:
                 return MakeRepeater(_items = [.. shelf.Items], new StackLayout(), ShowRow);
         }
@@ -115,42 +123,11 @@ public sealed partial class ShelfView : UserControl
         return _carousel;
     }
 
-    private ItemsRepeater MakeGrid(ObservableCollection<object> items)
+    private CardGrid MakeGrid(Shelf shelf)
     {
-        double minimum = AppResources.Get<double>("CardSize");
-        double spacing = AppResources.Get<double>("Space16");
-        UniformGridLayout layout = new() { MinColumnSpacing = spacing, MinRowSpacing = AppResources.Get<double>("Space24") };
-        double width = minimum;
-        ItemsRepeater repeater = MakeRepeater([], layout, (item, pool) =>
-        {
-            UIElement card = ShowCard(item, pool);
-            ResizeCard(card, width);
-            return card;
-        });
-        repeater.SizeChanged += (_, e) =>
-        {
-            double fitted = Math.Floor(ShelfGeometry.Fit(e.NewSize.Width, minimum, spacing).ItemWidth);
-            if (fitted == width && ReferenceEquals(repeater.ItemsSource, items))
-            {
-                return;
-            }
-
-            width = fitted;
-            layout.MinItemWidth = width;
-            // Two lines of subtitle, so that a longer one later in the grid has room.
-            layout.MinItemHeight = width + Skeleton.CardTextHeight;
-            for (int index = 0; index < items.Count; index++)
-            {
-                if (repeater.TryGetElement(index) is { } card)
-                {
-                    ResizeCard(card, width);
-                }
-            }
-
-            repeater.ItemsSource = items;
-        };
-        repeater.HorizontalAlignment = HorizontalAlignment.Stretch;
-        return repeater;
+        _grid = new CardGrid(ShowCard, CardGrid.ResizeCard);
+        _grid.Items.Show(ItemsOf(shelf));
+        return _grid;
     }
 
     private UIElement ShowCard(object data, ItemViewPool pool)
@@ -207,18 +184,6 @@ public sealed partial class ShelfView : UserControl
                 return episodeRow;
             default:
                 return ShowCard(data, pool);
-        }
-    }
-
-    private static void ResizeCard(UIElement view, double width)
-    {
-        if (view is MusicCard card)
-        {
-            card.Resize(width);
-        }
-        else
-        {
-            Skeleton.ResizeCard((FrameworkElement)view, width);
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.UI.Xaml;
@@ -24,8 +23,8 @@ using Windows.Foundation;
 namespace RutaWave.App.Entity;
 
 /// <summary>
-/// The page of an album, an artist or a playlist (macOS <c>EntityScreen</c>). Editing an own playlist, selection and
-/// the row menus are rows 4.10 and 4.11.
+/// The page of an album, an artist or a playlist (macOS <c>EntityScreen</c>). Reordering an own playlist, selection and
+/// the row menus are row 4.11.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001", Justification = "Nothing disposes a WinUI page; leaving the window releases the field.")]
 internal sealed partial class EntityScreen : RoutePage
@@ -33,9 +32,6 @@ internal sealed partial class EntityScreen : RoutePage
     private const int PrefetchRows = 10;
     private const int SkeletonRows = 8;
     private const int ArtistSkeletonRows = 5;
-
-    /// <summary>A larger change, as when the filter is cleared, shows a new list instead of moving every row.</summary>
-    private const int MaxRowChanges = 200;
 
     private readonly EntityViewModel _model;
     private readonly Route _route;
@@ -53,9 +49,9 @@ internal sealed partial class EntityScreen : RoutePage
     private readonly FilterField _filter = new();
     private readonly EntityHeaderView _header;
     private readonly ItemsRepeater _repeater;
+    private readonly RepeaterItems _rows;
     private readonly List<ShelfView> _shelfViews = [];
     private ArtistHeaderView? _artistHeader;
-    private ObservableCollection<object> _rows = [];
     private ListFilter _rule = new("");
     private EntityState? _shown;
     private EntityContent? _shownContent;
@@ -84,6 +80,7 @@ internal sealed partial class EntityScreen : RoutePage
             TabFocusNavigation = KeyboardNavigationMode.Local,
             XYFocusKeyboardNavigation = XYFocusKeyboardNavigationMode.Enabled,
         };
+        _rows = new RepeaterItems(_repeater) { IsShown = true };
         _list.Children.Add(_repeater);
         _list.Children.Add(_note);
         _list.Children.Add(_footer);
@@ -511,7 +508,7 @@ internal sealed partial class EntityScreen : RoutePage
         bool showsArtwork = album.Tracks.Any(row => row.Track.ThumbnailUrl is not null);
         bool isSameLook = showsArtwork == _showsArtwork;
         _showsArtwork = showsArtwork;
-        ShowRows([.. album.Tracks.Where(row => _rule.Matches(row.Track))], isSameLook);
+        _rows.Show([.. album.Tracks.Where(row => _rule.Matches(row.Track))], isSameLook);
         _footer.Show(BrowsePaging.Done);
         ShowNote(
             _rule.IsActive && _rows.Count == 0 ? MakeNoResults()
@@ -526,7 +523,7 @@ internal sealed partial class EntityScreen : RoutePage
         _header.Show(playlist.Header, content.IsSaved, _rule.IsActive, IsHeaderWide);
         _filter.IsLoading = _rule.IsActive && content.Paging is BrowsePaging.Idle or BrowsePaging.Loading;
         UpdateCurrentKey();
-        ShowRows([.. content.Tracks.Where(_rule.Matches)], isSameLook: true);
+        _rows.Show([.. content.Tracks.Where(_rule.Matches)]);
         _footer.Show(content.Paging);
         bool isComplete = content.Paging is BrowsePaging.Done or BrowsePaging.Failed;
         ShowNote(
@@ -580,26 +577,6 @@ internal sealed partial class EntityScreen : RoutePage
     }
 
     // ---- Rows ----
-
-    private void ShowRows(List<object> wanted, bool isSameLook)
-    {
-        ListChange change = ListChange.Between(_rows, wanted);
-        if (!isSameLook || _repeater.ItemsSource is null || change.Removed + change.Added > MaxRowChanges)
-        {
-            _repeater.ItemsSource = _rows = [.. wanted];
-            return;
-        }
-
-        for (int i = 0; i < change.Removed; i++)
-        {
-            _rows.RemoveAt(change.Start);
-        }
-
-        for (int i = 0; i < change.Added; i++)
-        {
-            _rows.Insert(change.Start + i, wanted[change.Start + i]);
-        }
-    }
 
     private TrackRow ShowRow(object data, ItemViewPool pool)
     {

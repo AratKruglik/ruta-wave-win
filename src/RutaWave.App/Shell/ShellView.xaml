@@ -20,13 +20,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <ListView
-                        x:Name="SectionList"
-                        Grid.Row="1"
-                        IsItemClickEnabled="True"
-                        ItemClick="OnSectionClick"
-                        SelectionChanged="OnSectionSelectionChanged"
-                        SelectionMode="Single" />
+                    <local:SidebarView x:Name="Sidebar" Grid.Row="1" />
                     <StackPanel x:Name="DebugEntries" Grid.Row="2" />
                 </Grid>
             </SplitView.Pane>
