@@ -35,7 +35,8 @@ public sealed partial class ItemLinks : InlinePanel
         {
             if (Children.Count > 0)
             {
-                TextBlock between = MakeText(separator);
+                // A text block drops the plain spaces at its ends.
+                TextBlock between = MakeText(separator.Replace(' ', '\u00A0'));
                 AutomationProperties.SetAccessibilityView(between, AccessibilityView.Raw);
                 Children.Add(between);
             }

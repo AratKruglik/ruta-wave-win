@@ -92,7 +92,9 @@ internal sealed partial class Carousel : UserControl
         }
 
         int first = ItemWidth > 0 ? (int)Math.Round(_scroller.HorizontalOffset / Step) : 0;
-        (_visibleCount, ItemWidth) = ShelfGeometry.Fit(width, _minimum, _spacing);
+        (_visibleCount, double fitted) = ShelfGeometry.Fit(width, _minimum, _spacing);
+        // Layout rounds each item to whole pixels, and the sum must not run past the page.
+        ItemWidth = Math.Floor(fitted);
         if (_repeater.ItemsSource is null)
         {
             _repeater.ItemsSource = _items;

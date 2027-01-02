@@ -74,7 +74,7 @@ Stop-Process -Name wsl -Force -ErrorAction SilentlyContinue
 [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); [void][W]::SetForegroundWindow($h); Start-Sleep 3; Rect
 function Log { $c = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty,"GalleryLog"); "log: $((Root).FindFirst("Descendants",$c).Current.Name)" }
 function Err($s) { $c = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty,"GalleryError"); $e=(Root).FindFirst("Descendants",$c); if ($e) { "!! $s failed: $($e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value)" } else { "$s built" } }
-function Wheel($n) { [W]::mouse_event(0x0800,0,0,[BitConverter]::ToUInt32([BitConverter]::GetBytes([int]($n*120)),0),[UIntPtr]::Zero) }
+function Wheel([int]$n) { [W]::mouse_event(0x0800,0,0,[BitConverter]::ToUInt32([BitConverter]::GetBytes([int]($n*120)),0),[UIntPtr]::Zero) }
 function Tap { [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
 function Keys($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 350 }
 function Lines($re) { (Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button))) | % { $_.Current.Name } | ? { $_ -match $re } }
@@ -88,7 +88,7 @@ $e = Box "Test Artist" "Button"; Glide ($e.X+10) ($e.Y+6); Shot "link-hover"; Ta
 "== cards"; Press "Cards"; Start-Sleep 3; Shot "cards"; $c = Box "Test Mix, Mix" "Button"; if ($c) { Glide ($c.X+90) ($c.Y+90); Shot "card-hover"; Glide ($c.X+28) ($c.Y+$c.Height-28); Tap; Log; Glide ($c.X+$c.Width-20) ($c.Y+20); Tap; Log }
 "== shelves"; Press "Shelves"; Start-Sleep 2; Shot "shelves"; $c = Box "Test Mix, Mix" "Button"; "$c"; Glide 700 ($c.Y+60); Wheel -3; Start-Sleep 1; $d = Box "Test Mix, Mix" "Button"; "wheel over a carousel: $($c.Y) -> $($d.Y)"; Shot "shelves-wheel"
 1..4 | % { Glide 1000 500; Wheel -5; Start-Sleep 1; Shot "shelves-down$_" }
-"== arrows"; Press "Shelves"; Start-Sleep 1; Glide 1310 307; Tap; Start-Sleep 1; Shot "arrow-right"
+"== arrows"; Press "Shelves"; Start-Sleep 1; Glide 1352 293; Tap; Start-Sleep 1; Shot "arrow-right"; Tap; Glide 1304 293; Tap; Start-Sleep 1; Shot "arrow-left"
 foreach ($s in "States","Skeletons","home","explore","charts","artist") { "== $s"; Press $s; Start-Sleep 4; Shot $s }
 "== narrow"; Press "home"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,760,900,4); Start-Sleep 2; Shot "home-narrow"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,10,10,1400,1020,4); Start-Sleep 1
 "== 2000"; Press "2000 rows"; Start-Sleep 2; Shot "long"; Log; Glide 700 600; $cpu=$p.TotalProcessorTime.TotalMilliseconds; $w=[Diagnostics.Stopwatch]::StartNew(); 1..60 | % { Wheel -5; Start-Sleep -Milliseconds 50 }; Start-Sleep 1; $p.Refresh(); "scroll: cpu $($p.TotalProcessorTime.TotalMilliseconds-$cpu) ms in $($w.ElapsedMilliseconds) ms, memory $([int]($p.WorkingSet64/1MB)) MB"; Log; Shot "long-down"

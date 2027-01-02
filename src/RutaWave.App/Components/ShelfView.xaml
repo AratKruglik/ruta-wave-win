@@ -4,10 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
     <StackPanel Spacing="{StaticResource Space16}">
-        <Grid x:Name="Header" ColumnSpacing="{StaticResource Space12}">
+        <Grid x:Name="Header" ColumnSpacing="{StaticResource Space16}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Bottom" Spacing="2">
@@ -23,23 +22,28 @@
                     TextTrimming="CharacterEllipsis" />
                 <Border x:Name="TitlePlaceholder" HorizontalAlignment="Left" />
             </StackPanel>
-            <Button
-                x:Name="ShowAllButton"
+            <StackPanel
                 Grid.Column="1"
                 VerticalAlignment="Bottom"
-                Click="OnShowAllClick"
-                Style="{StaticResource PillButtonStyle}" />
-            <StackPanel
-                x:Name="Arrows"
-                Grid.Column="2"
-                VerticalAlignment="Bottom"
                 Orientation="Horizontal"
-                Spacing="{StaticResource Space12}"
-                Visibility="Collapsed">
-                <Button x:Name="LeftArrow" Click="OnLeftClick" Style="{StaticResource ScrollArrowButtonStyle}">
+                Spacing="{StaticResource Space12}">
+                <Button
+                    x:Name="ShowAllButton"
+                    VerticalAlignment="Bottom"
+                    Click="OnShowAllClick"
+                    Style="{StaticResource PillButtonStyle}" />
+                <Button
+                    x:Name="LeftArrow"
+                    Click="OnLeftClick"
+                    Style="{StaticResource ScrollArrowButtonStyle}"
+                    Visibility="Collapsed">
                     <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronLeftGlyph}" />
                 </Button>
-                <Button x:Name="RightArrow" Click="OnRightClick" Style="{StaticResource ScrollArrowButtonStyle}">
+                <Button
+                    x:Name="RightArrow"
+                    Click="OnRightClick"
+                    Style="{StaticResource ScrollArrowButtonStyle}"
+                    Visibility="Collapsed">
                     <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconChevronRightGlyph}" />
                 </Button>
             </StackPanel>

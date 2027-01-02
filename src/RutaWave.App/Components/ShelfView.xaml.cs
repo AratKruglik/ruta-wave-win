@@ -28,7 +28,7 @@ public sealed partial class ShelfView : UserControl
         ShowHeader(shelf, host.Strings);
 
         _carousel = null;
-        Arrows.Visibility = Visibility.Collapsed;
+        LeftArrow.Visibility = RightArrow.Visibility = Visibility.Collapsed;
         Body.Children.Clear();
         Body.Children.Add(MakeBody(shelf, host));
     }
@@ -205,7 +205,7 @@ public sealed partial class ShelfView : UserControl
             return;
         }
 
-        Arrows.Visibility = VisibleIf(carousel.IsOverflowing && !_options.IsPlaceholder);
+        LeftArrow.Visibility = RightArrow.Visibility = VisibleIf(carousel.IsOverflowing && !_options.IsPlaceholder);
         LeftArrow.IsEnabled = carousel.CanScrollLeft;
         RightArrow.IsEnabled = carousel.CanScrollRight;
     }
