@@ -65,26 +65,19 @@ function Status($name) { $e = Find $name; if ($e) { "$name status [$($e.Current.
 function Vol { $e = Find "Volume" "Slider"; if ($e) { "volume: $($e.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current.Value)" } else { "volume slider hidden" } }
 function Size($bar) { [void][W]::SetWindowPos($script:h,[IntPtr]::Zero,20,20,$bar+32,760,4); Start-Sleep 1; MoveTo 5 5; $r = Box "Play" ; "asked bar $bar : $(Rect)" }
 function PlayId($id) { $box = (Root).FindAll("Descendants",(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit))) | ? { $_.Current.Name -like "Video id*" } | select -First 1; if (!$box) { "!! no id box"; return }; $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($id); $box.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
-Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv; "audio: $((Get-Service Audiosrv).Status)"
-"== launch"; Open; [void][W]::SetWindowPos($h,[IntPtr]::Zero,20,20,1432,760,4); Start-Sleep 12; if ((Find "Go" "Button") -ne $null) { Press "Toggle sidebar" }; Rect; Shot "launch"; "bar before a track: $((Find "Previous" "Button") -ne $null)"
-"== start"; PlayId "dQw4w9WgXcQ"; Start-Sleep -Milliseconds 700; Names; Shot "starting"; 1..10 | % { Start-Sleep 3; Pos }; Shot "playing"; Names
-Status "Playback time"; Status "Repeat"; Status "Mute"; Vol
-"== widths"; foreach ($w in 1400,1100,900,720) { Size $w; Shot "bar-$w"; Vol }
-$r = Box "Mute" "Button"; if ($r) { MoveTo ($r.X+10) ($r.Y+10); Start-Sleep 1; Shot "narrow-volume-hover"; Vol }
-Press "More actions"; Shot "narrow-menu"; Names; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
-Size 1400
-"== progress"; $r = Box "Playback position" "Slider"; "$r"; MoveTo ($r.X+$r.Width*0.3) ($r.Y+3); Start-Sleep 1; Shot "hover"
-[W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 200; MoveTo ($r.X+$r.Width*0.5) ($r.Y+3); Pos; Shot "drag"; [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep 3; "after a drag to the middle"; Pos
-(Find "Playback position" "Slider").SetFocus(); [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}"); Start-Sleep 1; "after Right"; Pos; Focused; Shot "progress-focus"
-MoveTo ($r.X+$r.Width*0.9) ($r.Y+3); [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep 3; "after a click at 90 %"; Pos
-"== space"; [System.Windows.Forms.SendKeys]::SendWait(" "); Start-Sleep 2; "play button: $((Find "Play" "Button") -ne $null)"; Pos; [System.Windows.Forms.SendKeys]::SendWait(" "); Start-Sleep 2; "pause button: $((Find "Pause" "Button") -ne $null)"
-"== volume"; $r = Box "Mute" "Button"; MoveTo ($r.X+10) ($r.Y+10); 1..3 | % { [W]::mouse_event(0x800,0,0,[uint32]4294967176,[UIntPtr]::Zero); Start-Sleep -Milliseconds 300 }; Start-Sleep 1; Vol; Status "Mute"; Press "Mute"; Start-Sleep 1; Vol; Status "Unmute"; Shot "muted"; Press "Unmute"; Start-Sleep 1; Vol
-"== modes"; $t = { param($n) $e = Find $n; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; "$(Status $n) $($e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState)" } }
-& $t "Repeat"; & $t "Repeat"; Shot "repeat-one"; & $t "Shuffle"; & $t "Up next"; & $t "Lyrics"; Shot "modes"; Press "Playback time"; Status "Playback time"
-"== guest"; Click "Like" "Button"; Start-Sleep 1; Shot "like-guest"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
-"== next"; Press "Next"; Start-Sleep 6; Pos; Shot "next"; Press "Previous"; Start-Sleep 5; Pos
-"== error"; PlayId "aaaaaaaaaaa"; 1..12 | % { Start-Sleep -Milliseconds 700; if ($_ -eq 5) { Shot "error" }; Headings }; Start-Sleep 18; Shot "error-later"; Headings
-"== resume"; PlayId "dQw4w9WgXcQ"; Start-Sleep 20; CloseIt; Settings; Open; Start-Sleep 12; Rect; Pos; Shot "resumed"; Names; CloseIt
-Crash
+Stop-Process -Name wsl -Force -ErrorAction SilentlyContinue; "audio: $((Get-Service Audiosrv).Status)"
+"== launch"; Open; [void][W]::SetWindowPos($h,[IntPtr]::Zero,20,20,1432,720,4); Start-Sleep 12; if ((Find "Go" "Button") -ne $null) { Press "Toggle sidebar" }; Rect
+function Glide($x,$y) { foreach ($d in 12,8,4,0) { [void][W]::SetCursorPos([int]$x-$d,[int]$y); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700; $e=$A::FromPoint((New-Object System.Windows.Point $x,$y)); "under the pointer: $($e.Current.ControlType.ProgrammaticName) [$($e.Current.Name)] pid=$($e.Current.ProcessId -eq $script:p.Id)" }
+function Mid($name,$type) { $r = Box $name $type; if ($r) { Glide ($r.X+$r.Width/2) ($r.Y+$r.Height/2) } }
+Add-Type -AssemblyName WindowsBase
+"== start"; PlayId "dQw4w9WgXcQ"; Start-Sleep 20; Pos
+"== hover line"; $r = Box "Playback position" "Slider"; "$r"; Glide ($r.X+$r.Width*0.3) ($r.Y+9); Shot "hover"
+[W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 200; Glide ($r.X+$r.Width*0.5) ($r.Y+9); Shot "drag"; Glide ($r.X+$r.Width*0.998) ($r.Y-60); Shot "drag-end-above"; [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep 1; Shot "released-above"; Pos
+"== hover speaker, wide"; Mid "Mute" "Button"; Shot "speaker-wide"
+"== background click"; $r = Box "Shuffle" "Button"; if (!$r) { $r = Box "Next" "Button" }; "close button before: $((Find "Close player page" "Button") -ne $null)"; Glide ($r.X+$r.Width+12) ($r.Y+$r.Height/2); [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep 1; "after: $((Find "Close player page" "Button") -ne $null)"; Press "Close player page"; "after the chevron: $((Find "Close player page" "Button") -ne $null)"
+"== artist link"; Click "Rick Astley" "Hyperlink"; Start-Sleep 1; Headings; "page opened by mistake: $((Find "Close player page" "Button") -ne $null)"; Shot "artist"
+"== narrow"; [void][W]::SetWindowPos($h,[IntPtr]::Zero,20,20,752,720,4); Start-Sleep 2; Mid "Mute" "Button"; Vol; Shot "speaker-narrow"; $r = Box "Volume" "Slider"; if ($r) { Glide ($r.X+$r.Width*0.5) ($r.Y+$r.Height/2); Vol; [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep 1; Vol; Shot "slider-narrow" }; Glide 300 300; Vol; Shot "left"
+"== keyboard"; (Find "Previous" "Button").SetFocus(); 1..14 | % { [System.Windows.Forms.SendKeys]::SendWait("{TAB}"); Start-Sleep -Milliseconds 250; $f=$A::FocusedElement.Current; "tab: $($f.ControlType.ProgrammaticName) [$($f.Name)]"; if ($f.Name -eq "Mute") { Shot "key-mute" }; if ($f.Name -eq "Playback position") { Shot "key-line" } }
+CloseIt
 $script:shots
 exit 0
