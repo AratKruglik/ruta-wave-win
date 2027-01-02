@@ -87,6 +87,13 @@ public sealed partial class NowPlayingViewModel
         return row ?? IndexOf(tracks, candidate => candidate.VideoId == clicked);
     }
 
+    /// <summary>The first row with the track, for a list whose order has nothing to do with the queue (Library songs, History).</summary>
+    public int? FirstRowToReveal(IEnumerable<VideoId?> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return TrackToReveal is { } wanted ? IndexOf([.. rows], id => id == wanted) : null;
+    }
+
     public int? RowToReveal(IReadOnlyList<Episode> episodes) =>
         IndexOf(episodes, episode => episode.VideoId == TrackToReveal);
 

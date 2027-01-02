@@ -13,6 +13,7 @@ namespace RutaWave.App.Components;
 /// <param name="Place">What the menu of the row offers.</param>
 /// <param name="OnAction">Carries out what only the list can do, such as a removal.</param>
 /// <param name="SourcePlaylistId">The browse id of the user's own playlist the row is in.</param>
+/// <param name="OnPlay">Jumps to the row of the queue instead of starting the track anew; off while the queue is locked.</param>
 internal sealed record TrackRowOptions(
     TrackRowDensity Density,
     int? Number = null,
@@ -24,7 +25,8 @@ internal sealed record TrackRowOptions(
     string Key = "",
     ItemPlace? Place = null,
     Action<ItemAction>? OnAction = null,
-    string? SourcePlaylistId = null);
+    string? SourcePlaylistId = null,
+    Action? OnPlay = null);
 
 /// <summary>A track in a list with a selection.</summary>
 /// <param name="Key">Tells the row apart from another one with the same song.</param>

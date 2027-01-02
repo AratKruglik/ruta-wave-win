@@ -23,7 +23,7 @@ namespace RutaWave.App.NowPlaying;
 
 /// <summary>
 /// The floating bar at the bottom of the window (macOS <c>PlayerBar</c>). Everything shown follows
-/// <see cref="NowPlayingViewModel"/>; the player page it opens comes with row 4.12.
+/// <see cref="NowPlayingViewModel"/>.
 /// </summary>
 public sealed partial class PlayerBarView : UserControl
 {

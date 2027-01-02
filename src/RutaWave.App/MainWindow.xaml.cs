@@ -14,6 +14,7 @@ using RutaWave.App.Components;
 using RutaWave.App.Localization;
 using RutaWave.App.NowPlaying;
 using RutaWave.App.Platform;
+using RutaWave.App.PlayerPage;
 using RutaWave.App.Shell;
 using RutaWave.App.Theme;
 using RutaWave.App.WebView;
@@ -150,7 +151,9 @@ public sealed partial class MainWindow : Window
         Activated += OnActivated;
         _nonClient = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
         _nonClient.PointerPressed += OnNonClientPointerPressed;
-        _shellView.Search.FocusReleased += OnSearchFocusReleased;
+        RootGrid.KeyDown += OnKeyDown;
+        _shellView.Search.FocusReleased += OnFocusReleased;
+        _shellView.FocusReleased += OnFocusReleased;
         Closed += OnWindowClosed;
         AppWindow.Closing += OnWindowClosing;
 
@@ -249,7 +252,7 @@ public sealed partial class MainWindow : Window
     // Once focus has left it, Tab must not stop on something invisible.
     private void OnInitialFocusLosing(UIElement sender, LosingFocusEventArgs args) => InitialFocus.IsTabStop = false;
 
-    private void OnSearchFocusReleased(object? sender, EventArgs e)
+    private void OnFocusReleased(object? sender, EventArgs e)
     {
         InitialFocus.IsTabStop = true;
         _ = InitialFocus.Focus(FocusState.Programmatic);
@@ -284,7 +287,11 @@ public sealed partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Space && !e.KeyStatus.WasKeyDown && !_shellView.IsCovered && !IsModifierDown() && IsNothingFocused())
+        if (e.Key == VirtualKey.Escape && ItemDrag.Cancel())
+        {
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Space && !e.KeyStatus.WasKeyDown && !_shellView.IsCovered && !IsModifierDown() && IsNothingFocused())
         {
             _nowPlaying.TogglePlay();
             e.Handled = true;
@@ -319,11 +326,30 @@ public sealed partial class MainWindow : Window
                     _shell.Navigation.ShowCurrentTrack(_nowPlaying.SourceToReveal);
                     e.Handled = true;
                     break;
+                case VirtualKey.P when !e.KeyStatus.WasKeyDown:
+                    _shell.Navigation.IsPlayerPagePresented = !_shell.Navigation.IsPlayerPagePresented;
+                    e.Handled = true;
+                    break;
                 case VirtualKey.L or VirtualKey.E:
                     _shell.Navigation.RequestSearchFocus();
                     e.Handled = true;
                     break;
             }
+        }
+        else if (!_shellView.IsCovered && e.Key == VirtualKey.U && IsDown(VirtualKey.Control) && IsDown(VirtualKey.Shift)
+            && !IsDown(VirtualKey.Menu) && !e.KeyStatus.WasKeyDown)
+        {
+            _shell.Navigation.TogglePlayerPage(PlayerPageTab.UpNext);
+            e.Handled = true;
+        }
+    }
+
+    // Comes after the lists, whose selection Esc clears first, and after the text fields.
+    private void OnKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape && !e.Handled && !_shellView.IsCovered && !IsModifierDown())
+        {
+            e.Handled = _shellView.EscapePlayerPage();
         }
     }
 
@@ -337,7 +363,7 @@ public sealed partial class MainWindow : Window
         FocusManager.GetFocusedElement(RootGrid.XamlRoot) is not Control focused
         || ReferenceEquals(focused, InitialFocus)
         || TrackRow.LeavesSpace(focused)
-        || focused is ScrollViewer or Page or Frame or ListViewItem or ListViewBase or ProgressLine;
+        || focused is PlayerPageView or ScrollViewer or Page or Frame or ListViewItem or ListViewBase or ProgressLine;
 
     // ---- Session and player ----
 

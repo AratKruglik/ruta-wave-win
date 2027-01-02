@@ -288,10 +288,8 @@ internal sealed partial class LibraryPage : RoutePage
             return false;
         }
 
-        VideoId? wanted = _context.NowPlaying.TrackToReveal;
-        int index = Enumerable.Range(0, items.Count)
-            .FirstOrDefault(i => items[i] is TrackEntry { Song.VideoId: var id } && id == wanted, -1);
-        if (index < 0)
+        if (_context.NowPlaying.FirstRowToReveal(
+            Enumerable.Range(0, items.Count).Select(i => (items[i] as TrackEntry)?.Song.VideoId)) is not { } index)
         {
             return false;
         }

@@ -745,7 +745,9 @@ macOS: `App/PlayerPage/*`.
 - An overlay over the content column only; sidebar, title bar and player bar
   stay. Slides up from the bottom in 0.5 s. Built once and kept alive while
   closed. Opaque `themeBase`.
-- Close chevron at the top-left; Esc closes.
+- Close chevron at the top-left; Esc clears the selection first, then closes.
+- While it is open, the content under it and the sidebar are out of the tab
+  order and hidden from Narrator. The mouse still reaches the sidebar.
 - Two columns, gap 32: artwork (square up to 560, radius 12, click toggles
   play/pause, hover shows a scrim and a glyph; hidden below 640) and a panel
   360–420 wide with the segmented picker "Up next | Lyrics | Related".
@@ -753,6 +755,9 @@ macOS: `App/PlayerPage/*`.
   of compact rows; double-click or Enter jumps; drag reorders; Delete removes;
   multi-select with the compact selection bar; drop appends; auto-scroll
   centres the current row. Empty: "Your queue is empty".
+- The player replaces the whole queue with each message, so `UpNextViewModel`
+  gives every row a key that stays with it. Selection, focus and scroll follow
+  the key; macOS shifts index keys after its own edits instead.
 - Lyrics: plain (selectable, 18, bottom fade), timed (current line 20
   semibold, others secondary, click a line to seek, auto-scroll), karaoke
   (per-word fill, click a word to seek, "Estimated timing" caption).

@@ -14,7 +14,7 @@
             PaneBackground="{ThemeResource TransparentBrush}"
             TabIndex="1">
             <SplitView.Pane>
-                <Grid x:Name="SidebarHost">
+                <local:CoveredGrid x:Name="SidebarHost">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="{StaticResource TitleBarRowHeight}" />
                         <RowDefinition Height="*" />
@@ -22,35 +22,38 @@
                     </Grid.RowDefinitions>
                     <local:SidebarView x:Name="Sidebar" Grid.Row="1" />
                     <StackPanel x:Name="DebugEntries" Grid.Row="2" />
-                </Grid>
+                </local:CoveredGrid>
             </SplitView.Pane>
 
-            <Grid>
-                <Grid x:Name="FrameHost" MaxWidth="{StaticResource ContentMaxWidth}" SizeChanged="OnFrameHostSizeChanged" />
-                <!-- Keeps the title bar's controls readable over content scrolled under them. -->
-                <Rectangle
-                    Height="{StaticResource TitleBarHeight}"
-                    VerticalAlignment="Top"
-                    Fill="{ThemeResource TopScrimBrush}"
-                    IsHitTestVisible="False" />
-                <Border
-                    x:Name="GuestBanner"
-                    Margin="{StaticResource TitleBarClearance}"
-                    VerticalAlignment="Top"
-                    Background="{ThemeResource ThemeBaseBrush}"
-                    SizeChanged="OnBannerSizeChanged"
-                    Visibility="Collapsed">
-                    <Border Padding="{StaticResource BannerPadding}" Background="{ThemeResource SurfaceFillBrush}">
-                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Space12}">
-                            <TextBlock
-                                x:Name="GuestBannerText"
-                                VerticalAlignment="Center"
-                                AutomationProperties.LiveSetting="Polite"
-                                Style="{StaticResource BodyTextStyle}" />
-                            <Button x:Name="GuestBannerRetry" Click="OnRetryGuestClick" Style="{StaticResource LinkButtonStyle}" />
-                        </StackPanel>
+            <Grid x:Name="ContentColumn">
+                <local:CoveredGrid x:Name="ContentHost">
+                    <Grid x:Name="FrameHost" MaxWidth="{StaticResource ContentMaxWidth}" SizeChanged="OnFrameHostSizeChanged" />
+                    <!-- Keeps the title bar's controls readable over content scrolled under them. -->
+                    <Rectangle
+                        Height="{StaticResource TitleBarHeight}"
+                        VerticalAlignment="Top"
+                        Fill="{ThemeResource TopScrimBrush}"
+                        IsHitTestVisible="False" />
+                    <Border
+                        x:Name="GuestBanner"
+                        Margin="{StaticResource TitleBarClearance}"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource ThemeBaseBrush}"
+                        SizeChanged="OnBannerSizeChanged"
+                        Visibility="Collapsed">
+                        <Border Padding="{StaticResource BannerPadding}" Background="{ThemeResource SurfaceFillBrush}">
+                            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Space12}">
+                                <TextBlock
+                                    x:Name="GuestBannerText"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Style="{StaticResource BodyTextStyle}" />
+                                <Button x:Name="GuestBannerRetry" Click="OnRetryGuestClick" Style="{StaticResource LinkButtonStyle}" />
+                            </StackPanel>
+                        </Border>
                     </Border>
-                </Border>
+                </local:CoveredGrid>
+                <!-- The player page comes here with the first track. -->
             </Grid>
         </SplitView>
 

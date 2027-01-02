@@ -17,8 +17,6 @@ namespace RutaWave.App.Entity;
 /// </summary>
 internal sealed partial class ReorderArea : Grid
 {
-    /// <summary>The bars cover about half of it.</summary>
-    private const double ScrollEdge = 128;
     private const double ScrollStep = 12;
 
     private readonly ScrollViewer _scroller;
@@ -56,7 +54,13 @@ internal sealed partial class ReorderArea : Grid
         _scrolling.Tick += (_, _) => _scroller.ChangeView(null, _scroller.VerticalOffset + _scrollBy, null, disableAnimation: true);
     }
 
-    /// <param name="playlistId">The browse id of the user's own playlist; <see langword="null"/> where rows do not move.</param>
+    /// <summary>How near the top of the page a drag scrolls it. The title bar covers about half.</summary>
+    public double TopScrollEdge { get; init; } = 128;
+
+    /// <summary>The same for the bottom, where the player bar is.</summary>
+    public double BottomScrollEdge { get; init; } = 256;
+
+    /// <param name="playlistId">The browse id of the user's own playlist, or the mark of another list whose rows move; <see langword="null"/> where rows do not move.</param>
     /// <param name="isComplete">Every row is loaded, so the place after the last one is known.</param>
     public void Accept(string? playlistId, bool isComplete)
     {
@@ -133,7 +137,7 @@ internal sealed partial class ReorderArea : Grid
 
     private void ScrollNearEdge(double y)
     {
-        _scrollBy = y < ScrollEdge ? -ScrollStep : y > _scroller.ViewportHeight - (2 * ScrollEdge) ? ScrollStep : 0;
+        _scrollBy = y < TopScrollEdge ? -ScrollStep : y > _scroller.ViewportHeight - BottomScrollEdge ? ScrollStep : 0;
         if (_scrollBy == 0)
         {
             _scrolling.Stop();
