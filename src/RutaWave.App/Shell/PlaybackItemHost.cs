@@ -221,7 +221,7 @@ internal sealed class PlaybackItemHost : IItemHost
         bool isShown = e.PropertyName is nameof(NowPlayingViewModel.Song) or nameof(NowPlayingViewModel.PendingItem)
             or nameof(NowPlayingViewModel.IsStartHeld) or nameof(NowPlayingViewModel.ShowsPlay)
             or nameof(NowPlayingViewModel.RowRatings) or nameof(NowPlayingViewModel.LikeRating)
-            or nameof(NowPlayingViewModel.CanEditQueue);
+            or nameof(NowPlayingViewModel.CanEditQueue) or nameof(NowPlayingViewModel.QueueSongs);
         // One event of the player changes several of these, and every shown item reads all of them again.
         if (isShown && !_isChangePending)
         {

@@ -24,6 +24,9 @@ public sealed class TrackListSelection(SelectionScope scope)
 
     public string? ActiveCursor => _selection.ActiveCursor;
 
+    /// <summary>The row under the pointer when the last drag began.</summary>
+    public string? DraggedKey { get; private set; }
+
     public IReadOnlyList<string> SelectedKeys => _selection.OrderedIn(Keys);
 
     public IReadOnlyList<Track> SelectedSongs => [.. Songs.Where((_, i) => _selection.Contains(Keys[i]))];
@@ -93,6 +96,7 @@ public sealed class TrackListSelection(SelectionScope scope)
     /// <param name="sourcePlaylistId">The browse id of the user's own playlist these rows are in.</param>
     public TrackDrag? DragOf(string key, string? sourcePlaylistId)
     {
+        DraggedKey = key;
         Track[] songs = [.. (IsSelected(key) ? SelectedSongs : Songs.Where((_, i) => Keys[i] == key)).Take(TrackDrag.MaxRows)];
         return songs.Length == 0
             ? null

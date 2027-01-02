@@ -152,11 +152,8 @@ internal sealed partial class HistoryPage : RoutePage
     /// <summary>The newest entry wins: the queue position says nothing about the order here.</summary>
     private bool ScrollToCurrent()
     {
-        VideoId? wanted = _context.NowPlaying.TrackToReveal;
-        int index = _isFollowing && _shown is HistoryState.Loaded
-            ? Enumerable.Range(0, _rows.Count).FirstOrDefault(i => _rows[i] is HistoryRow { Entry.Song.VideoId: var id } && id == wanted, -1)
-            : -1;
-        if (index < 0)
+        if (!_isFollowing || _shown is not HistoryState.Loaded || _context.NowPlaying.FirstRowToReveal(
+            Enumerable.Range(0, _rows.Count).Select(i => (_rows[i] as HistoryRow)?.Entry.Song.VideoId)) is not { } index)
         {
             return false;
         }

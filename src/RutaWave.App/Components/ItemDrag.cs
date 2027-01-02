@@ -22,6 +22,7 @@ internal static class ItemDrag
 
     /// <summary>For the look of a target under the pointer: reading the token takes a wait.</summary>
     private static TrackDrag? _running;
+    private static IAsyncOperation<DataPackageOperation>? _operation;
 
     /// <param name="payload">What a drag from here carries; <see langword="null"/> for an item that does not drag.</param>
     // CanDrag would do nothing here: the buttons inside the rows and cards capture the pointer first.
@@ -70,6 +71,18 @@ internal static class ItemDrag
         };
     }
 
+    /// <summary>For Esc, which goes to the window during a drag and does not end it by itself. False when nothing is dragged.</summary>
+    public static bool Cancel()
+    {
+        if (_operation is not { } operation)
+        {
+            return false;
+        }
+
+        operation.Cancel();
+        return true;
+    }
+
     /// <summary>What hovers over a target; <see langword="null"/> for a drag from another app.</summary>
     public static TrackDrag? Hovering(DragEventArgs e) => e.DataView.Contains(Format) ? _running : null;
 
@@ -103,7 +116,8 @@ internal static class ItemDrag
         _running = drag;
         try
         {
-            _ = await source.StartDragAsync(point);
+            _operation = source.StartDragAsync(point);
+            _ = await _operation;
         }
         catch (Exception)
         {
@@ -113,6 +127,7 @@ internal static class ItemDrag
             if (ReferenceEquals(_running, drag))
             {
                 _running = null;
+                _operation = null;
             }
         }
     }

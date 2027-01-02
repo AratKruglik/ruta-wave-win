@@ -22,10 +22,17 @@ internal sealed class TrackListControls
     /// <param name="scope">One for a page.</param>
     /// <param name="rowOf">Makes the row of a key, also one that is not on screen.</param>
     public TrackListControls(IItemHost host, SelectionScope scope, Func<string, TrackRow?> rowOf)
+        : this(host, new TrackListSelection(scope), rowOf)
+    {
+    }
+
+    /// <param name="selection">One that a model keeps.</param>
+    /// <param name="rowOf">Makes the row of a key, also one that is not on screen.</param>
+    public TrackListControls(IItemHost host, TrackListSelection selection, Func<string, TrackRow?> rowOf)
     {
         _host = host;
         _rowOf = rowOf;
-        Selection = new TrackListSelection(scope);
+        Selection = selection;
     }
 
     public TrackListSelection Selection { get; }
@@ -89,7 +96,7 @@ internal sealed class TrackListControls
         IReadOnlyList<string> keys = Selection.SelectedKeys;
         string? next = Selection.Keys.SkipWhile(key => key != keys[0]).FirstOrDefault(key => !Selection.IsSelected(key))
             ?? Selection.Keys.LastOrDefault(key => !Selection.IsSelected(key));
-        bool hadFocus = TrackRow.Around(FocusManager.GetFocusedElement(Bar.XamlRoot))?.KeyIn(Selection) is not null;
+        bool hadFocus = FocusedKey is not null;
         onRemove(keys);
         Selection.Clear();
         if (hadFocus && next is not null)
@@ -98,10 +105,24 @@ internal sealed class TrackListControls
         }
     }
 
+    /// <summary>Changes the rows. A focused row that is made anew, as after a move, gets the focus back.</summary>
+    public void KeepFocus(Action change)
+    {
+        string? key = FocusedKey;
+        change();
+        if (key is not null)
+        {
+            FocusLater(key);
+        }
+    }
+
+    private string? FocusedKey =>
+        Bar.XamlRoot is { } root ? TrackRow.Around(FocusManager.GetFocusedElement(root))?.KeyIn(Selection) : null;
+
     /// <summary>The rows change only after the list was laid out again.</summary>
     private void FocusLater(string key) => _ = DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, () =>
     {
-        if (Selection.Keys.Contains(key))
+        if (FocusedKey != key && Selection.Keys.Contains(key))
         {
             FocusRow(key);
         }

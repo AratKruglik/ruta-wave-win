@@ -172,7 +172,7 @@ public sealed partial class TrackRow : ItemControl
     {
         // Without a cover the mark takes the place of the number, and only the play button covers it.
         bool showsMark = _options.ShowsArtwork;
-        bool offersPlay = IsHovering && _track is { IsAvailable: true };
+        bool offersPlay = IsHovering && _track is { IsAvailable: true } && (_options.OnPlay is null || Host?.CanEditQueue == true);
         PlaybackOverlayKind kind = isPending && showsMark ? PlaybackOverlayKind.Loading
             : isCurrent && showsMark ? PlaybackOverlayKind.Playing
             : offersPlay && !isCurrent && !isPending ? PlaybackOverlayKind.Play
@@ -226,7 +226,11 @@ public sealed partial class TrackRow : ItemControl
             return;
         }
 
-        if (_options.StartsRadio)
+        if (_options.OnPlay is { } onPlay)
+        {
+            onPlay();
+        }
+        else if (_options.StartsRadio)
         {
             Host?.StartRadio(track);
         }

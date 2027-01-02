@@ -2,10 +2,13 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.App.Browse;
 using RutaWave.App.Entity;
 using RutaWave.App.Library;
+using RutaWave.App.PlayerPage;
 using RutaWave.App.Search;
 using RutaWave.App.Theme;
 using RutaWave.AppSettings;
@@ -36,6 +39,7 @@ public sealed partial class ShellView : UserControl
     private readonly PageContext _pages;
     private readonly Dictionary<SidebarSection, (Frame Frame, SectionPages<RoutePage> Pages)> _sections = [];
     private readonly Dictionary<SidebarSection, int> _scrollToTopSeen = [];
+    private PlayerPageView? _playerPage;
     private SidebarSection? _shownSection;
     private bool _isNewPlaylistPresented;
 
@@ -81,12 +85,19 @@ public sealed partial class ShellView : UserControl
         shell.Account.PropertyChanged += OnAccountChanged;
         shell.Session.PropertyChanged += OnSessionChanged;
 
+        ContentHost.FocusInstead = isForward => isForward
+            ? _playerPage is { } page ? FocusManager.FindFirstFocusableElement(page) : null
+            : FocusManager.FindLastFocusableElement(AppTitleBar);
+
         UpdateSidebar();
         UpdateNavigationButtons();
         UpdateAccount();
         UpdateGuestBanner();
         ShowCurrentPage();
     }
+
+    /// <summary>The player page closed with the focus in it, which now belongs to nothing on screen.</summary>
+    public event EventHandler? FocusReleased;
 
     /// <summary>For account-only actions of any page.</summary>
     internal GuestPrompt GuestPrompt { get; }
@@ -122,8 +133,12 @@ public sealed partial class ShellView : UserControl
         DebugEntries.Children.Add(button);
     }
 
+    /// <summary>Esc on the player page. False when it is not open.</summary>
+    public bool EscapePlayerPage() => _playerPage?.Escape() == true;
+
     public void Close()
     {
+        _playerPage?.Close();
         Toast.Close();
         Sidebar.Close();
         PlayerBar.Close();
@@ -155,6 +170,7 @@ public sealed partial class ShellView : UserControl
                     pages.Clear();
                 }
 
+                ResetPlayerPage();
                 ShowCurrentPage();
                 break;
             case nameof(ShellViewModel.ShowsGuestBanner):
@@ -183,6 +199,9 @@ public sealed partial class ShellView : UserControl
             case nameof(NavigationModel.CanGoForward):
                 UpdateNavigationButtons();
                 break;
+            case nameof(NavigationModel.IsPlayerPagePresented):
+                PresentPlayerPage();
+                break;
             case nameof(NavigationModel.NewPlaylistRequests):
                 _ = ShowNewPlaylistAsync();
                 break;
@@ -198,10 +217,11 @@ public sealed partial class ShellView : UserControl
         {
             case nameof(NowPlayingViewModel.Song) or nameof(NowPlayingViewModel.IsStarting):
                 UpdatePlayerBar();
-                break;
-            case nameof(NowPlayingViewModel.IsLyricsUnavailable)
-                when _nowPlaying.IsLyricsUnavailable && _shell.Navigation.PlayerPageTab == PlayerPageTab.Lyrics:
-                _shell.Navigation.PlayerPageTab = PlayerPageTab.UpNext;
+                if (_nowPlaying.Song is not null)
+                {
+                    _ = MakePlayerPage();
+                }
+
                 break;
         }
     }
@@ -362,6 +382,69 @@ public sealed partial class ShellView : UserControl
         return new MessagePage(_strings.GetString(route?.TitleKey ?? section.TitleKey()), _strings.GetString(StringKeys.ComingSoon));
     }
 
+    // ---- The player page ----
+
+    /// <summary>Built with the first track: building it at the moment it opens would hold up the slide.</summary>
+    private PlayerPageView MakePlayerPage()
+    {
+        if (_playerPage is null)
+        {
+            _playerPage = new PlayerPageView(new PlayerPageViewModel(_nowPlaying, _shell.Navigation), _nowPlaying, _shell.Navigation, _items);
+            ContentColumn.Children.Add(_playerPage);
+            ApplyLayout();
+        }
+
+        return _playerPage;
+    }
+
+    private void ResetPlayerPage()
+    {
+        if (_playerPage is { } old)
+        {
+            old.Close();
+            _ = ContentColumn.Children.Remove(old);
+            _playerPage = null;
+            MakePlayerPage().Present(_shell.Navigation.IsPlayerPagePresented, ContentColumn.ActualHeight, isAnimated: false);
+        }
+    }
+
+    private void PresentPlayerPage()
+    {
+        bool isPresented = _shell.Navigation.IsPlayerPagePresented;
+        PlayerPageView page = MakePlayerPage();
+        if (isPresented)
+        {
+            page.Present(true, ContentColumn.ActualHeight);
+            // The sidebar leaves the tab order too, but its focused row could still take the arrows.
+            if (HasFocus(Split) && !HasFocus(page))
+            {
+                page.FocusPage();
+            }
+        }
+        else if (HasFocus(page))
+        {
+            FocusReleased?.Invoke(this, EventArgs.Empty);
+        }
+
+        ContentHost.IsCovered = SidebarHost.IsCovered = isPresented;
+        page.Present(isPresented, ContentColumn.ActualHeight);
+    }
+
+    private bool HasFocus(UIElement part)
+    {
+        for (DependencyObject? element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            element is not null;
+            element = VisualTreeHelper.GetParent(element))
+        {
+            if (ReferenceEquals(element, part))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void UpdatePlayerBar()
     {
         bool isVisible = _nowPlaying.Song is not null || _nowPlaying.IsStarting;
@@ -378,6 +461,8 @@ public sealed partial class ShellView : UserControl
 
     private void ApplyLayout()
     {
+        double bottom = IsPlayerBarVisible ? AppResources.Get<double>("PlayerBarBottomClearance") : 0;
+        _playerPage?.BottomClearance = bottom;
         if (_shownSection is not { } section || _sections[section].Frame.Content is not RoutePage page)
         {
             return;
@@ -387,7 +472,7 @@ public sealed partial class ShellView : UserControl
         page.ApplyLayout(new PageLayout(
             WindowLayout.PageWidthStep(FrameHost.ActualWidth),
             AppResources.Get<double>("TitleBarHeight") + banner,
-            IsPlayerBarVisible ? AppResources.Get<double>("PlayerBarBottomClearance") : 0));
+            bottom));
     }
 
     private void ScrollToTopIfRequested()

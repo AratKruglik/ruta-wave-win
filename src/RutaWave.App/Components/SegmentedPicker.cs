@@ -41,7 +41,8 @@ internal sealed partial class SegmentedPicker : UserControl
 
     private int Selected { get; set; } = -1;
 
-    public void Show(IReadOnlyList<string> titles, int selected)
+    /// <param name="isEnabled">Tells which choices can be made; every one unless given.</param>
+    public void Show(IReadOnlyList<string> titles, int selected, Func<int, bool>? isEnabled = null)
     {
         _isUpdating = true;
         if (!titles.SequenceEqual(_titles))
@@ -55,7 +56,7 @@ internal sealed partial class SegmentedPicker : UserControl
                 RadioButton segment = new() { Content = titles[i], GroupName = _group, Style = AppResources.Style("SegmentStyle") };
                 segment.Checked += (_, _) => Select(index);
                 _segments.Children.Add(segment);
-                _box.Items.Add(titles[i]);
+                _box.Items.Add(new ComboBoxItem { Content = titles[i] });
             }
 
             _lineWidth = null;
@@ -65,7 +66,9 @@ internal sealed partial class SegmentedPicker : UserControl
         Selected = selected;
         for (int i = 0; i < _segments.Children.Count; i++)
         {
-            ((RadioButton)_segments.Children[i]).IsChecked = i == selected;
+            RadioButton segment = (RadioButton)_segments.Children[i];
+            segment.IsChecked = i == selected;
+            segment.IsEnabled = ((ComboBoxItem)_box.Items[i]).IsEnabled = isEnabled?.Invoke(i) ?? true;
         }
 
         _box.SelectedIndex = selected;
