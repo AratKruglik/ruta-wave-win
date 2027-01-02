@@ -1,0 +1,17 @@
+<UserControl
+    x:Class="RutaWave.App.Components.ArtworkImage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AccessibilityView="Raw"
+    IsTabStop="False">
+    <Grid x:Name="Root" Background="{ThemeResource SurfaceFillBrush}">
+        <Viewbox x:Name="PlaceholderBox">
+            <IconSourceElement x:Name="PlaceholderIcon" Foreground="{ThemeResource TextTertiaryBrush}" />
+        </Viewbox>
+        <Image
+            x:Name="Picture"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Stretch="UniformToFill" />
+    </Grid>
+</UserControl>

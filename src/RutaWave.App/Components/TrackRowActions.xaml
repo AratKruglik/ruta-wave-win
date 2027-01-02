@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="RutaWave.App.Components.TrackRowActions"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <Border
+        Padding="{StaticResource RowActionsPadding}"
+        Background="{ThemeResource RowActionsBrush}"
+        CornerRadius="{StaticResource CornerRadiusPill}">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space4}">
+            <ToggleButton
+                x:Name="SelectButton"
+                AllowFocusOnInteraction="False"
+                Click="OnSelectClick"
+                Style="{StaticResource BarIconToggleButtonStyle}">
+                <FontIcon x:Name="SelectIcon" FontSize="{StaticResource IconRowSize}" />
+            </ToggleButton>
+            <ToggleButton
+                x:Name="LikeButton"
+                AllowFocusOnInteraction="False"
+                Click="OnLikeClick"
+                Style="{StaticResource BarIconToggleButtonStyle}">
+                <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconLikeGlyph}" />
+            </ToggleButton>
+            <ToggleButton
+                x:Name="DislikeButton"
+                AllowFocusOnInteraction="False"
+                Click="OnDislikeClick"
+                Style="{StaticResource BarIconToggleButtonStyle}">
+                <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconDislikeGlyph}" />
+            </ToggleButton>
+            <Button
+                x:Name="MenuButton"
+                AllowFocusOnInteraction="False"
+                Click="OnMenuClick"
+                Style="{StaticResource IconButtonCircleStyle}">
+                <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconMoreGlyph}" />
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

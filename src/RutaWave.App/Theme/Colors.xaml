@@ -33,6 +33,12 @@
             <SolidColorBrush x:Key="ThemeBaseBrush" Color="{StaticResource ThemeBaseColor}" />
             <!-- The backing of a floating surface; the opacity is GlassBackingOpacity of Metrics.xaml -->
             <SolidColorBrush x:Key="GlassBackingBrush" Opacity="0.7" Color="{StaticResource ThemeBaseColor}" />
+            <SolidColorBrush x:Key="RowActionsBrush" Opacity="0.9" Color="{StaticResource ThemeBaseColor}" />
+            <!-- The end of a line of chips that goes on -->
+            <LinearGradientBrush x:Key="ChipFadeBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#00313131" />
+                <GradientStop Offset="1" Color="{StaticResource ThemeBaseColor}" />
+            </LinearGradientBrush>
             <!-- A link inside text brightens under the pointer; its rest colour is set on the link -->
             <SolidColorBrush x:Key="HyperlinkForegroundPointerOver" Color="{StaticResource TextPrimaryColor}" />
             <SolidColorBrush x:Key="HyperlinkForegroundPressed" Color="{StaticResource TextSecondaryColor}" />
@@ -161,6 +167,8 @@
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="ThemeBaseBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GlassBackingBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="RowActionsBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="ChipFadeBrush" Color="#00000000" />
             <SolidColorBrush x:Key="HyperlinkForegroundPointerOver" Color="{ThemeResource SystemColorHotlightColor}" />
             <SolidColorBrush x:Key="HyperlinkForegroundPressed" Color="{ThemeResource SystemColorHotlightColor}" />
             <SolidColorBrush x:Key="SurfaceFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />

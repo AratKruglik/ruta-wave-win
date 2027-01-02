@@ -32,6 +32,10 @@
       <ResolvedFileToPublish Include="$(ProjectPriFullPath)" RelativePath="$(ProjectPriFileName)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <!-- The component gallery shows the pages of the parser tests. -->
+    <Content Include="..\..\tests\RutaWave.InnerTube.Tests\Fixtures\home.json;..\..\tests\RutaWave.InnerTube.Tests\Fixtures\explore.json;..\..\tests\RutaWave.InnerTube.Tests\Fixtures\charts.json;..\..\tests\RutaWave.InnerTube.Tests\Fixtures\artist.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Page Remove="ThemeGalleryPage.xaml" />
     <Compile Remove="ThemeGalleryPage.xaml.cs" />

@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using RutaWave.Presentation.Theme;
 
 namespace RutaWave.App.Theme;
@@ -56,13 +55,6 @@ public static class ThemeBehavior
             typeof(long),
             typeof(ThemeBehavior),
             new PropertyMetadata(0L));
-
-    private static readonly DependencyProperty HoverStoryboardProperty =
-        DependencyProperty.RegisterAttached(
-            "HoverStoryboard",
-            typeof(Storyboard),
-            typeof(ThemeBehavior),
-            new PropertyMetadata(null));
 
     public static bool GetEnableFeedback(DependencyObject obj)
     {
@@ -323,21 +315,13 @@ public static class ThemeBehavior
             return;
         }
 
-        if (animate && MotionHelper.CreateEaseOutDoubleAnimation(targetOpacity, MotionTokens.HoverSeconds) is { } animation)
+        if (animate)
         {
-            Storyboard storyboard = new();
-            Storyboard.SetTarget(animation, element);
-            Storyboard.SetTargetProperty(animation, "Opacity");
-            storyboard.Children.Add(animation);
-            storyboard.Begin();
-            element.SetValue(HoverStoryboardProperty, storyboard);
+            MotionHelper.Fade(element, targetOpacity, MotionTokens.HoverSeconds);
         }
         else
         {
-            // A finished animation still holds its value over a local one until it is stopped.
-            (element.GetValue(HoverStoryboardProperty) as Storyboard)?.Stop();
-            element.ClearValue(HoverStoryboardProperty);
-            element.Opacity = targetOpacity;
+            MotionHelper.SetOpacity(element, targetOpacity);
         }
     }
 

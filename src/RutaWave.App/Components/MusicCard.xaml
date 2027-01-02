@@ -1,0 +1,101 @@
+<local:ItemControl
+    x:Class="RutaWave.App.Components.MusicCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Components"
+    xmlns:theme="using:RutaWave.App.Theme">
+    <StackPanel Spacing="{StaticResource Space8}">
+        <Grid x:Name="Cover">
+            <Button
+                x:Name="CoverButton"
+                theme:ThemeBehavior.UseHandCursor="True"
+                AllowFocusOnInteraction="False"
+                Click="OnActivateClick"
+                Style="{StaticResource IconButtonLiftStyle}">
+                <local:ArtworkImage x:Name="Artwork" />
+            </Button>
+            <Border
+                x:Name="PlayingMark"
+                Width="{StaticResource HitTargetMinSize}"
+                Height="{StaticResource HitTargetMinSize}"
+                Margin="{StaticResource CardControlMargin}"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                x:Load="False"
+                Background="{ThemeResource ScrimBrush}"
+                CornerRadius="{StaticResource CornerRadiusPill}"
+                IsHitTestVisible="False">
+                <local:NowPlayingGlyph x:Name="Glyph" />
+            </Border>
+            <!-- Shown on hover and on keyboard focus; still in the Tab order while transparent, so that Tab can reach them. -->
+            <Button
+                x:Name="PlayButton"
+                Margin="{StaticResource CardControlMargin}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                AllowFocusOnInteraction="False"
+                Click="OnPlayClick"
+                Opacity="0"
+                Style="{StaticResource IconButtonLiftStyle}">
+                <Border
+                    Width="{StaticResource CardPlayButtonSize}"
+                    Height="{StaticResource CardPlayButtonSize}"
+                    Background="{ThemeResource SurfaceInverseBrush}"
+                    CornerRadius="{StaticResource CornerRadiusCardPlay}">
+                    <FontIcon
+                        FontSize="{StaticResource IconBarSize}"
+                        Foreground="{ThemeResource TextOnInverseBrush}"
+                        Glyph="{StaticResource IconPlayGlyph}" />
+                </Border>
+            </Button>
+            <Button
+                x:Name="MenuButton"
+                Margin="{StaticResource CardControlMargin}"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                AllowFocusOnInteraction="False"
+                Click="OnMenuClick"
+                Opacity="0"
+                Style="{StaticResource IconButtonLiftStyle}">
+                <Border
+                    Width="{StaticResource HitTargetMinSize}"
+                    Height="{StaticResource HitTargetMinSize}"
+                    Background="{ThemeResource ScrimBrush}"
+                    CornerRadius="{StaticResource CornerRadiusPill}">
+                    <FontIcon FontSize="{StaticResource IconRowSize}" Glyph="{StaticResource IconMoreGlyph}" />
+                </Border>
+            </Button>
+        </Grid>
+        <Grid>
+            <!-- The cover already carries the card's focus and name. -->
+            <Button
+                x:Name="TextButton"
+                theme:ThemeBehavior.UseHandCursor="True"
+                AutomationProperties.AccessibilityView="Raw"
+                Click="OnActivateClick"
+                IsTabStop="False"
+                Style="{StaticResource RowButtonStyle}" />
+            <StackPanel Spacing="2">
+                <local:InlinePanel x:Name="TitleLine" KeepsLast="True" Spacing="4">
+                    <TextBlock
+                        x:Name="TitleText"
+                        AutomationProperties.AccessibilityView="Raw"
+                        IsHitTestVisible="False"
+                        MaxLines="1"
+                        Style="{StaticResource TitleTextStyle}"
+                        TextTrimming="CharacterEllipsis" />
+                    <local:ExplicitBadge x:Name="Badge" />
+                </local:InlinePanel>
+                <local:ItemLinks x:Name="Links" />
+                <TextBlock
+                    x:Name="SubtitleText"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsHitTestVisible="False"
+                    MaxLines="2"
+                    Style="{StaticResource CaptionTextStyle}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</local:ItemControl>

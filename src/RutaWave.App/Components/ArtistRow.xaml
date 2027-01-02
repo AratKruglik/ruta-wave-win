@@ -1,0 +1,47 @@
+<local:ItemControl
+    x:Class="RutaWave.App.Components.ArtistRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Components"
+    xmlns:theme="using:RutaWave.App.Theme">
+    <Grid>
+        <Border
+            x:Name="HoverFill"
+            Background="{ThemeResource SurfaceFillBrush}"
+            CornerRadius="{StaticResource CornerRadiusThumb}"
+            Opacity="0" />
+        <Button
+            x:Name="RowButton"
+            theme:ThemeBehavior.UseHandCursor="True"
+            AllowFocusOnInteraction="False"
+            Click="OnClick"
+            Style="{StaticResource RowButtonStyle}" />
+        <Grid Padding="{StaticResource RowPadding}" IsHitTestVisible="False">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <local:RankLabel x:Name="Rank" Margin="{StaticResource RowColumnMargin}" VerticalAlignment="Center" />
+            <local:ArtworkImage
+                x:Name="Artwork"
+                Grid.Column="1"
+                Margin="{StaticResource RowColumnMargin}"
+                VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                <TextBlock
+                    x:Name="NameText"
+                    AutomationProperties.AccessibilityView="Raw"
+                    MaxLines="1"
+                    Style="{StaticResource TitleTextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Name="SubtitleText"
+                    AutomationProperties.AccessibilityView="Raw"
+                    MaxLines="1"
+                    Style="{StaticResource CaptionTextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</local:ItemControl>

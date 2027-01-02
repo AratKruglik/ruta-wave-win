@@ -1,0 +1,106 @@
+<local:ItemControl
+    x:Class="RutaWave.App.Components.TrackRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RutaWave.App.Components">
+    <Grid x:Name="Root">
+        <Border
+            x:Name="SelectedFill"
+            Background="{ThemeResource SurfaceRaisedBrush}"
+            CornerRadius="{StaticResource CornerRadiusThumb}"
+            Visibility="Collapsed" />
+        <Border
+            x:Name="HoverFill"
+            Background="{ThemeResource SurfaceFillBrush}"
+            CornerRadius="{StaticResource CornerRadiusThumb}"
+            Opacity="0" />
+        <!-- Behind the content, which lets clicks through; the links above it take their own. -->
+        <Button
+            x:Name="RowButton"
+            AllowFocusOnInteraction="False"
+            Click="OnRowClick"
+            Style="{StaticResource RowButtonStyle}" />
+        <!-- No column spacing: it would stay around the columns a row does not use. -->
+        <Grid Padding="{StaticResource RowPadding}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="AlbumColumn" Width="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <local:RankLabel x:Name="Rank" Margin="{StaticResource RowColumnMargin}" VerticalAlignment="Center" />
+            <Grid
+                x:Name="Cover"
+                Grid.Column="1"
+                Margin="{StaticResource RowColumnMargin}"
+                VerticalAlignment="Center">
+                <local:ArtworkImage x:Name="Artwork" IsHitTestVisible="False" />
+            </Grid>
+            <!-- Over the cover, or over the number where there is no cover. -->
+            <local:PlaybackOverlay
+                x:Name="Overlay"
+                Grid.Column="1"
+                Margin="{StaticResource RowColumnMargin}"
+                VerticalAlignment="Center"
+                x:Load="False" />
+            <StackPanel
+                Grid.Column="2"
+                Margin="{StaticResource RowColumnMargin}"
+                VerticalAlignment="Center"
+                Spacing="2">
+                <local:InlinePanel KeepsLast="True" Spacing="4">
+                    <TextBlock
+                        x:Name="TitleText"
+                        AutomationProperties.AccessibilityView="Raw"
+                        IsHitTestVisible="False"
+                        MaxLines="1"
+                        Style="{StaticResource TitleTextStyle}"
+                        TextTrimming="CharacterEllipsis" />
+                    <local:ExplicitBadge x:Name="Badge" />
+                </local:InlinePanel>
+                <local:ItemLinks x:Name="Artists" />
+                <TextBlock
+                    x:Name="ArtistText"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsHitTestVisible="False"
+                    MaxLines="1"
+                    Style="{StaticResource CaptionTextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <local:ItemLinks
+                x:Name="AlbumLink"
+                Grid.Column="3"
+                Margin="{StaticResource RowColumnMargin}"
+                VerticalAlignment="Center"
+                TextStyleKey="BodyTextStyle" />
+            <FontIcon
+                x:Name="LikedMark"
+                Grid.Column="4"
+                Width="{StaticResource IconRowSize}"
+                Margin="{StaticResource RowColumnMargin}"
+                AutomationProperties.AccessibilityView="Raw"
+                FontSize="{StaticResource IconRowSize}"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                Glyph="{StaticResource IconLikeGlyph}"
+                IsHitTestVisible="False"
+                Opacity="0" />
+            <TextBlock
+                x:Name="DurationText"
+                Grid.Column="5"
+                VerticalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
+                Foreground="{ThemeResource TextSecondaryBrush}"
+                IsHitTestVisible="False"
+                Style="{StaticResource RankBodyTextStyle}" />
+        </Grid>
+        <!-- Built when first needed: a menu and three buttons in every row would slow each page. -->
+        <local:TrackRowActions
+            x:Name="Actions"
+            Margin="{StaticResource RowActionsMargin}"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            x:Load="False" />
+    </Grid>
+</local:ItemControl>

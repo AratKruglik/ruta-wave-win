@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RutaWave.Music.SharedKernel;
 
 namespace RutaWave.InnerTube;
 
@@ -10,9 +11,6 @@ namespace RutaWave.InnerTube;
 public static class InnerTubeJson
 {
     private static ReadOnlySpan<byte> XssiPrefix => ")]}'"u8;
-
-    private static readonly string[] AllowedAvatarHosts =
-        ["ggpht.com", "googleusercontent.com", "ytimg.com", "gstatic.com"];
 
     public static JsonNode ParseResponse(ReadOnlySpan<byte> data)
     {
@@ -126,8 +124,7 @@ public static class InnerTubeJson
             return null;
         }
 
-        string host = uri.Host.ToLowerInvariant();
-        if (!AllowedAvatarHosts.Any(allowed => host == allowed || host.EndsWith("." + allowed, StringComparison.Ordinal)))
+        if (!ImageHosts.IsAllowed(uri))
         {
             Blocks.Log($"Rejected thumbnail host {uri.Host}");
             return null;
