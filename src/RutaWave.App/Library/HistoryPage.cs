@@ -186,6 +186,7 @@ internal sealed partial class HistoryPage : RoutePage
                 ShowPage(LibraryTitles.Hint(Strings.GetString(StringKeys.SongsYouPlayAppearHere)));
                 break;
             case HistoryState.Failed:
+                _page?.Children.Clear();
                 _page = null;
                 SetContent(
                     new LoadErrorView(Strings.GetString(StringKeys.CouldntLoadHistory), Strings, isOnline: true, _model.Retry),
@@ -209,7 +210,8 @@ internal sealed partial class HistoryPage : RoutePage
 
     private void ShowPage(FrameworkElement body, bool isScrolling = true)
     {
-        (_repeater.Parent as Panel)?.Children.Remove(_repeater);
+        // Asking the list for its parent is no use: a page already out of the window is not reported.
+        _page?.Children.Clear();
         _page = new StackPanel { Spacing = AppResources.Get<double>("Space24") };
         _page.Children.Add(LibraryTitles.Page(Strings.GetString(StringKeys.History)));
         _page.Children.Add(body);

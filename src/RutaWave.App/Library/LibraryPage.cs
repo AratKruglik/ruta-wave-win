@@ -49,6 +49,7 @@ internal sealed partial class LibraryPage : RoutePage
     private string? _shownSection;
     private RepeaterItems? _items;
     private FrameworkElement? _list;
+    private StackPanel? _page;
     private FrameworkElement? _songActions;
     private NewPlaylistCard? _newPlaylist;
     private CancellationTokenSource? _load;
@@ -386,12 +387,9 @@ internal sealed partial class LibraryPage : RoutePage
 
     private void Build(LibraryContent content)
     {
-        foreach (FrameworkElement part in new FrameworkElement[] { _note, _footer })
-        {
-            (part.Parent as Panel)?.Children.Remove(part);
-        }
-
-        StackPanel page = new() { Spacing = AppResources.Get<double>("Space16") };
+        // Asking a part for its parent is no use: a page already out of the window is not reported.
+        _page?.Children.Clear();
+        StackPanel page = _page = new StackPanel { Spacing = AppResources.Get<double>("Space16") };
         _songActions = null;
         _newPlaylist = null;
         if (content.Kind is LibrarySectionKind.Playlists or LibrarySectionKind.Albums)
