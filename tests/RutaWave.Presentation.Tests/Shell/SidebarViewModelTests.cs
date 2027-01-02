@@ -4,6 +4,7 @@ using RutaWave.Music.SharedKernel;
 using RutaWave.Music.Tests.Library;
 using RutaWave.Presentation.Library;
 using RutaWave.Presentation.Navigation;
+using RutaWave.Presentation.NowPlaying;
 using RutaWave.Presentation.Shell;
 using RutaWave.Presentation.Tests.Entity;
 using RutaWave.Presentation.Tests.Search;
@@ -642,5 +643,41 @@ public sealed class SidebarViewModelTests : IDisposable
         answer.SetException(EntityPages.Failure());
         Assert.Null(Result(removal));
         Assert.Null(_toasts.Message);
+    }
+
+    /// <summary>The add-to-playlist flyout: a playlist whose owner is not known yet is offered too, the server refuses it if need be.</summary>
+    [Fact]
+    public void SongsCanGoToEveryPlaylistNotKnownToBeSomeoneElses()
+    {
+        SidebarViewModel model = Loaded(Stub with
+        {
+            Playlists = _ => Task.FromResult<EquatableList<Playlist>>(
+                [Playlist(Route.LikedMusicBrowseId, "Liked"), Playlist("VL1", "Road mix"), Playlist("VL2", "Theirs"), Playlist("VL3", "Chill")]),
+            IsOwned = browseId => Task.FromResult(browseId != "VL2"),
+        });
+        Assert.Equal(["VL1", "VL2", "VL3"], model.PlaylistsToAddTo("").Select(playlist => playlist.BrowseId));
+        _ = Result(model.ResolveOwnershipAsync("VL2"));
+        Assert.Equal(["VL1", "VL3"], model.PlaylistsToAddTo("  ").Select(playlist => playlist.BrowseId));
+        Assert.Equal(["VL1"], model.PlaylistsToAddTo(" MIX ").Select(playlist => playlist.BrowseId));
+    }
+
+    [Fact]
+    public void NoPlaylistIsOfferedBeforeTheListIsLoaded() => Assert.Empty(Model(Listing("VL1")).PlaylistsToAddTo(""));
+
+    [Fact]
+    public void ADropTakesTheSongsExceptOnAPlaylistKnownToBeSomeoneElses()
+    {
+        SidebarViewModel model = Loaded(Stub with
+        {
+            Playlists = _ => Lists(Route.LikedMusicBrowseId, "VL1", "VL2"),
+            IsOwned = browseId => Task.FromResult(browseId == "VL1"),
+        });
+        TrackDrag songs = new(["a", "b"]);
+        Assert.Equal(Songs("a", "b"), model.SongsToDrop(songs, "VL2"));
+        _ = Result(model.ResolveOwnershipAsync("VL2"));
+        Assert.Empty(model.SongsToDrop(songs, "VL2"));
+        Assert.Equal(Songs("a", "b"), model.SongsToDrop(songs, "VL1"));
+        Assert.Equal(Songs("a", "b"), model.SongsToDrop(songs, Route.LikedMusicBrowseId));
+        Assert.Empty(model.SongsToDrop(new TrackDrag(PlaylistId: "OLAK1"), "VL1"));
     }
 }

@@ -11,5 +11,7 @@ public static class PlaylistLink
     internal static Uri ListUrl(string playlistId) =>
         new($"https://music.youtube.com/playlist?list={Uri.EscapeDataString(playlistId)}");
 
+    internal static Uri WatchUrl(string videoId) => new($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+
     internal static string BareId(string browseId) => browseId.StartsWith("VL", StringComparison.Ordinal) ? browseId[2..] : browseId;
 }

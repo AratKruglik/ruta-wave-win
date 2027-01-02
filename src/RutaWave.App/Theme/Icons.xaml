@@ -34,6 +34,8 @@
     <x:String x:Key="IconHeartFillGlyph">&#xEB52;</x:String>       <!-- MS Learn HeartFill (EB52) -->
     <x:String x:Key="IconMoreGlyph">&#xE712;</x:String>            <!-- Symbol.More (E712) -->
     <x:String x:Key="IconLinkGlyph">&#xE71B;</x:String>            <!-- Symbol.Link (E71B) -->
+    <x:String x:Key="IconShareGlyph">&#xE72D;</x:String>           <!-- Symbol.Share (E72D) -->
+    <x:String x:Key="IconEditGlyph">&#xE70F;</x:String>            <!-- Symbol.Edit (E70F) -->
     <x:String x:Key="IconFilterGlyph">&#xE71C;</x:String>          <!-- Symbol.Filter (E71C) -->
     <x:String x:Key="IconSortGlyph">&#xE8CB;</x:String>            <!-- Symbol.Sort (E8CB) -->
 

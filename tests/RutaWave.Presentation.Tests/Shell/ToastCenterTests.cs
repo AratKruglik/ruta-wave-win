@@ -341,4 +341,30 @@ public sealed class ToastCenterTests
     {
         public RemoteFailure RemoteFailure => RemoteFailure.SessionEnded;
     }
+
+    [Fact]
+    public async Task ExitWaitsForThePendingCommit()
+    {
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _center.Show("Done", "Remove", _owner, Nothing, () => answer.Task);
+        Task exit = _center.CommitBeforeExitAsync(TimeSpan.FromSeconds(2));
+        Assert.False(exit.IsCompleted);
+        answer.SetResult();
+        await exit;
+        Assert.False(_center.HasPendingCommit);
+    }
+
+    [Fact]
+    public async Task ExitDoesNotWaitForeverForAServerThatIsSilent()
+    {
+        _center.Show("Done", "Remove", _owner, Nothing, () => new TaskCompletionSource().Task);
+        Task exit = _center.CommitBeforeExitAsync(TimeSpan.FromSeconds(2));
+        _time.Advance(TimeSpan.FromSeconds(1.9));
+        Assert.False(exit.IsCompleted);
+        _time.Advance(TimeSpan.FromSeconds(0.1));
+        await exit;
+    }
+
+    [Fact]
+    public void ExitWithNothingPendingIsImmediate() => Assert.True(_center.CommitBeforeExitAsync(TimeSpan.FromSeconds(2)).IsCompleted);
 }
